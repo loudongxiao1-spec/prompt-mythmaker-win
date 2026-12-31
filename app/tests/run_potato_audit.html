@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>土豆姐真实口语泛化改写专项验收</title>
+  <style>
+    body { margin: 0; padding: 22px; background: #180d12; color: #fff1e8; font-family: "Microsoft YaHei UI", Consolas, sans-serif; line-height: 1.6; }
+    h1 { font-size: 19px; color: #ffc09b; margin: 0 0 10px; }
+    .summary { padding: 12px 16px; border-radius: 10px; background: rgba(62,31,41,0.88); border: 1px solid rgba(255,226,204,0.22); margin-bottom: 16px; }
+    .pass { color: #a9d99a; font-weight: 600; }
+    .fail { color: #ff8a80; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; background: rgba(33,10,20,0.5); }
+    th, td { padding: 9px 10px; border-bottom: 1px solid rgba(255,226,204,0.12); text-align: left; vertical-align: top; }
+    th { background: rgba(120,70,43,0.35); color: #ffc09b; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: inherit; }
+  </style>
+</head>
+<body>
+  <h1>土豆姐真实口语（非专业自由表达）改写与溯源专项验收（10 题）</h1>
+  <div class="summary" id="summary">运行中…</div>
+  <table>
+    <thead><tr><th style="width:65px">结果</th><th style="width:260px">不专业口语原话</th><th style="width:150px">命中土豆姐 Skill</th><th>改写后提示词 + 溯源校验</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <script src="../js/knowledge.js"></script>
+  <script src="../js/translator.js"></script>
+  <script>
+    (function () {
+      const cases = [
+        {
+          name: '含环境旁白+界面与功能复合口述',
+          input: '老婆把声音关一下，我希望这个翻译器平时不用的时候就是个圆脸土豆桌面宠物，不占地方，点一下再展开，还有不要那么多乱七八糟的边框。',
+          mustExclude: ['老婆', '声音关一下'],
+          minRefs: 1
+        },
+        {
+          name: '抱怨翻译慢+英语识别差',
+          input: '我发现它翻译速度太慢了，而且英语识别能力很差，帮我排查一下顺便优化提速。',
+          mustExclude: [],
+          minRefs: 1
+        },
+        {
+          name: '抱怨窗口点不了且不能移动',
+          input: '这个桌面浮窗现在根本不能移动，而且我点里面的按钮全都没反应，帮我彻底查清楚修好，修完你自己模拟点一遍。',
+          mustExclude: [],
+          minRefs: 2
+        },
+        {
+          name: '完全不专业的做产品口述',
+          input: '嗯那个我想帮我搞一个给35岁宝妈用的短视频存证小程序，看着要让人放心，别弄得太复杂，但是具体怎么设计我也不太懂。',
+          mustExclude: [],
+          minRefs: 1
+        },
+        {
+          name: '长段多点复盘分析',
+          input: '帮我重新检查一下这个项目的整体逻辑，看看它到底符不符合原版飞书文档的提示词要求，不要编造，有啥问题直接说出来。',
+          mustExclude: [],
+          minRefs: 2
+        },
+        {
+          name: '中英混说技术需求',
+          input: '我想把 Gemini 和 DeepSeek 的 v4.1 flash 都接进来，做成一个下拉框可以随时切换，但是旧的数据不能丢。',
+          mustExclude: [],
+          minRefs: 1
+        },
+        {
+          name: '口语化界面嫌弃',
+          input: '哎呀这个设置页面看着太乱太挤了，很多按钮都叠在一起了，给我弄清爽一点，但别把开机自启和游戏防误触给删掉。',
+          mustExclude: [],
+          minRefs: 1
+        },
+        {
+          name: '不知道怎么回客户',
+          input: '客户刚发来一大段抱怨说交付慢了，我也不知道该怎么回比较体面，帮我处理一下。',
+          mustExclude: [],
+          minRefs: 1
+        },
+        {
+          name: '模糊写方案需求',
+          input: '下周要给老板和运营团队做一个季度增长复盘的提案，我还没想好怎么讲，帮我弄一下。',
+          mustExclude: [],
+          minRefs: 1
+        },
+        {
+          name: '要求多维度验收',
+          input: '你做完以后不要直接交差，专门找几个验收角色模拟真实用户把每个按钮和长句子都跑一遍，有 bug 就一直修。',
+          mustExclude: [],
+          minRefs: 1
+        }
+      ];
+
+      let passed = 0, failed = 0;
+      const rowsHtml = [];
+
+      for (const c of cases) {
+        const t0 = performance.now();
+        const res = OfflineTranslator.translate(c.input);
+        const ms = Math.max(1, Math.round(performance.now() - t0));
+        const errs = [];
+        if (res.disposition !== 'rewritten') errs.push('未触发改写(disposition=' + res.disposition + ')');
+        if (!res.referenceIDs || res.referenceIDs.length < c.minRefs) errs.push('未引用土豆姐方法(refs=' + JSON.stringify(res.referenceIDs) + ')');
+        for (const bad of c.mustExclude) {
+          if (res.body.includes(bad)) errs.push('未剔除无关旁白:' + bad);
+        }
+        // 校验每条引用都能在 ReferenceLibrary 找到出处文档、英文原话且 excerpt 逐字存在于正文
+        const traceInfo = [];
+        for (const id of (res.referenceIDs || [])) {
+          const ref = ReferenceLibrary.byId(id);
+          const note = res.referenceApplications && res.referenceApplications[id];
+          if (!ref) { errs.push('未知方法ID:' + id); continue; }
+          if (!note || !note.startsWith('「') || !note.includes('」\n')) { errs.push('缺作用解读:' + id); continue; }
+          const excerpt = note.slice(1, note.indexOf('」\n'));
+          if (!res.body.includes(excerpt)) errs.push('摘录未逐字出现在正文:' + id);
+          traceInfo.push(`[${id}] ${ref.idea} | 来源: ${ref.source} | 原话: "${ref.quote}"`);
+        }
+        if (ms > 100) errs.push('离线改写耗时偏慢:' + ms + 'ms');
+
+        const ok = errs.length === 0;
+        if (ok) passed++; else failed++;
+        rowsHtml.push(`
+          <tr>
+            <td class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}<br/><small>${ms}ms</small></td>
+            <td><strong>${c.name}</strong><br/><pre>${c.input}</pre></td>
+            <td>${(res.referenceIDs || []).join(', ') || '无'}</td>
+            <td><pre>${res.body.replace(/</g, '&lt;')}</pre><hr style="border:none;border-top:1px dashed rgba(255,226,204,0.2);margin:6px 0;"/><small style="color:#d4e4b6">${(errs.length ? '错误: ' + errs.join('；') : traceInfo.join('<br/>'))}</small></td>
+          </tr>
+        `);
+      }
+
+      document.getElementById('summary').innerHTML = failed === 0
+        ? `<span class="pass">全部通过：${passed} / ${cases.length} 条真实口语泛化改写与溯源测试（0 失败）</span>`
+        : `<span class="fail">存在失败：通过 ${passed}，失败 ${failed}（共 ${cases.length} 项）</span>`;
+      document.title = `[PASS:${passed} FAIL:${failed}] 土豆姐口语泛化专项验收`;
+      document.getElementById('rows').innerHTML = rowsHtml.join('');
+    })();
+  </script>
+</body>
+</html>

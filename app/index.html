@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>（土豆姐版）提示词翻译器</title>
+  <link rel="icon" type="image/png" href="./assets/Avatar.png" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('host') === '1' || (window.chrome && window.chrome.webview)) {
+        document.documentElement.classList.add('floating-host');
+      }
+      var v = p.get('view');
+      if (v === 'settings') document.documentElement.classList.add('view-settings');
+      if (v === 'history') document.documentElement.classList.add('view-history');
+    })();
+  </script>
+</head>
+<body>
+  <!-- 普通浏览器预览壁纸；桌面宿主模式 100% 透明 -->
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- 迷你纯土豆球态（非宿主浏览器缩起时显示） -->
+  <div class="mini-ball-shell" id="miniBallShell" hidden>
+    <button type="button" class="mini-ball-btn" id="miniBallBtn" title="单击展开主窗口 · 右键打开菜单" aria-label="展开提示词翻译器">
+      <img src="./assets/Avatar.png" alt="角色 Logo" class="js-brand-avatar" draggable="false" />
+      <span class="mini-ball-ring" id="miniBallRing" hidden></span>
+    </button>
+  </div>
+
+  <!-- ==================== 视图一：主浮窗（Apple Intelligence 液态指挥台） ==================== -->
+  <main class="stage main-only" id="mainStage">
+    <section class="glass-shell translator-card" id="translatorCard" aria-label="（土豆姐版）提示词翻译器">
+      <canvas class="aurora-canvas" id="mainAuroraCanvas" aria-hidden="true"></canvas>
+      <div class="lg-rim lg-rim-a" aria-hidden="true"></div>
+      <div class="lg-rim lg-rim-b" aria-hidden="true"></div>
+      <div class="ui-border-beam" aria-hidden="true"><div class="ui-border-beam__spot"></div></div>
+      <canvas class="word-flow-canvas" id="wordFlowCanvas" aria-hidden="true"></canvas>
+
+      <!-- 顶部极简拖拽把手 -->
+      <div class="drag-strip" id="dragHandle" title="按住此处拖动浮窗到屏幕任意位置">
+        <span class="drag-pill" aria-hidden="true"></span>
+        <div class="drag-strip-right no-drag">
+          <button type="button" class="win-dot-btn host-only" id="pinBtn" title="切换始终置顶" aria-label="切换始终置顶">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.8 2.8 13.2 6.2 11.7 7.7l-.9-.3-2.3 2.3.4 1.9-1.1 1.1-2.2-2.2-2.8 2.8-.6-.6 2.8-2.8-2.2-2.2 1.1-1.1 1.9.4 2.3-2.3-.3-.9 1.6-1.6Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="win-dot-btn host-only" id="hideBtn" title="收起为桌面宠物（右键桌宠可隐藏至托盘或退出）" aria-label="收起为桌面宠物">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.2 4.2 11.8 11.8M11.8 4.2 4.2 11.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 主指挥行 -->
+      <div class="command-bar" id="inputRow">
+        <button type="button" class="hero-potato-btn" id="potatoLogoBtn" title="单击缩回纯土豆桌宠 · 右键打开放大/缩小菜单" aria-label="切换为纯土豆桌宠（右键打开菜单）">
+          <span class="hero-potato-glow" aria-hidden="true"></span>
+          <img src="./assets/Avatar.png" alt="角色 Logo" class="hero-potato-img js-brand-avatar" id="museAvatar" draggable="false" />
+        </button>
+
+        <div class="entry-wrap">
+          <textarea id="entryInput" class="entry-input" rows="1" placeholder="说出或输入你的想法，交给土豆姐翻译成高水准提示词…" aria-label="原句输入框" spellcheck="false" autofocus></textarea>
+          <div class="thinking-dots" id="thinkingDots" aria-live="polite" hidden>
+            <span class="apple-spinner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <em id="thinkingLabel">正在深度改写…</em>
+            <button type="button" class="fallback-now-btn" id="fallbackNowBtn" hidden>先用本机</button>
+          </div>
+        </div>
+
+        <div class="action-island">
+          <button type="button" class="mic-pill-btn ui-ripple-host" id="micBtn" aria-label="开始或停止中英实时语音" title="点击开始/停止实时语音（仅中英 + 防中断门限）">
+            <span class="soundwave" aria-hidden="true">
+              <i style="height:5px"></i><i style="height:12px"></i><i style="height:17px"></i><i style="height:10px"></i><i style="height:6px"></i>
+            </span>
+          </button>
+          <button type="button" class="send-orb-btn ui-ripple-host" id="museBtn" aria-label="生成提示词" title="生成提示词 (Enter) · 处理中再次点击可取消 · 空框点击切纯土豆">
+            <svg class="send-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 15.2V4.8M10 4.8L5.4 9.4M10 4.8L14.6 9.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Apple Intelligence 实时语音可视化浮带（8柱动态频谱 + 门限刻度 + 计时 + 快捷停麦改写） -->
+      <section class="danmaku-bar" id="danmakuBar" aria-live="polite" hidden>
+        <div class="danmaku-left-col">
+          <div class="danmaku-badge">
+            <span class="live-dot"></span>
+            <span id="danmakuEngineTag">仅中英</span>
+            <span class="danmaku-timer" id="danmakuTimer">00:00</span>
+          </div>
+          <div class="voice-eq" id="voiceEq" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+
+        <div class="danmaku-track" id="danmakuTrack">
+          <span class="danmaku-text" id="danmakuText">正在聆听，请直接说中文或英文…</span>
+        </div>
+
+        <div class="danmaku-right">
+          <div class="danmaku-right-top">
+            <span class="voice-gate-tag" id="voiceGateTag">静默待机</span>
+            <span class="danmaku-pct" id="danmakuPct">0%</span>
+          </div>
+          <div class="danmaku-meter" title="白线为自适应起音门限，能量条越过白线即自动收音">
+            <i id="meterFill"></i>
+            <span class="meter-threshold-pin" id="meterThresholdPin" style="left:22%"></span>
+          </div>
+          <div class="danmaku-actions">
+            <button type="button" class="danmaku-act-btn danger" id="danmakuDiscardBtn" title="丢弃正在说或刚说完的整句话并保持开麦（快捷键 Esc）">丢弃本句</button>
+            <button type="button" class="danmaku-act-btn" id="danmakuStopBtn" title="停止听写并保留已识别文字">停止</button>
+            <button type="button" class="danmaku-finish-btn" id="danmakuFinishBtn" title="停止录音并立即交给土豆翻译">停麦并翻译 ↵</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态提示（支持撤销丢弃 / 术语纠错一键反馈） -->
+      <div class="status-banner" id="statusBanner" role="status" aria-live="polite" hidden>
+        <span class="status-text" id="statusText"></span>
+        <span class="status-actions" id="statusActions"></span>
+        <button type="button" class="status-close" id="statusClose" aria-label="关闭提示">×</button>
+      </div>
+
+      <!-- 改写结果可视化工作台 -->
+      <div class="result-panel" id="resultPanel" hidden>
+        <div class="hairline-sep" aria-hidden="true"></div>
+        <div class="scroll-progress-track" aria-hidden="true"><div class="scroll-progress-bar" id="resultScrollBar"></div></div>
+
+        <!-- 结果可视化指标摘要条 + 原话展示形式一键切换 -->
+        <div class="result-metrics-strip" id="resultMetricsStrip" hidden>
+          <div class="result-metrics-pills">
+            <span class="metric-pill" id="metricCharsDelta">原话 0 字 → 提示词 0 字</span>
+            <span class="metric-pill accent" id="metricGainPill">增益 1.0×</span>
+            <span class="metric-pill cool" id="metricMethodsPill">命中 0 条方法论</span>
+          </div>
+          <div class="origin-mode-seg" id="originModeSeg" role="radiogroup" aria-label="主面板原话展示形式">
+            <button type="button" class="origin-seg-btn active" data-origin-mode="full" title="全文展开原话（自适应高度，无需滚动）">全文原话</button>
+            <button type="button" class="origin-seg-btn" data-origin-mode="compact" title="精简折叠原话（最多 3 行，超出滚动）">精简</button>
+            <button type="button" class="origin-seg-btn" data-origin-mode="hidden" title="隐藏原话，仅看翻译后提示词">仅译文</button>
+          </div>
+        </div>
+
+        <div class="result-scroll" id="resultScroll">
+          <div class="origin-preview" id="originPreview" hidden>
+            <span class="origin-tag">原话</span>
+            <span class="origin-text" id="originPreviewText"></span>
+          </div>
+          <div class="result-content" id="resultContent" tabindex="0" aria-label="改写结果正文"></div>
+        </div>
+
+        <div class="ref-chips-bar" id="refChipsBar" hidden></div>
+
+        <!-- 快捷二次精修条 -->
+        <div class="refine-bar" id="refineBar" hidden>
+          <span class="refine-label">一键深化：</span>
+          <button type="button" class="refine-chip" data-refine="请把上面这条指令压缩得更精炼直接，保留全部硬约束与验收标准，删掉冗余解释：">✦ 更精简</button>
+          <button type="button" class="refine-chip" data-refine="请在保留原意基础上，补齐可量化验证的交付清单、边界条件与逐项验收标准：">✓ 补验收标准</button>
+          <button type="button" class="refine-chip" data-refine="请按资深系统架构师视角重新整理上述需求，明确模块边界、性能指标与回归测试要求：">⚙ 偏技术架构</button>
+        </div>
+
+        <footer class="result-footer">
+          <div class="footer-left">
+            <button type="button" class="source-btn" id="sourceBtn" aria-label="查看方法论图谱与出处 (Ctrl+R)" hidden>方法图谱与出处 ···</button>
+            <span class="result-meta" id="resultMeta"></span>
+            <span class="result-latency" id="resultLatency" hidden></span>
+          </div>
+          <div class="footer-right">
+            <button type="button" class="secondary-action-btn ui-ripple-host" id="retranslateBtn" title="使用当前模型重新改写" hidden>重译</button>
+            <button type="button" class="secondary-action-btn ui-ripple-host" id="editOriginBtn" hidden>编辑原句</button>
+            <button type="button" class="copy-btn shimmer-btn ui-ripple-host" id="copyBtn" data-state="idle" aria-label="一键复制完整提示词 (Ctrl+Shift+C)">
+              <span class="shimmer-track" aria-hidden="true"><span class="shimmer-spin"></span></span>
+              <span class="shimmer-bg" aria-hidden="true"></span>
+              <span class="btn-inner">
+                <span class="icon-swap" aria-hidden="true">
+                  <svg data-face="idle" viewBox="0 0 16 16" fill="none"><rect x="5" y="2.2" width="8.5" height="10" rx="1.8" stroke="currentColor" stroke-width="1.45"/><path d="M3 5.2V12C3 13.1 3.9 14 5 14H10.6" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/></svg>
+                  <svg data-face="done" viewBox="0 0 16 16" fill="none"><path class="check-draw" pathLength="1" d="M3.2 8.5L6.5 11.8L13 4.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span id="copyBtnText">一键复制</span>
+              </span>
+            </button>
+          </div>
+        </footer>
+      </div>
+
+      <!-- 底部极简悬浮 Dock -->
+      <footer class="command-dock" id="commandDock">
+        <div class="dock-left">
+          <select id="quickModelSelect" class="native-select-hidden" aria-label="快捷切换模型">
+            <option value="offline">🥔 本机土豆姐</option>
+            <option value="deepseek:deepseek-flash">⚡ DeepSeek V4.1</option>
+            <option value="deepseek:deepseek-v4-pro">🧠 DeepSeek V4 Pro</option>
+            <option value="openai:gpt-4.1">🌐 OpenAI GPT-4.1</option>
+            <option value="openai:gpt-5-mini">🌐 OpenAI GPT-5 Mini</option>
+            <option value="openai:gpt-5.3-codex">💻 Codex GPT-5.3</option>
+            <option value="gemini:gemini-flash-latest">✨ Gemini Flash</option>
+            <option value="claude:claude-sonnet-5-6">🎭 Claude Sonnet 5.6</option>
+            <option value="open-settings">⚙ 在独立窗口配置全部模型…</option>
+          </select>
+        </div>
+
+        <div class="dock-center" id="quickSamples" aria-label="常用快捷模板（支持拖拽排序与自定义增删）">
+          <div class="samples-list" id="samplesList"></div>
+          <button type="button" class="sample-add-btn" id="addSampleBtn" title="新增自定义快捷模板（右键任一模板可删除）" aria-label="新增快捷模板">+</button>
+        </div>
+
+        <div class="dock-right">
+          <button type="button" class="dock-btn" id="historyBtn" title="打开独立「历史与数据洞察」双栏工作台">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 4v4.2l2.6 1.5M14 8A6 6 0 1 1 3.3 4.3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.6 2.6v2.2h2.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>历史</span>
+            <span class="count-badge" id="historyCount" hidden>0</span>
+          </button>
+          <button type="button" class="dock-btn" id="restoreBtn" title="找回上次原句 (Ctrl+Shift+E)" hidden>原句</button>
+          <button type="button" class="dock-btn" id="clearBtn" title="清空当前内容 (Ctrl+N)">清空</button>
+          <button type="button" class="dock-icon-btn" id="settingsBtn" title="打开独立 macOS 偏好设置窗口" aria-label="打开偏好设置">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 12.75a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5Z" stroke="currentColor" stroke-width="1.5"/><path d="M16.15 12.2a1.35 1.35 0 0 0 .27 1.49l.05.05a1.64 1.64 0 1 1-2.32 2.32l-.05-.05a1.35 1.35 0 0 0-1.49-.27 1.35 1.35 0 0 0-.82 1.24v.14a1.64 1.64 0 0 1-3.28 0v-.07a1.35 1.35 0 0 0-.88-1.24 1.35 1.35 0 0 0-1.49.27l-.05.05a1.64 1.64 0 1 1-2.32-2.32l.05-.05a1.35 1.35 0 0 0 .27-1.49 1.35 1.35 0 0 0-1.24-.82H2.64a1.64 1.64 0 0 1 0-3.28h.07a1.35 1.35 0 0 0 1.24-.88 1.35 1.35 0 0 0-.27-1.49l-.05-.05a1.64 1.64 0 1 1 2.32-2.32l.05.05a1.35 1.35 0 0 0 1.49.27h.06a1.35 1.35 0 0 0 .82-1.24V2.64a1.64 1.64 0 0 1 3.28 0v.07a1.35 1.35 0 0 0 .82 1.24 1.35 1.35 0 0 0 1.49-.27l.05-.05a1.64 1.64 0 1 1 2.32 2.32l-.05.05a1.35 1.35 0 0 0-.27 1.49v.06a1.35 1.35 0 0 0 1.24.82h.14a1.64 1.64 0 0 1 0 3.28h-.07a1.35 1.35 0 0 0-1.24.82Z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ==================== 视图二：独立「历史与数据洞察」macOS 双栏可视化工作台 (?view=history) ==================== -->
+  <div class="history-modal-wrap" id="historyModalWrap" hidden>
+    <section class="glass-shell history-shell" id="historyShell" aria-label="历史与数据洞察工作台">
+      <canvas class="aurora-canvas" id="historyAuroraCanvas" aria-hidden="true"></canvas>
+      <div class="lg-rim lg-rim-a" aria-hidden="true"></div>
+      <div class="lg-rim lg-rim-b" aria-hidden="true"></div>
+
+      <!-- 顶部原生拖拽栏 -->
+      <header class="history-topbar" id="historyDragHandle">
+        <div class="history-top-left">
+          <div class="traffic-lights no-drag">
+            <button type="button" class="traffic-dot dot-close" id="historyCloseBtn" title="关闭历史工作台" aria-label="关闭历史工作台"><span>×</span></button>
+            <button type="button" class="traffic-dot dot-min host-only" id="historyMinBtn" title="最小化历史工作台" aria-label="最小化"><span>−</span></button>
+          </div>
+          <img src="./assets/Avatar.png" alt="角色" class="history-mini-logo js-brand-avatar" draggable="false" />
+          <div class="history-top-titles">
+            <h2>历史与数据洞察</h2>
+            <span>原话提纯记录 · 土豆姐方法论命中分析 · 一键复盘与重译</span>
+          </div>
+        </div>
+        <div class="history-top-tools no-drag">
+          <a class="dock-btn" href="/api/history/export?format=md" download="prompt-mythmaker-history.md" title="导出 Markdown 复盘文档">导出 MD</a>
+          <a class="dock-btn" href="/api/history/export?format=json" download="prompt-mythmaker-history.json" title="导出 JSON 完整备份">导出 JSON</a>
+          <button type="button" class="dock-btn danger-btn" id="historyClearAllBtn" title="清空全部历史记录（需二次确认）">清空历史</button>
+        </div>
+      </header>
+
+      <!-- 顶部 4 卡实时数据可视化仪表盘（零假数据，全部实时计算） -->
+      <section class="analytics-grid" id="analyticsGrid" aria-label="改写数据可视化总览">
+        <!-- 卡 1：累计改写 + 近 7 日趋势柱状图 -->
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">累计改写</span>
+            <span class="kpi-sub-pill" id="kpiTodayCount">今日 0 条</span>
+          </div>
+          <div class="kpi-main-row">
+            <span class="kpi-big-num" id="kpiTotalFlow">0</span>
+            <div class="spark-bars" id="kpiSparkBars" aria-label="近7日每日改写柱状图"></div>
+          </div>
+        </article>
+
+        <!-- 卡 2：口述提纯增益对比 -->
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">平均提示词增益</span>
+            <span class="kpi-sub-pill accent" id="kpiGainRatio">0×</span>
+          </div>
+          <div class="gain-bars">
+            <div class="gain-bar-row">
+              <span>原话均长</span>
+              <div class="gain-track"><i class="gain-fill-src" id="kpiSrcBar" style="width:24%"></i></div>
+              <em id="kpiSrcChars">0 字</em>
+            </div>
+            <div class="gain-bar-row">
+              <span>译文均长</span>
+              <div class="gain-track"><i class="gain-fill-body" id="kpiBodyBar" style="width:78%"></i></div>
+              <em id="kpiBodyChars">0 字</em>
+            </div>
+          </div>
+        </article>
+
+        <!-- 卡 3：土豆姐方法论 Top 3 分布（点击条形一键筛选） -->
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">高频方法论 Top 3</span>
+            <span class="kpi-sub-hint">点击按方法筛选</span>
+          </div>
+          <div class="method-bars" id="kpiMethodBars">
+            <div class="kpi-empty-mini">暂无命中统计</div>
+          </div>
+        </article>
+
+        <!-- 卡 4：Magic UI 双轨 SVG 圆形进度环（在线改写占比 + 收藏/待优化） -->
+        <article class="kpi-card kpi-ring-card">
+          <div class="magic-ring-wrap" id="kpiRingWrap" style="--circumference:282.743;--percent-to-px:2.82743px;--gap-percent:5;--percent-to-deg:3.6deg;">
+            <svg viewBox="0 0 100 100" class="magic-ring-svg" aria-hidden="true">
+              <circle cx="50" cy="50" r="45" stroke-width="9" fill="none" class="ring-track-bg" />
+              <circle cx="50" cy="50" r="45" stroke-width="9" fill="none" class="ring-track-main" id="kpiRingCircle" />
+            </svg>
+            <div class="magic-ring-center">
+              <span id="kpiOnlinePctFlow">0%</span>
+              <small>在线率</small>
+            </div>
+          </div>
+          <div class="kpi-ring-stats">
+            <div><span>⭐ 已收藏</span><strong id="kpiStarCount">0</strong></div>
+            <div><span>🔧 待优化</span><strong id="kpiTuneCount">0</strong></div>
+            <div><span>📝 有批注</span><strong id="kpiNoteCount">0</strong></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 主体双栏 Master-Detail 工作台 -->
+      <div class="history-workspace">
+        <!-- 左栏：搜索、筛选与按日期分组的时间线 -->
+        <aside class="history-list-col">
+          <div class="history-filter-head">
+            <input type="text" id="historySearch" class="apple-input" placeholder="搜索原话、译文、方法或批注…" />
+            <div class="filter-row">
+              <div class="filter-tabs" id="historyFilterTabs">
+                <button type="button" class="tab-chip active" data-filter="all">全部</button>
+                <button type="button" class="tab-chip" data-filter="starred">⭐ 收藏</button>
+                <button type="button" class="tab-chip" data-filter="tuning">🔧 待优化</button>
+              </div>
+              <button type="button" class="method-filter-tag" id="methodFilterTag" hidden title="点击清除方法论筛选">方法 ×</button>
+            </div>
+          </div>
+          <div class="history-timeline" id="historyList"></div>
+        </aside>
+
+        <!-- 右栏：高对比可视化详情工作台 -->
+        <section class="history-detail-col" id="historyDetailCol">
+          <div class="detail-empty" id="historyDetailEmpty">
+            <img src="./assets/Avatar.png" alt="角色" class="detail-empty-logo js-brand-avatar" />
+            <p>选择左侧任意一条记录，查看原话与专业提示词的可视化对照与方法论解析</p>
+          </div>
+
+          <div class="detail-view" id="historyDetailView" hidden>
+            <div class="detail-header">
+              <div class="detail-meta-group">
+                <span class="detail-time" id="detailTime"></span>
+                <span class="hist-pill" id="detailModel"></span>
+                <span class="metric-pill" id="detailCharDelta"></span>
+              </div>
+              <div class="detail-header-actions">
+                <button type="button" class="dock-btn" id="detailStarBtn" title="收藏这条记录">⭐ 收藏</button>
+                <button type="button" class="dock-btn" id="detailTuneBtn" title="标记为待优化">🔧 待优化</button>
+                <button type="button" class="dock-btn danger-btn" id="detailDelBtn" title="删除此条记录">🗑 删除</button>
+              </div>
+            </div>
+
+            <div class="detail-scroll" id="detailScroll">
+              <!-- 上半：我的原话 -->
+              <div class="detail-card">
+                <div class="detail-card-head">
+                  <span class="detail-card-tag origin">我的原话（口述输入）</span>
+                  <button type="button" class="dock-btn" id="detailCopySrcBtn">复制原话</button>
+                </div>
+                <div class="detail-source-body" id="detailSourceText"></div>
+              </div>
+
+              <!-- 中半：土豆姐专业提示词（结构化高亮） -->
+              <div class="detail-card elevated">
+                <div class="detail-card-head">
+                  <span class="detail-card-tag result">土豆姐专业提示词</span>
+                  <button type="button" class="dock-btn active-btn" id="detailCopyBodyBtn">一键复制译文</button>
+                </div>
+                <div class="detail-result-body" id="detailResultText"></div>
+              </div>
+
+              <!-- 下半：本次命中的土豆姐方法论可视化解析 -->
+              <div class="detail-card" id="detailMethodsCard" hidden>
+                <div class="detail-card-head">
+                  <span class="detail-card-tag method">本次应用的土豆姐方法论</span>
+                </div>
+                <div class="detail-methods-list" id="detailMethodsList"></div>
+              </div>
+            </div>
+
+            <!-- 底部实时批注 + 载入重译 -->
+            <footer class="detail-footer">
+              <input type="text" id="detailNoteInput" class="apple-input detail-note-input" placeholder="记录一条复盘批注（输入自动保存，用于持续优化提示词）…" />
+              <button type="button" class="copy-btn shimmer-btn ui-ripple-host" id="detailRerunBtn">
+                <span class="shimmer-track" aria-hidden="true"><span class="shimmer-spin"></span></span>
+                <span class="shimmer-bg" aria-hidden="true"></span>
+                <span class="btn-inner">载入主窗重译 ↗</span>
+              </button>
+            </footer>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== 视图三：macOS Sequoia 双栏独立偏好设置窗口 (?view=settings) ==================== -->
+  <div class="settings-modal-wrap" id="settingsModalWrap" hidden>
+    <section class="glass-shell settings-shell" id="settingsShell" aria-label="提示词翻译器 · 偏好设置">
+      <canvas class="aurora-canvas" id="settingsAuroraCanvas" aria-hidden="true"></canvas>
+      <div class="lg-rim lg-rim-a" aria-hidden="true"></div>
+      <div class="lg-rim lg-rim-b" aria-hidden="true"></div>
+
+      <aside class="mac-sidebar">
+        <div class="mac-traffic-bar" id="settingsDragHandle" title="按住此处拖动设置窗口">
+          <div class="traffic-lights no-drag">
+            <button type="button" class="traffic-dot dot-close" id="settingsCloseBtn" title="关闭设置窗口" aria-label="关闭设置窗口"><span>×</span></button>
+            <button type="button" class="traffic-dot dot-min host-only" id="settingsMinBtn" title="最小化设置窗口" aria-label="最小化设置窗口"><span>−</span></button>
+          </div>
+          <span class="sidebar-drag-hint">偏好设置</span>
+        </div>
+
+        <div class="sidebar-brand">
+          <img src="./assets/Avatar.png" alt="角色 Logo" class="sidebar-logo js-brand-avatar" draggable="false" />
+          <div class="sidebar-brand-name">提示词翻译器</div>
+          <span class="sidebar-brand-badge">土豆姐版 · v6.0</span>
+        </div>
+
+        <nav class="sidebar-nav" id="settingsTabs" role="tablist" aria-label="偏好设置分类">
+          <button type="button" class="sidebar-item active" role="tab" aria-selected="true" data-tab="model">
+            <span class="mac-app-icon icon-purple" aria-hidden="true">✦</span>
+            <span>模型与 API</span>
+          </button>
+          <button type="button" class="sidebar-item" role="tab" aria-selected="false" data-tab="appearance">
+            <span class="mac-app-icon icon-rose" aria-hidden="true">◐</span>
+            <span>外观与形象</span>
+          </button>
+          <button type="button" class="sidebar-item" role="tab" aria-selected="false" data-tab="voice">
+            <span class="mac-app-icon icon-cyan" aria-hidden="true">🎙</span>
+            <span>语音与仅中英</span>
+          </button>
+          <button type="button" class="sidebar-item" role="tab" aria-selected="false" data-tab="window">
+            <span class="mac-app-icon icon-amber" aria-hidden="true">⌘</span>
+            <span>浮窗与数据</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <a href="./tests/run_tests.html" target="_blank" rel="noopener noreferrer" class="sidebar-link">运行 132 项自检测试 ↗</a>
+        </div>
+      </aside>
+
+      <div class="mac-content-col">
+        <header class="mac-content-head" id="settingsHeadDrag">
+          <div>
+            <h2 id="settingsPaneTitle">模型与 API</h2>
+            <p id="settingsPaneDesc">配置在线提示词大模型，各服务商密钥通过 Windows DPAPI 本地加密留存</p>
+          </div>
+        </header>
+
+        <div class="settings-scroll" id="settingsScroll">
+          <!-- 分区 1：模型与 API（当前生效模型横幅 + 8大主流服务商矩阵 + 独立具体模型选择框） -->
+          <section class="settings-pane" data-pane="model">
+            <div class="active-model-banner" id="activeModelBanner">
+              <span class="active-model-dot" id="activeModelDot"></span>
+              <div class="active-model-copy">
+                <strong id="activeModelTitle">当前使用：DeepSeek 官方 · deepseek-flash</strong>
+                <span id="activeModelSub">智能优先模式 · 各服务商密钥经 Windows DPAPI 独立加密</span>
+              </div>
+            </div>
+
+            <div class="provider-status-grid prov-grid-4" id="providerStatusGrid">
+              <button type="button" class="prov-stat-card" data-prov="deepseek">
+                <div class="prov-stat-top"><strong>DeepSeek</strong><span class="prov-dot" id="provDotDeepseek"></span></div>
+                <span class="prov-stat-sub" id="provSubDeepseek">未配置 Key</span>
+              </button>
+              <button type="button" class="prov-stat-card" data-prov="openai">
+                <div class="prov-stat-top"><strong>OpenAI / Codex</strong><span class="prov-dot" id="provDotOpenai"></span></div>
+                <span class="prov-stat-sub" id="provSubOpenai">未配置 Key</span>
+              </button>
+              <button type="button" class="prov-stat-card" data-prov="gemini">
+                <div class="prov-stat-top"><strong>Google Gemini</strong><span class="prov-dot" id="provDotGemini"></span></div>
+                <span class="prov-stat-sub" id="provSubGemini">未配置 Key</span>
+              </button>
+              <button type="button" class="prov-stat-card" data-prov="claude">
+                <div class="prov-stat-top"><strong>Claude</strong><span class="prov-dot" id="provDotClaude"></span></div>
+                <span class="prov-stat-sub" id="provSubClaude">未配置 Key</span>
+              </button>
+              <button type="button" class="prov-stat-card" data-prov="qwen">
+                <div class="prov-stat-top"><strong>阿里云 Qwen</strong><span class="prov-dot" id="provDotQwen"></span></div>
+                <span class="prov-stat-sub" id="provSubQwen">未配置 Key</span>
+              </button>
+              <button type="button" class="prov-stat-card" data-prov="kimi">
+                <div class="prov-stat-top"><strong>月之暗面 Kimi</strong><span class="prov-dot" id="provDotKimi"></span></div>
+                <span class="prov-stat-sub" id="provSubKimi">未配置 Key</span>
+              </button>
+              <button type="button" class="prov-stat-card" data-prov="glm">
+                <div class="prov-stat-top"><strong>智谱 GLM</strong><span class="prov-dot" id="provDotGlm"></span></div>
+                <span class="prov-stat-sub" id="provSubGlm">未配置 Key</span>
+              </button>
+              <button type="button" class="prov-stat-card" data-prov="custom">
+                <div class="prov-stat-top"><strong>自定义接口</strong><span class="prov-dot" id="provDotCustom"></span></div>
+                <span class="prov-stat-sub" id="provSubCustom">未配置 Key</span>
+              </button>
+            </div>
+
+            <div class="mac-group-card">
+              <div class="mac-row">
+                <label for="setRewriteMode">改写模式</label>
+                <select id="setRewriteMode" class="native-select-hidden">
+                  <option value="auto">智能优先（有 Key 用在线，否则用本机）</option>
+                  <option value="online">始终在线改写（失败时明确报错）</option>
+                  <option value="offline">仅本机离线改写（0 消耗）</option>
+                </select>
+              </div>
+              <div class="mac-row">
+                <label for="setProvider">模型服务商</label>
+                <select id="setProvider" class="native-select-hidden">
+                  <option value="deepseek">DeepSeek 官方（V4.1-Flash / V4-Pro）</option>
+                  <option value="openai">OpenAI / Codex 官方（Responses + Chat 双协议）</option>
+                  <option value="gemini">Google Gemini 官方（3.8 Flash / 4 系列）</option>
+                  <option value="claude">Anthropic Claude 官方（Sonnet / Opus / Haiku）</option>
+                  <option value="qwen">阿里云百炼 DashScope（Qwen Max / Plus / Flash）</option>
+                  <option value="kimi">月之暗面 Moonshot（Kimi K3 / K2.6）</option>
+                  <option value="glm">智谱 BigModel（GLM-5 / 5.3 Flash）</option>
+                  <option value="custom">自定义 OpenAI 兼容接口（中转 / Ollama）</option>
+                </select>
+              </div>
+              <div class="mac-row">
+                <label for="setApiKey" id="apiKeyLabel">DeepSeek API Key</label>
+                <div class="key-input-wrap">
+                  <input type="password" id="setApiKey" class="apple-input" placeholder="粘贴 API Key（切换服务商各自独立保存）" autocomplete="off" />
+                  <button type="button" class="dock-btn" id="toggleKeyVisBtn">显示</button>
+                  <button type="button" class="dock-btn danger-btn" id="clearKeyBtn" title="清空当前服务商已保存的 Key">清空</button>
+                </div>
+              </div>
+              <div class="mac-row">
+                <label for="setModelSelect">选择具体模型</label>
+                <div class="model-row-wrap">
+                  <select id="setModelSelect" class="native-select-hidden"></select>
+                  <button type="button" class="dock-btn state-btn ui-ripple-host" id="fetchModelsBtn" data-state="idle" title="从当前服务商接口拉取全部可用模型到左侧下拉框">
+                    <span class="icon-swap" aria-hidden="true">
+                      <svg data-face="idle" viewBox="0 0 16 16" fill="none"><path d="M13 8a5 5 0 1 1-1.3-3.4M13 3v2.5h-2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      <span data-face="loading" class="apple-spinner sm"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                      <svg data-face="done" viewBox="0 0 16 16" fill="none"><path class="check-draw" pathLength="1" d="M3.2 8.5L6.5 11.8L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                    <span>拉取</span>
+                  </button>
+                </div>
+              </div>
+              <div class="mac-row">
+                <label for="setModel">自定义模型 ID</label>
+                <input type="text" id="setModel" class="apple-input" value="deepseek-flash" placeholder="可选上方独立模型框，或手动指定模型 ID" />
+              </div>
+              <div class="mac-row">
+                <label for="setApiBaseUrl">接口地址</label>
+                <input type="text" id="setApiBaseUrl" class="apple-input" value="https://api.deepseek.com" placeholder="https://api.deepseek.com" />
+              </div>
+            </div>
+
+            <div class="mac-group-card">
+              <div class="mac-switch-row" id="thinkingRow">
+                <div class="mac-switch-copy">
+                  <strong>DeepSeek 深度思考模式</strong>
+                  <span>关闭为极速模式（约 2~3 秒出结果 · 日常推荐）；开启则先深度思考再输出（约 8~14 秒）</span>
+                </div>
+                <label class="ios-switch-track">
+                  <input type="checkbox" class="ios-switch-input" id="setDeepseekThinking" />
+                  <span class="ios-switch-thumb"></span>
+                </label>
+              </div>
+              <div class="mac-action-row">
+                <button type="button" class="secondary-action-btn state-btn ui-ripple-host" id="testApiBtn" data-state="idle">
+                  <span class="icon-swap" aria-hidden="true">
+                    <svg data-face="idle" viewBox="0 0 16 16" fill="none"><path d="M2.5 8h3l2-4.5 2.5 9 1.8-4.5h1.7" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span data-face="loading" class="apple-spinner sm"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                    <svg data-face="done" viewBox="0 0 16 16" fill="none"><path class="check-draw" pathLength="1" d="M3.2 8.5L6.5 11.8L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </span>
+                  <span>测试 API 链路</span>
+                </button>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-link" id="getGeminiKeyLink" hidden>前往 Google AI Studio 获取 Key ↗</a>
+                <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" class="text-link" id="getOpenAIKeyLink" hidden>前往 OpenAI Platform 获取 Key ↗</a>
+                <span class="api-test-msg" id="apiTestMsg"></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 分区 2：外观与形象（4 档苹果皮肤 + 5 款 3D 液态玻璃形象 + 宽度/字号/字体排版） -->
+          <section class="settings-pane" data-pane="appearance" hidden>
+            <div class="mac-group-card appearance-section">
+              <div class="appearance-head">
+                <strong>界面皮肤主题</strong>
+                <span>基于 Apple HIG 语义色彩体系，主窗、历史、设置与右键菜单四端同步切换</span>
+              </div>
+              <div class="skin-picker-grid" id="skinPickerGrid">
+                <button type="button" class="skin-card active" data-skin="midnight">
+                  <span class="skin-swatch swatch-midnight" aria-hidden="true"><i></i><i></i></span>
+                  <div class="skin-card-copy"><strong>星夜液态</strong><span>默认 · 深邃暗色玻璃</span></div>
+                </button>
+                <button type="button" class="skin-card" data-skin="daylight">
+                  <span class="skin-swatch swatch-daylight" aria-hidden="true"><i></i><i></i></span>
+                  <div class="skin-card-copy"><strong>晨雾晴空</strong><span>日间 · 浅色磨砂高对比</span></div>
+                </button>
+                <button type="button" class="skin-card" data-skin="amber">
+                  <span class="skin-swatch swatch-amber" aria-hidden="true"><i></i><i></i></span>
+                  <div class="skin-card-copy"><strong>极光暖琥珀</strong><span>夜间 · 低蓝光护眼暗色</span></div>
+                </button>
+                <button type="button" class="skin-card" data-skin="graphite">
+                  <span class="skin-swatch swatch-graphite" aria-hidden="true"><i></i><i></i></span>
+                  <div class="skin-card-copy"><strong>纯净石墨</strong><span>极简 · 高对比低干扰</span></div>
+                </button>
+              </div>
+            </div>
+
+            <div class="mac-group-card appearance-section">
+              <div class="appearance-head">
+                <strong>角色形象 Logo（苹果 3D 液态玻璃系列）</strong>
+                <span>点击即时替换主浮窗 Logo、设置/历史徽标与桌面悬浮桌宠形象</span>
+              </div>
+              <div class="avatar-picker-grid" id="avatarPickerGrid">
+                <button type="button" class="avatar-card active" data-avatar="potato">
+                  <img src="./assets/Avatar.png" alt="暖金土豆姐" draggable="false" />
+                  <span>暖金土豆姐</span>
+                </button>
+                <button type="button" class="avatar-card" data-avatar="cat">
+                  <img src="./assets/avatar_cat.png" alt="液态水晶猫" draggable="false" />
+                  <span>水晶小猫</span>
+                </button>
+                <button type="button" class="avatar-card" data-avatar="shiba">
+                  <img src="./assets/avatar_shiba.png" alt="云朵柴犬" draggable="false" />
+                  <span>云朵柴犬</span>
+                </button>
+                <button type="button" class="avatar-card" data-avatar="bot">
+                  <img src="./assets/avatar_bot.png" alt="星际小机器人" draggable="false" />
+                  <span>星际助手</span>
+                </button>
+                <button type="button" class="avatar-card" data-avatar="fox">
+                  <img src="./assets/avatar_fox.png" alt="冰蓝雪狐" draggable="false" />
+                  <span>冰蓝雪狐</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="mac-group-card">
+              <div class="mac-row">
+                <label for="setWindowWidth">窗口基准宽度</label>
+                <select id="setWindowWidth" class="native-select-hidden">
+                  <option value="compact">紧凑视野（740 px · 适合小屏笔记本）</option>
+                  <option value="standard">标准黄金比例（796 px · 推荐）</option>
+                  <option value="wide">宽屏沉浸（920 px · 适合长提示词对照）</option>
+                </select>
+              </div>
+              <div class="mac-row">
+                <label for="setFontSize">正文字号大小</label>
+                <select id="setFontSize" class="native-select-hidden">
+                  <option value="compact">紧凑精炼（13.5 px）</option>
+                  <option value="standard">标准舒适（15 px · 推荐）</option>
+                  <option value="large">大字护眼（16.5 px）</option>
+                </select>
+              </div>
+              <div class="mac-row">
+                <label for="setFontFamily">界面字体风格</label>
+                <select id="setFontFamily" class="native-select-hidden">
+                  <option value="apple">苹果系统无衬线（SF Pro / 雅黑 · 推荐）</option>
+                  <option value="yahei">微软雅黑高清晰版（Windows 经典锐利）</option>
+                  <option value="mono">技术等宽混排（Consolas + 雅黑 · 适合代码提示词）</option>
+                </select>
+              </div>
+              <div class="mac-row">
+                <label for="setOriginDisplayMode">翻译后原话展示</label>
+                <select id="setOriginDisplayMode" class="native-select-hidden">
+                  <option value="full">全文展开原话（自适应高度，无需滚动 · 推荐）</option>
+                  <option value="compact">精简折叠原话（最多 3 行，超出滚动）</option>
+                  <option value="hidden">隐藏原话（仅显示翻译后提示词）</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- 分区 2：语音与仅中英（新增实时 2 秒麦克风试音波形仪） -->
+          <section class="settings-pane" data-pane="voice" hidden>
+            <div class="set-info-pill" id="asrModelStatusLine">正在检测本地中英语音模型…</div>
+
+            <div class="mac-group-card">
+              <div class="mac-row">
+                <label for="setAsrEngine">语音引擎</label>
+                <select id="setAsrEngine" class="native-select-hidden">
+                  <option value="whisper">本地 Faster-Whisper Small（推荐 · 仅中英高精）</option>
+                  <option value="local">本地 SenseVoiceSmall（极速仅中英）</option>
+                  <option value="browser">浏览器内置语音（备用）</option>
+                </select>
+              </div>
+              <div class="mac-row">
+                <label for="setMicDevice">麦克风设备</label>
+                <select id="setMicDevice" class="native-select-hidden">
+                  <option value="-1">自动优选实体麦克风（避开虚拟麦）</option>
+                </select>
+              </div>
+              <div class="mac-probe-box">
+                <div class="mac-probe-head">
+                  <div>
+                    <strong>实时麦克风试音与底噪体检</strong>
+                    <span id="micProbeMsg">点击右侧按钮正常说一句话，2 秒可视化检测底噪与自适应门限</span>
+                  </div>
+                  <button type="button" class="secondary-action-btn state-btn ui-ripple-host" id="probeMicBtn" data-state="idle">
+                    <span class="icon-swap" aria-hidden="true">
+                      <svg data-face="idle" viewBox="0 0 16 16" fill="none"><path d="M8 2.5a2.2 2.2 0 0 0-2.2 2.2v3.1a2.2 2.2 0 1 0 4.4 0V4.7A2.2 2.2 0 0 0 8 2.5Z" stroke="currentColor" stroke-width="1.35"/><path d="M4.2 7.8a3.8 3.8 0 0 0 7.6 0M8 11.6v2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+                      <span data-face="loading" class="apple-spinner sm"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                      <svg data-face="done" viewBox="0 0 16 16" fill="none"><path class="check-draw" pathLength="1" d="M3.2 8.5L6.5 11.8L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                    <span>试音 2 秒</span>
+                  </button>
+                </div>
+                <div class="probe-wave" id="probeWave" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <div class="mac-group-card">
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy">
+                  <strong>实时字幕弹幕条</strong>
+                  <span>说话时展示实时文字、8 柱动态频谱与自适应门限刻度</span>
+                </div>
+                <label class="ios-switch-track">
+                  <input type="checkbox" class="ios-switch-input" id="setRealtimeDanmaku" checked />
+                  <span class="ios-switch-thumb"></span>
+                </label>
+              </div>
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy">
+                  <strong>停麦后自动交给土豆翻译</strong>
+                  <span>结束录音后立即触发改写并写入剪贴板</span>
+                </div>
+                <label class="ios-switch-track">
+                  <input type="checkbox" class="ios-switch-input" id="setAutoTranslateVoice" />
+                  <span class="ios-switch-thumb"></span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 常用术语记忆库（前置热词注入 + 发音近似/编辑距离/上下文多信号纠错） -->
+            <div class="mac-group-card glossary-card">
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy">
+                  <strong>常用术语记忆库自动纠正</strong>
+                  <span>融合别名匹配、英文发音骨架、中文模糊拼音与上下文共现加权（如 VoBody + Agent/Skill → WoRKBUDDY）</span>
+                </div>
+                <label class="ios-switch-track">
+                  <input type="checkbox" class="ios-switch-input" id="setGlossaryEnabled" checked />
+                  <span class="ios-switch-thumb"></span>
+                </label>
+              </div>
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy">
+                  <strong>Faster-Whisper 热词前置注入</strong>
+                  <span>解码阶段动态注入高频术语大小写，从源头减少英文专有名词误识</span>
+                </div>
+                <label class="ios-switch-track">
+                  <input type="checkbox" class="ios-switch-input" id="setGlossaryHotwords" checked />
+                  <span class="ios-switch-thumb"></span>
+                </label>
+              </div>
+
+              <!-- 实时试词沙盒 -->
+              <div class="glossary-sandbox">
+                <div class="glossary-sandbox-row">
+                  <input type="text" id="glossaryTestInput" class="apple-input" value="我在 VoBody 里给 Agent 装了个 Skill" placeholder="输入一句带错词的口述文本测试纠错效果…" />
+                  <button type="button" class="secondary-action-btn" id="glossaryTestBtn">实时试词</button>
+                </div>
+                <div class="glossary-test-result" id="glossaryTestResult" hidden></div>
+              </div>
+
+              <!-- 词条工具栏 + 新增/编辑表单 -->
+              <div class="glossary-bar">
+                <span class="glossary-count-label" id="glossaryCountLabel">已加载 0 条术语</span>
+                <div class="glossary-bar-actions">
+                  <button type="button" class="dock-btn" id="glossaryResetBtn" title="恢复默认高价值术语词库">恢复默认</button>
+                  <button type="button" class="dock-btn active-btn" id="glossaryAddBtn">+ 新增术语</button>
+                </div>
+              </div>
+
+              <div class="glossary-editor" id="glossaryEditor" hidden>
+                <input type="hidden" id="glEditId" value="" />
+                <div class="glossary-editor-grid">
+                  <div>
+                    <label for="glEditCanonical">正确写法（必填）</label>
+                    <input type="text" id="glEditCanonical" class="apple-input" maxlength="48" placeholder="例如：WoRKBUDDY" />
+                  </div>
+                  <div>
+                    <label for="glEditAliases">常见错词/别名（逗号分隔）</label>
+                    <input type="text" id="glEditAliases" class="apple-input" placeholder="例如：VoBody, WorkBody, 沃克巴迪" />
+                  </div>
+                  <div>
+                    <label for="glEditContext">上下文关联词（同句加权）</label>
+                    <input type="text" id="glEditContext" class="apple-input" placeholder="例如：Agent, Skill, 目录" />
+                  </div>
+                  <div>
+                    <label for="glEditBlacklist">防误伤黑名单（绝不替换）</label>
+                    <input type="text" id="glEditBlacklist" class="apple-input" placeholder="例如：nobody, everybody, body" />
+                  </div>
+                </div>
+                <div class="glossary-editor-foot">
+                  <button type="button" class="dock-btn" id="glEditCancelBtn">取消</button>
+                  <button type="button" class="secondary-action-btn" id="glEditSaveBtn">保存词条</button>
+                </div>
+              </div>
+
+              <div class="glossary-list" id="glossaryList"></div>
+            </div>
+          </section>
+
+          <!-- 分区 3：浮窗、快捷键与数据管理 -->
+          <section class="settings-pane" data-pane="window" hidden>
+            <div class="mac-group-card">
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy"><strong>翻译完成后自动复制</strong><span>自动写入剪贴板，随时 Ctrl+V 粘贴给 AI</span></div>
+                <label class="ios-switch-track"><input type="checkbox" class="ios-switch-input" id="setAutoCopy" checked /><span class="ios-switch-thumb"></span></label>
+              </div>
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy"><strong>浮窗始终置顶</strong><span>悬浮在其他应用上方，随时呼出</span></div>
+                <label class="ios-switch-track"><input type="checkbox" class="ios-switch-input" id="setAlwaysOnTop" checked /><span class="ios-switch-thumb"></span></label>
+              </div>
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy"><strong>失焦自动缩回纯土豆</strong><span>点击其他软件时自动缩回纯圆脸桌面土豆</span></div>
+                <label class="ios-switch-track"><input type="checkbox" class="ios-switch-input" id="setAutoPetOnBlur" /><span class="ios-switch-thumb"></span></label>
+              </div>
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy"><strong>Windows 开机自动启动</strong><span>开机静默就绪，随时召唤</span></div>
+                <label class="ios-switch-track"><input type="checkbox" class="ios-switch-input" id="setLaunchAtStartup" /><span class="ios-switch-thumb"></span></label>
+              </div>
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy"><strong>游戏防误触模式</strong><span>临时关闭全部全局快捷键，打游戏不误呼出</span></div>
+                <label class="ios-switch-track"><input type="checkbox" class="ios-switch-input" id="setGameMode" /><span class="ios-switch-thumb"></span></label>
+              </div>
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy"><strong>减弱动态效果（低功耗）</strong><span>冻结极光底图与弹性动效，保留静态苹果毛玻璃</span></div>
+                <label class="ios-switch-track"><input type="checkbox" class="ios-switch-input" id="setReduceMotion" /><span class="ios-switch-thumb"></span></label>
+              </div>
+              <div class="mac-switch-row">
+                <div class="mac-switch-copy"><strong>低内存省电模式（推荐非高配电脑）</strong><span>按需加载语音模型，停麦空闲 5 分钟自动释放内存（待机 &lt; 60MB）</span></div>
+                <label class="ios-switch-track"><input type="checkbox" class="ios-switch-input" id="setLowMemoryMode" checked /><span class="ios-switch-thumb"></span></label>
+              </div>
+            </div>
+
+            <div class="mac-group-card">
+              <div class="mac-row">
+                <label for="setHotkeyToggle">呼出 / 收起热键</label>
+                <select id="setHotkeyToggle" class="native-select-hidden">
+                  <option value="Alt+Space">Alt + Space</option>
+                  <option value="Alt+Q">Alt + Q</option>
+                  <option value="Ctrl+Alt+P">Ctrl + Alt + P</option>
+                  <option value="Ctrl+Shift+Space">Ctrl + Shift + Space</option>
+                  <option value="None">禁用</option>
+                </select>
+              </div>
+              <div class="mac-row">
+                <label for="setHotkeyVoice">一键开麦热键</label>
+                <select id="setHotkeyVoice" class="native-select-hidden">
+                  <option value="Alt+V">Alt + V</option>
+                  <option value="Alt+R">Alt + R</option>
+                  <option value="Ctrl+Alt+V">Ctrl + Alt + V</option>
+                  <option value="None">禁用</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 本地数据与日志诊断摘要卡 -->
+            <div class="mac-group-card">
+              <div class="mac-data-row">
+                <div>
+                  <strong>本地历史与配置存储</strong>
+                  <span id="settingsDataSummary">正在统计本地记录与占用空间…</span>
+                </div>
+                <div class="mac-data-actions">
+                  <a class="dock-btn" href="/api/history/export?format=md" download="prompt-mythmaker-history.md">导出 MD</a>
+                  <a class="dock-btn" href="/api/history/export?format=json" download="prompt-mythmaker-history.json">导出 JSON</a>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="mac-content-footer">
+          <span class="save-hint" id="settingsSaveMsg"></span>
+          <button type="button" class="copy-btn shimmer-btn state-btn ui-ripple-host" id="saveSettingsBtn" data-state="idle">
+            <span class="shimmer-track" aria-hidden="true"><span class="shimmer-spin"></span></span>
+            <span class="shimmer-bg" aria-hidden="true"></span>
+            <span class="btn-inner">
+              <span class="icon-swap" aria-hidden="true">
+                <svg data-face="idle" viewBox="0 0 16 16" fill="none"><path d="M3.2 8.5L6.5 11.8L13 4.8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span data-face="loading" class="apple-spinner sm"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                <svg data-face="done" viewBox="0 0 16 16" fill="none"><path class="check-draw" pathLength="1" d="M3.2 8.5L6.5 11.8L13 4.8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span id="saveSettingsText">保存并同步</span>
+            </span>
+          </button>
+        </footer>
+      </div>
+    </section>
+  </div>
+
+  <!-- 新增自定义快捷模板浮层 -->
+  <div class="modal-backdrop" id="addSampleBackdrop" hidden>
+    <div class="glass-shell mini-modal-card" role="dialog" aria-modal="true" aria-labelledby="addSampleTitle">
+      <div class="lg-rim lg-rim-a" aria-hidden="true"></div>
+      <div class="lg-rim lg-rim-b" aria-hidden="true"></div>
+      <div class="popover-header">
+        <div>
+          <h2 id="addSampleTitle">新增个人快捷模板</h2>
+          <p class="popover-sub">添加后将出现在底部 Dock，支持按住拖拽排序、右键删除</p>
+        </div>
+        <button type="button" class="dock-icon-btn" id="addSampleCloseBtn" aria-label="关闭">×</button>
+      </div>
+      <div class="mini-modal-body">
+        <div class="mini-field">
+          <label for="newSampleLabel">胶囊短标题（2～8 字）</label>
+          <input type="text" id="newSampleLabel" class="apple-input" maxlength="12" placeholder="例如：需求拆解 / 写周报" />
+        </div>
+        <div class="mini-field">
+          <label for="newSampleText">口述/模板内容</label>
+          <textarea id="newSampleText" class="apple-textarea" rows="3" placeholder="输入点击该胶囊时要直接交给土豆姐改写的内容…"></textarea>
+        </div>
+      </div>
+      <div class="mini-modal-footer">
+        <button type="button" class="secondary-action-btn" id="resetSamplesBtn">恢复默认 4 项</button>
+        <button type="button" class="copy-btn shimmer-btn" id="confirmAddSampleBtn">
+          <span class="shimmer-track" aria-hidden="true"><span class="shimmer-spin"></span></span>
+          <span class="shimmer-bg" aria-hidden="true"></span>
+          <span class="btn-inner">添加到快捷栏</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全局苹果毛玻璃弹出下拉菜单 -->
+  <div class="apple-menu-popover" id="appleMenuPopover" role="listbox" hidden></div>
+
+  <!-- 土豆姐 Logo 统一苹果风格右键菜单（放大 / 缩小 / 快捷入口） -->
+  <div class="apple-context-menu" id="potatoContextMenu" role="menu" aria-label="土豆姐 Logo 操作菜单" hidden>
+    <div class="ctx-group-label">窗口视图</div>
+    <button type="button" class="ctx-menu-item" role="menuitem" data-action="expand" id="ctxExpandBtn">
+      <span class="ctx-icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M9.5 2.5H13.5V6.5M13.5 2.5L9 7M6.5 13.5H2.5V9.5M2.5 13.5L7 9" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="ctx-label">放大 · 展开主浮窗</span>
+      <span class="ctx-meta" id="ctxExpandMeta"></span>
+    </button>
+    <button type="button" class="ctx-menu-item" role="menuitem" data-action="shrink" id="ctxShrinkBtn">
+      <span class="ctx-icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M6.5 2.5V6.5H2.5M6.5 6.5L2.5 2.5M9.5 13.5V9.5H13.5M9.5 9.5L13.5 13.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="ctx-label">缩小 · 切换为桌面宠物</span>
+      <span class="ctx-meta" id="ctxShrinkMeta"></span>
+    </button>
+    <div class="ctx-sep" role="separator"></div>
+    <div class="ctx-group-label">快捷工作流</div>
+    <button type="button" class="ctx-menu-item" role="menuitem" data-action="voice" id="ctxVoiceBtn">
+      <span class="ctx-icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M8 2.2a2.2 2.2 0 0 0-2.2 2.2v3.2a2.2 2.2 0 1 0 4.4 0V4.4A2.2 2.2 0 0 0 8 2.2Z" stroke="currentColor" stroke-width="1.35"/><path d="M4.2 7.8a3.8 3.8 0 0 0 7.6 0M8 11.6v2.1" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+      </span>
+      <span class="ctx-label">中英实时语音听写</span>
+      <span class="ctx-meta">Alt+V</span>
+    </button>
+    <button type="button" class="ctx-menu-item" role="menuitem" data-action="history" id="ctxHistoryBtn">
+      <span class="ctx-icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.35"/><path d="M8 5v3.2l2.1 1.3" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="ctx-label">历史与数据洞察</span>
+      <span class="ctx-meta"></span>
+    </button>
+    <button type="button" class="ctx-menu-item" role="menuitem" data-action="settings" id="ctxSettingsBtn">
+      <span class="ctx-icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.35"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </span>
+      <span class="ctx-label">打开偏好设置</span>
+      <span class="ctx-meta"></span>
+    </button>
+  </div>
+
+  <!-- 全局统一苹果毛玻璃编辑/复制右键菜单（彻底替代 WebView2 白色原生右键菜单） -->
+  <div class="apple-context-menu" id="globalEditContextMenu" role="menu" aria-label="文本编辑与复制菜单" hidden>
+    <div class="ctx-group-label" id="editCtxTitle">编辑</div>
+    <button type="button" class="ctx-menu-item" role="menuitem" data-edit-act="cut" id="editCtxCutBtn">
+      <span class="ctx-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><circle cx="4.5" cy="11.5" r="1.8" stroke="currentColor" stroke-width="1.3"/><circle cx="11.5" cy="11.5" r="1.8" stroke="currentColor" stroke-width="1.3"/><path d="M5.7 10.1 11.8 2.8M10.3 10.1 4.2 2.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
+      <span class="ctx-label">剪切</span>
+      <span class="ctx-meta">Ctrl+X</span>
+    </button>
+    <button type="button" class="ctx-menu-item" role="menuitem" data-edit-act="copy" id="editCtxCopyBtn">
+      <span class="ctx-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="8" height="8.5" rx="1.8" stroke="currentColor" stroke-width="1.3"/><path d="M3 10.8V4.2A1.8 1.8 0 0 1 4.8 2.4h5.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
+      <span class="ctx-label">复制</span>
+      <span class="ctx-meta">Ctrl+C</span>
+    </button>
+    <button type="button" class="ctx-menu-item" role="menuitem" data-edit-act="paste" id="editCtxPasteBtn">
+      <span class="ctx-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><rect x="3.2" y="3.4" width="9.6" height="10.4" rx="1.8" stroke="currentColor" stroke-width="1.3"/><path d="M6 2.2h4v2H6z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span>
+      <span class="ctx-label">粘贴</span>
+      <span class="ctx-meta">Ctrl+V</span>
+    </button>
+    <div class="ctx-sep" role="separator"></div>
+    <button type="button" class="ctx-menu-item" role="menuitem" data-edit-act="select-all" id="editCtxAllBtn">
+      <span class="ctx-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2.5" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2.4 2"/></svg></span>
+      <span class="ctx-label">全选</span>
+      <span class="ctx-meta">Ctrl+A</span>
+    </button>
+    <button type="button" class="ctx-menu-item" role="menuitem" data-edit-act="clear" id="editCtxClearBtn">
+      <span class="ctx-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M4.2 4.2 11.8 11.8M11.8 4.2 4.2 11.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+      <span class="ctx-label">清空此处</span>
+      <span class="ctx-meta"></span>
+    </button>
+  </div>
+
+  <!-- 参考方法论图谱与溯源弹层 -->
+  <div class="modal-backdrop" id="refBackdrop" hidden>
+    <div class="glass-shell popover-card" id="refPopover" role="dialog" aria-modal="true" aria-labelledby="refPopoverTitle">
+      <div class="lg-rim lg-rim-a" aria-hidden="true"></div>
+      <div class="lg-rim lg-rim-b" aria-hidden="true"></div>
+      <div class="popover-header">
+        <div>
+          <h2 id="refPopoverTitle">土豆姐 13 条方法论图谱与出处</h2>
+          <p class="popover-sub">亮起项为本次改写命中方法 · 下方区分项目解读与作者原文摘录</p>
+        </div>
+        <button type="button" class="dock-icon-btn" id="refCloseBtn" aria-label="关闭参考窗口">×</button>
+      </div>
+      <div class="method-atlas-bar" id="methodAtlasBar"></div>
+      <div class="popover-body" id="refList"></div>
+    </div>
+  </div>
+
+  <script src="./js/knowledge.js"></script>
+  <script src="./js/translator.js"></script>
+  <script src="./js/motion-kit.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

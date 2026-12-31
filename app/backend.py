@@ -1,0 +1,2639 @@
+# -*- coding: utf-8 -*-
+"""
+（土豆姐版）提示词翻译器 v3.0 · 本地核心服务后端（安全加固 + 抗漂移自适应语音 + 仅中英硬过滤）
+特性：
+1. 本地高精度实时语音识别（Faster-Whisper Small + SenseVoiceSmall 双引擎，采集与推理线程解耦 + 有界队列）
+2. 抗漂移低百分位自适应底噪滞回门限 + 0.4s 预缓冲 + 纯噪防死循环重校准 + 会话隔离防尾句串入
+3. 严控仅中文与英文（锁定 language="zh" + 白名单字符过滤 + 粤语专用字净化 + 静音幻觉拦截）
+4. Windows DPAPI 本地加密保存 API Key + 原子落盘（tmp + os.replace）+ 接口脱敏 + Host/Origin/SSRF 安全防护
+"""
+
+import base64
+import collections
+import ctypes
+import gc
+import importlib.util
+import json
+import os
+import queue
+import re
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+import winreg
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from glossary_engine import GlossaryManager
+
+
+def _resolve_data_dir() -> Path:
+    """跨机 Win10/11 数据目录解析：支持 --data-dir、安装版隔离至 %LOCALAPPDATA%\\PromptMythmaker\\data、开发目录兼容便携模式"""
+    for i, arg in enumerate(sys.argv):
+        if arg == "--data-dir" and i + 1 < len(sys.argv) and sys.argv[i + 1].strip():
+            p = Path(sys.argv[i + 1].strip())
+            p.mkdir(parents=True, exist_ok=True)
+            return p
+    local_app = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    installed_mode = (ROOT_DIR / "installed.flag").exists()
+    if installed_mode:
+        p = Path(local_app) / "PromptMythmaker" / "data"
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+    portable = ROOT_DIR / "data"
+    try:
+        portable.mkdir(parents=True, exist_ok=True)
+        probe = portable / f".wtest.{os.getpid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return portable
+    except Exception:
+        p = Path(local_app) / "PromptMythmaker" / "data"
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+
+DATA_DIR = _resolve_data_dir()
+MODELS_DIR = ROOT_DIR / "runtime" / "models"
+SETTINGS_FILE = DATA_DIR / "settings.json"
+HISTORY_FILE = DATA_DIR / "history.json"
+GLOSSARY_FILE = DATA_DIR / "glossary.json"
+ASR_LOG_FILE = DATA_DIR / "asr.log"
+RUN_REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
+RUN_REG_NAME = "PromptMythmakerWin"
+MAX_JSON_BODY_BYTES = 2 * 1024 * 1024  # 2MB 请求体上限
+
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+settings_lock = threading.RLock()
+history_lock = threading.RLock()
+log_lock = threading.Lock()
+server_ref = {"server": None, "port": 18765}
+
+
+# -------------------- 原子写入 & 线程安全日志 --------------------
+def atomic_write_text(path: Path, text: str):
+    tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(str(tmp), str(path))
+
+
+glossary_manager = GlossaryManager(GLOSSARY_FILE, atomic_write_text)
+
+
+def append_asr_log(msg: str):
+    with log_lock:
+        try:
+            line = f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n"
+            existing = ""
+            if ASR_LOG_FILE.exists():
+                raw = ASR_LOG_FILE.read_text(encoding="utf-8", errors="ignore")
+                lines = raw.splitlines(keepends=True)
+                existing = "".join(lines[-240:]) if len(lines) > 300 else raw
+            atomic_write_text(ASR_LOG_FILE, existing + line)
+        except Exception:
+            pass
+
+
+# -------------------- Windows DPAPI 本地加密保护 API Key --------------------
+class _DATA_BLOB(ctypes.Structure):
+    _fields_ = [("cbData", ctypes.c_uint32), ("pbData", ctypes.POINTER(ctypes.c_byte))]
+
+
+def _dpapi_protect(plain: str) -> str:
+    if not plain:
+        return ""
+    if plain.startswith("dpapi:"):
+        return plain
+    try:
+        raw = plain.encode("utf-8")
+        buf = (ctypes.c_byte * len(raw)).from_buffer_copy(raw)
+        in_blob = _DATA_BLOB(len(raw), buf)
+        out_blob = _DATA_BLOB()
+        ok = ctypes.windll.crypt32.CryptProtectData(
+            ctypes.byref(in_blob), "PromptMythmakerKey", None, None, None, 0x01, ctypes.byref(out_blob)
+        )
+        if not ok:
+            return plain
+        try:
+            enc = ctypes.string_at(out_blob.pbData, out_blob.cbData)
+            return "dpapi:" + base64.b64encode(enc).decode("ascii")
+        finally:
+            ctypes.windll.kernel32.LocalFree(out_blob.pbData)
+    except Exception:
+        return plain
+
+
+def _dpapi_unprotect(stored: str) -> str:
+    if not stored:
+        return ""
+    if not stored.startswith("dpapi:"):
+        return stored
+    try:
+        raw = base64.b64decode(stored[6:].encode("ascii"))
+        buf = (ctypes.c_byte * len(raw)).from_buffer_copy(raw)
+        in_blob = _DATA_BLOB(len(raw), buf)
+        out_blob = _DATA_BLOB()
+        ok = ctypes.windll.crypt32.CryptUnprotectData(
+            ctypes.byref(in_blob), None, None, None, None, 0x01, ctypes.byref(out_blob)
+        )
+        if not ok:
+            return ""
+        try:
+            return ctypes.string_at(out_blob.pbData, out_blob.cbData).decode("utf-8", errors="ignore")
+        finally:
+            ctypes.windll.kernel32.LocalFree(out_blob.pbData)
+    except Exception:
+        return ""
+
+
+def mask_api_key(key: str) -> str:
+    k = (key or "").strip()
+    if not k:
+        return ""
+    if len(k) <= 8:
+        return "•" * len(k)
+    return f"{k[:3]}••••••••{k[-4:]}"
+
+
+def is_masked_placeholder(val: str) -> bool:
+    return "••••" in str(val or "")
+
+
+# -------------------- 预设模型与默认配置（基于可核对官方文档整理） --------------------
+PRESET_MODELS = {
+    "deepseek": [
+        {"id": "deepseek-flash", "label": "DeepSeek-V4.1-Flash (deepseek-flash · 极速推荐)"},
+        {"id": "deepseek-v4-pro", "label": "DeepSeek-V4-Pro (deepseek-v4-pro · 深度推理)"},
+        {"id": "deepseek-v4-flash", "label": "DeepSeek-V4-Flash (deepseek-v4-flash · 兼容路由)"}
+    ],
+    "openai": [
+        {"id": "gpt-4.1", "label": "GPT-4.1 (gpt-4.1 · 稳定通用推荐)"},
+        {"id": "gpt-5", "label": "GPT-5 (gpt-5 · 旗舰推理)"},
+        {"id": "gpt-5-mini", "label": "GPT-5 Mini (gpt-5-mini · 高性价比极速)"},
+        {"id": "gpt-5.3-codex", "label": "GPT-5.3 Codex (gpt-5.3-codex · 编码专精)"},
+        {"id": "gpt-6-luna", "label": "GPT-6 Luna (gpt-6-luna · 极速响应)"},
+        {"id": "gpt-6.3-astra", "label": "GPT-6.3 Astra (gpt-6.3-astra · 旗舰编码/推理)"},
+        {"id": "gpt-4o-mini", "label": "GPT-4o Mini (gpt-4o-mini · 轻量兼容)"}
+    ],
+    "gemini": [
+        {"id": "gemini-flash-latest", "label": "Gemini Flash 最新版 (gemini-flash-latest · 极速)"},
+        {"id": "gemini-pro-latest", "label": "Gemini Pro 最新版 (gemini-pro-latest · 强推理)"},
+        {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash (gemini-3.8-flash · 推荐)"},
+        {"id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash Lite (gemini-3.5-flash-lite · 超轻)"},
+        {"id": "gemini-4-carbon", "label": "Gemini 4 Carbon (gemini-4-carbon · 深度推理)"},
+        {"id": "gemini-4-neon", "label": "Gemini 4 Neon (gemini-4-neon · 旗舰)"}
+    ],
+    "claude": [
+        {"id": "claude-sonnet-5-6", "label": "Claude Sonnet 5.6 (claude-sonnet-5-6 · 平衡主力)"},
+        {"id": "claude-opus-5-6", "label": "Claude Opus 5.6 (claude-opus-5-6 · 旗舰深度)"},
+        {"id": "claude-haiku-5-5", "label": "Claude Haiku 5.5 (claude-haiku-5-5 · 极速轻量)"}
+    ],
+    "qwen": [
+        {"id": "qwen-max", "label": "通义千问 Max (qwen-max · 旗舰)"},
+        {"id": "qwen-plus", "label": "通义千问 Plus (qwen-plus · 均衡推荐)"},
+        {"id": "qwen-flash", "label": "通义千问 Flash (qwen-flash · 极速)"},
+        {"id": "qwen-coder-plus", "label": "通义千问 Coder Plus (qwen-coder-plus · 代码)"}
+    ],
+    "kimi": [
+        {"id": "kimi-k3", "label": "Kimi K3 (kimi-k3 · 主力旗舰)"},
+        {"id": "kimi-k2.6", "label": "Kimi K2.6 (kimi-k2.6 · 长文)"},
+        {"id": "kimi-k2.5", "label": "Kimi K2.5 (kimi-k2.5 · 稳定)"}
+    ],
+    "glm": [
+        {"id": "glm-5", "label": "智谱 GLM-5 (glm-5 · 主力旗舰)"},
+        {"id": "glm-5.3", "label": "智谱 GLM-5.3 (glm-5.3 · 强推理)"},
+        {"id": "glm-5.3-flash", "label": "智谱 GLM-5.3 Flash (glm-5.3-flash · 极速)"}
+    ],
+    "custom": []
+}
+
+PROVIDER_SPEC = {
+    "deepseek": ("deepseekApiKey", "deepseekBaseUrl", "deepseekModel", "https://api.deepseek.com", "deepseek-flash", "DeepSeek 官方"),
+    "openai":   ("openaiApiKey",   "openaiBaseUrl",   "openaiModel",   "https://api.openai.com/v1", "gpt-4.1", "OpenAI / Codex"),
+    "gemini":   ("geminiApiKey",   "geminiBaseUrl",   "geminiModel",   "https://generativelanguage.googleapis.com", "gemini-flash-latest", "Google Gemini"),
+    "claude":   ("claudeApiKey",   "claudeBaseUrl",   "claudeModel",   "https://api.anthropic.com", "claude-sonnet-5-6", "Anthropic Claude"),
+    "qwen":     ("qwenApiKey",     "qwenBaseUrl",     "qwenModel",     "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus", "阿里云百炼 (Qwen)"),
+    "kimi":     ("kimiApiKey",     "kimiBaseUrl",     "kimiModel",     "https://api.moonshot.cn/v1", "kimi-k3", "月之暗面 (Kimi)"),
+    "glm":      ("glmApiKey",      "glmBaseUrl",      "glmModel",      "https://open.bigmodel.cn/api/paas/v4", "glm-5", "智谱 BigModel (GLM)"),
+    "custom":   ("customApiKey",   "customBaseUrl",   "customModel",   "https://api.openai.com/v1", "", "自定义接口")
+}
+
+DEFAULT_SETTINGS = {
+    "provider": "deepseek",
+    "rewriteMode": "auto",
+    "deepseekApiKey": "", "deepseekBaseUrl": "https://api.deepseek.com", "deepseekModel": "deepseek-flash", "deepseekThinking": False,
+    "openaiApiKey": "",   "openaiBaseUrl": "https://api.openai.com/v1",  "openaiModel": "gpt-4.1",
+    "geminiApiKey": "",   "geminiBaseUrl": "https://generativelanguage.googleapis.com", "geminiModel": "gemini-flash-latest",
+    "claudeApiKey": "",   "claudeBaseUrl": "https://api.anthropic.com",  "claudeModel": "claude-sonnet-5-6",
+    "qwenApiKey": "",     "qwenBaseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwenModel": "qwen-plus",
+    "kimiApiKey": "",     "kimiBaseUrl": "https://api.moonshot.cn/v1",   "kimiModel": "kimi-k3",
+    "glmApiKey": "",      "glmBaseUrl": "https://open.bigmodel.cn/api/paas/v4", "glmModel": "glm-5",
+    "customApiKey": "",   "customBaseUrl": "https://api.openai.com/v1",  "customModel": "", "customModelsCache": [],
+    "apiKey": "",
+    "apiBaseUrl": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    # 外观与形象设置（皮肤 / 角色形象 / 宽度 / 字号 / 字体 / 原话展示模式）
+    "skin": "midnight",
+    "avatar": "potato",
+    "windowWidthPreset": "standard",
+    "fontSizePreset": "standard",
+    "fontFamilyPreset": "apple",
+    "originDisplayMode": "full",
+    # 低内存省电模式（非高配电脑优化：按需懒加载 + 空闲 5 分钟自动释放语音模型）
+    "lowMemoryMode": True,
+    "asrEngine": "whisper",
+    "micDeviceIndex": -1,
+    "realtimeDanmaku": True,
+    "autoTranslateAfterVoice": False,
+    "autoCopy": True,
+    "alwaysOnTop": True,
+    "autoPetOnBlur": False,
+    "gameMode": False,
+    "reduceMotion": False,
+    "hotkeyToggle": "Alt+Space",
+    "hotkeyVoice": "Alt+V",
+    "launchAtStartup": False,
+    "windowX": -1,
+    "windowY": -1,
+    "miniBall": False,
+    "quickSamples": [
+        {"id": "perf", "label": "程序太卡提速", "sample": "现在这个程序有点卡，我想让它运行速度更快一点"},
+        {"id": "crash", "label": "修复闪退防复发", "sample": "检查一下这个闪退问题并优化"},
+        {"id": "ppt", "label": "做汇报 PPT", "sample": "帮我做个汇报 PPT"},
+        {"id": "ui", "label": "界面太挤优化", "sample": "这个页面的字也太多了，我就想让人一眼看到价格，购买按钮先别动。"}
+    ]
+}
+
+KEY_FIELDS = ("deepseekApiKey", "openaiApiKey", "geminiApiKey", "claudeApiKey", "qwenApiKey", "kimiApiKey", "glmApiKey", "customApiKey", "apiKey")
+URL_FIELDS = ("deepseekBaseUrl", "openaiBaseUrl", "geminiBaseUrl", "claudeBaseUrl", "qwenBaseUrl", "kimiBaseUrl", "glmBaseUrl", "customBaseUrl", "apiBaseUrl")
+
+
+def validate_base_url(url: str) -> str:
+    u = (url or "").strip().rstrip("/")
+    if not u:
+        return ""
+    parsed = urllib.parse.urlparse(u)
+    scheme = (parsed.scheme or "").lower()
+    host = (parsed.hostname or "").lower()
+    if scheme == "https" and host:
+        return u
+    if scheme == "http" and host in ("127.0.0.1", "localhost"):
+        return u
+    raise ValueError("接口地址仅允许 https:// 协议（或本机 http://127.0.0.1 / localhost）。")
+
+
+def _same_origin(url_a: str, url_b: str) -> bool:
+    pa = urllib.parse.urlparse((url_a or "").strip())
+    pb = urllib.parse.urlparse((url_b or "").strip())
+    return (pa.scheme.lower(), (pa.hostname or "").lower(), pa.port) == (pb.scheme.lower(), (pb.hostname or "").lower(), pb.port)
+
+
+def load_settings(include_secrets: bool = True):
+    with settings_lock:
+        data = dict(DEFAULT_SETTINGS)
+        has_file = SETTINGS_FILE.exists()
+        if has_file:
+            try:
+                saved = json.loads(SETTINGS_FILE.read_text(encoding="utf-8-sig"))
+                if isinstance(saved, dict):
+                    data.update(saved)
+            except Exception:
+                pass
+        # 解密 DPAPI 保护的密钥
+        for kf in KEY_FIELDS:
+            data[kf] = _dpapi_unprotect(str(data.get(kf) or "")).strip()
+        # 仅当当前激活服务商为 deepseek 时才从旧版兼容字段 apiKey 回填 deepseekApiKey，严防其他服务商 Key 串入
+        if (data.get("provider") or "deepseek") == "deepseek" and data.get("apiKey") and not data.get("deepseekApiKey"):
+            data["deepseekApiKey"] = data["apiKey"]
+        # 仅首次无配置文件时自动探测环境变量，防止用户手动清空 Key 后被强行回填
+        if not has_file:
+            if not data.get("deepseekApiKey") and os.environ.get("DEEPSEEK_API_KEY"):
+                data["deepseekApiKey"] = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+            if not data.get("geminiApiKey") and os.environ.get("GEMINI_API_KEY"):
+                data["geminiApiKey"] = os.environ.get("GEMINI_API_KEY", "").strip()
+        data["launchAtStartup"] = get_startup_enabled()
+        if include_secrets:
+            return data
+        return redact_settings(data)
+
+
+def redact_settings(data: dict) -> dict:
+    safe = dict(data)
+    safe["hasDeepSeekKey"] = bool(data.get("deepseekApiKey"))
+    safe["hasOpenAIKey"] = bool(data.get("openaiApiKey"))
+    safe["hasGeminiKey"] = bool(data.get("geminiApiKey"))
+    safe["hasClaudeKey"] = bool(data.get("claudeApiKey"))
+    safe["hasQwenKey"] = bool(data.get("qwenApiKey"))
+    safe["hasKimiKey"] = bool(data.get("kimiApiKey"))
+    safe["hasGlmKey"] = bool(data.get("glmApiKey"))
+    safe["hasCustomKey"] = bool(data.get("customApiKey"))
+    for kf in KEY_FIELDS:
+        safe[kf] = mask_api_key(data.get(kf, ""))
+    return safe
+
+
+def save_settings(patch: dict):
+    with settings_lock:
+        current = load_settings(include_secrets=True)
+        data = dict(current)
+        for k, v in (patch or {}).items():
+            if k not in DEFAULT_SETTINGS:
+                continue
+            if k in KEY_FIELDS:
+                sval = str(v or "").strip()
+                if is_masked_placeholder(sval):
+                    continue
+                data[k] = sval
+            elif k in URL_FIELDS:
+                sval = str(v or "").strip()
+                data[k] = validate_base_url(sval) if sval else ""
+            elif k == "skin":
+                data[k] = v if v in ("midnight", "daylight", "amber", "graphite") else "midnight"
+            elif k == "avatar":
+                data[k] = v if v in ("potato", "cat", "shiba", "bot", "fox") else "potato"
+            elif k == "windowWidthPreset":
+                data[k] = v if v in ("compact", "standard", "wide") else "standard"
+            elif k == "fontSizePreset":
+                data[k] = v if v in ("compact", "standard", "large") else "standard"
+            elif k == "fontFamilyPreset":
+                data[k] = v if v in ("apple", "yahei", "mono") else "apple"
+            elif k == "originDisplayMode":
+                data[k] = v if v in ("full", "compact", "hidden") else "full"
+            elif k == "customModelsCache":
+                if isinstance(v, list):
+                    data[k] = [{"id": str(x.get("id") or "")[:80], "label": str(x.get("label") or x.get("id") or "")[:100]}
+                               for x in v[:120] if isinstance(x, dict) and str(x.get("id") or "").strip()]
+            else:
+                data[k] = v
+
+        # 跨域名密钥外泄保护：8 家服务商任意更改 BaseUrl 到陌生域时，必须同时提供新明文 Key
+        for _p, (key_k, url_k, _mk, _du, _dm, _lbl) in PROVIDER_SPEC.items():
+            if url_k in (patch or {}):
+                old_u = current.get(url_k) or ""
+                new_u = data.get(url_k) or ""
+                if old_u and new_u and not _same_origin(new_u, old_u) and current.get(key_k):
+                    supplied_k = str((patch or {}).get(key_k) or "").strip()
+                    if not supplied_k or is_masked_placeholder(supplied_k):
+                        raise ValueError("更改接口域名后，为防止已保存密钥外泄，请同时填写新的 API Key（或先清空原密钥）。")
+
+        prov = (data.get("provider") or "deepseek").strip().lower()
+        if prov not in PROVIDER_SPEC:
+            prov = "deepseek"
+            data["provider"] = prov
+        key_k, url_k, mod_k, def_u, def_m, _lbl = PROVIDER_SPEC[prov]
+        # 仅在 deepseek 时同步旧兼容字段 apiKey，防止非 DeepSeek 密钥被误写进通用字段
+        data["apiKey"] = data.get("deepseekApiKey", "") if prov == "deepseek" else ""
+        data["apiBaseUrl"] = data.get(url_k) or def_u
+        data["model"] = data.get(mod_k) or def_m
+
+        if "launchAtStartup" in (patch or {}):
+            set_startup_enabled(bool(data["launchAtStartup"]))
+
+        disk_obj = dict(data)
+        for kf in KEY_FIELDS:
+            disk_obj[kf] = _dpapi_protect(disk_obj.get(kf, ""))
+        atomic_write_text(SETTINGS_FILE, json.dumps(disk_obj, ensure_ascii=False, indent=2))
+        return redact_settings(data)
+
+
+def get_active_credentials(s: dict):
+    prov = (s.get("provider") or "deepseek").strip().lower()
+    if prov not in PROVIDER_SPEC:
+        prov = "deepseek"
+    key_k, url_k, mod_k, def_u, def_m, _lbl = PROVIDER_SPEC[prov]
+    key_val = (s.get(key_k) or (s.get("apiKey") if prov == "deepseek" else "") or "").strip()
+    url_val = validate_base_url(s.get(url_k) or def_u)
+    mod_val = (s.get(mod_k) or def_m).strip()
+    return prov, key_val, url_val, mod_val
+
+
+def merge_test_credentials(patch: dict):
+    """安全合并测试/拉取模型时的临时覆盖参数：禁止用旧密钥请求陌生域名（防 SSRF 密钥外泄）"""
+    saved = load_settings(include_secrets=True)
+    merged = dict(saved)
+    prov = (patch.get("provider") or saved.get("provider") or "deepseek").strip().lower()
+    if prov not in PROVIDER_SPEC:
+        prov = "deepseek"
+    merged["provider"] = prov
+    key_field, url_field, model_field, _du, _dm, _lbl = PROVIDER_SPEC[prov]
+
+    user_supplied_new_key = False
+    if key_field in (patch or {}):
+        raw_k = str(patch.get(key_field) or "").strip()
+        if raw_k and not is_masked_placeholder(raw_k):
+            merged[key_field] = raw_k
+            user_supplied_new_key = True
+        elif raw_k == "":
+            merged[key_field] = ""
+
+    if url_field in (patch or {}):
+        raw_u = str(patch.get(url_field) or "").strip()
+        if raw_u:
+            valid_u = validate_base_url(raw_u)
+            old_u = saved.get(url_field) or ""
+            if old_u and not _same_origin(valid_u, old_u) and not user_supplied_new_key and saved.get(key_field):
+                raise ValueError("更改接口域名后，为防止密钥外泄，请重新填写或先保存新配置后再测试。")
+            merged[url_field] = valid_u
+
+    if model_field in (patch or {}) and patch.get(model_field):
+        merged[model_field] = str(patch.get(model_field)).strip()
+
+    return get_active_credentials(merged)
+
+
+def get_startup_enabled():
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_REG_PATH, 0, winreg.KEY_READ) as key:
+            val, _ = winreg.QueryValueEx(key, RUN_REG_NAME)
+            return bool(val)
+    except Exception:
+        return False
+
+
+def set_startup_enabled(enabled: bool):
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_REG_PATH, 0, winreg.KEY_SET_VALUE) as key:
+            if enabled:
+                exe_path = ROOT_DIR / "PromptMythmaker.exe"
+                vbs_path = ROOT_DIR / "启动土豆姐提示词翻译器.vbs"
+                cmd = f'"{exe_path}"' if exe_path.exists() else f'wscript.exe "{vbs_path}"'
+                winreg.SetValueEx(key, RUN_REG_NAME, 0, winreg.REG_SZ, cmd)
+            else:
+                try:
+                    winreg.DeleteValue(key, RUN_REG_NAME)
+                except FileNotFoundError:
+                    pass
+    except Exception:
+        pass
+
+
+# -------------------- 历史记录持久化（原子落盘） --------------------
+def load_history():
+    with history_lock:
+        if not HISTORY_FILE.exists():
+            return []
+        try:
+            items = json.loads(HISTORY_FILE.read_text(encoding="utf-8-sig"))
+            return items if isinstance(items, list) else []
+        except Exception:
+            return []
+
+
+def save_history(items):
+    with history_lock:
+        trimmed = items[:1000]
+        atomic_write_text(HISTORY_FILE, json.dumps(trimmed, ensure_ascii=False, indent=2))
+        return trimmed
+
+
+def add_history_entry(entry):
+    with history_lock:
+        items = load_history()
+        record = {
+            "id": entry.get("id") or uuid.uuid4().hex[:12],
+            "timestamp": entry.get("timestamp") or time.strftime("%Y-%m-%d %H:%M:%S"),
+            "ts": int(time.time() * 1000),
+            "mode": entry.get("mode") or "offline",
+            "model": entry.get("model") or "本机规则引擎",
+            "source": entry.get("source") or "",
+            "title": entry.get("title") or "",
+            "body": entry.get("body") or "",
+            "disposition": entry.get("disposition") or "rewritten",
+            "referenceIDs": entry.get("referenceIDs") or [],
+            "referenceApplications": entry.get("referenceApplications") or {},
+            "starred": bool(entry.get("starred", False)),
+            "needsTuning": bool(entry.get("needsTuning", False)),
+            "note": entry.get("note") or ""
+        }
+        items.insert(0, record)
+        save_history(items)
+        return record
+
+
+def update_history_entry(entry_id, patch):
+    with history_lock:
+        items = load_history()
+        updated = None
+        for item in items:
+            if item.get("id") == entry_id:
+                for field in ("starred", "needsTuning", "note", "body", "title"):
+                    if field in patch:
+                        item[field] = patch[field]
+                updated = item
+                break
+        if updated is not None:
+            save_history(items)
+        return updated
+
+
+def delete_history_entry(entry_id):
+    with history_lock:
+        items = load_history()
+        next_items = [x for x in items if x.get("id") != entry_id]
+        save_history(next_items)
+        return len(items) != len(next_items)
+
+
+def compute_analytics():
+    """实时从真实历史库与配置计算可视化仪表盘统计数据（零假数据）"""
+    items = load_history()
+    total = len(items)
+    starred = sum(1 for x in items if x.get("starred"))
+    tuning = sum(1 for x in items if x.get("needsTuning"))
+    noted = sum(1 for x in items if str(x.get("note") or "").strip())
+    online_cnt = sum(1 for x in items if x.get("mode") == "online")
+    offline_cnt = total - online_cnt
+
+    # 近 7 天每日改写柱状图数据
+    today_struct = time.localtime()
+    today_epoch = time.mktime((today_struct.tm_year, today_struct.tm_mon, today_struct.tm_mday, 0, 0, 0, 0, 0, -1))
+    day_keys = []
+    day_counts = {}
+    for offset in range(6, -1, -1):
+        t_s = time.localtime(today_epoch - offset * 86400)
+        key = time.strftime("%Y-%m-%d", t_s)
+        lbl = time.strftime("%m/%d", t_s)
+        day_keys.append((key, lbl))
+        day_counts[key] = 0
+
+    method_counts = {}
+    src_chars_total = 0
+    body_chars_total = 0
+    model_counts = {}
+
+    for it in items:
+        ts_str = str(it.get("timestamp") or "")[:10]
+        if ts_str in day_counts:
+            day_counts[ts_str] += 1
+        src_chars_total += len(str(it.get("source") or "").strip())
+        body_chars_total += len(str(it.get("body") or "").strip())
+        m = str(it.get("model") or it.get("mode") or "未知").split(" (")[0].strip()
+        model_counts[m] = model_counts.get(m, 0) + 1
+        for rid in (it.get("referenceIDs") or []):
+            method_counts[rid] = method_counts.get(rid, 0) + 1
+
+    avg_src = round(src_chars_total / total) if total else 0
+    avg_body = round(body_chars_total / total) if total else 0
+    gain_ratio = round(body_chars_total / max(1, src_chars_total), 2) if total and src_chars_total else 0.0
+
+    top_methods = sorted(method_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    top_models = sorted(model_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
+
+    hist_bytes = HISTORY_FILE.stat().st_size if HISTORY_FILE.exists() else 0
+    cfg_bytes = SETTINGS_FILE.stat().st_size if SETTINGS_FILE.exists() else 0
+    log_tail = []
+    with log_lock:
+        if ASR_LOG_FILE.exists():
+            try:
+                log_tail = ASR_LOG_FILE.read_text(encoding="utf-8", errors="ignore").splitlines()[-6:]
+            except Exception:
+                pass
+
+    return {
+        "total": total,
+        "starred": starred,
+        "tuning": tuning,
+        "noted": noted,
+        "onlineCount": online_cnt,
+        "offlineCount": offline_cnt,
+        "onlinePct": round(online_cnt * 100 / total) if total else 0,
+        "reviewedPct": round(min(total, starred + noted) * 100 / total) if total else 0,
+        "avgSourceChars": avg_src,
+        "avgBodyChars": avg_body,
+        "gainRatio": gain_ratio,
+        "daily7": [{"date": k, "label": lbl, "count": day_counts[k]} for k, lbl in day_keys],
+        "methods": [{"id": mid, "count": cnt} for mid, cnt in top_methods],
+        "models": [{"name": mn, "count": cnt} for mn, cnt in top_models],
+        "storageBytes": hist_bytes + cfg_bytes,
+        "asrLogTail": log_tail
+    }
+
+
+def export_history_markdown():
+    items = load_history()
+    lines = [
+        "# （土豆姐版）提示词翻译器 · 历史原话与译文对照记录",
+        f"> 导出时间：{time.strftime('%Y-%m-%d %H:%M:%S')} · 共 {len(items)} 条",
+        ""
+    ]
+    for idx, it in enumerate(items, 1):
+        tags = []
+        if it.get("starred"):
+            tags.append("⭐已收藏")
+        if it.get("needsTuning"):
+            tags.append("🔧待优化")
+        refs = ", ".join(it.get("referenceIDs") or []) or "无"
+        lines.append(f"## {idx}. [{it.get('timestamp', '')}] {it.get('title') or it.get('disposition')} {' '.join(tags)}")
+        lines.append(f"- **引擎/模型**：{it.get('model', it.get('mode'))} ｜ **命中方法**：`{refs}`")
+        lines.append("")
+        lines.append("**我的原话：**")
+        lines.append(f"> {str(it.get('source', '')).replace(chr(10), chr(10) + '> ')}")
+        lines.append("")
+        body_text = str(it.get("body", ""))
+        fence = "~~~~" if "```" in body_text else "```"
+        lines.append("**翻译结果：**")
+        lines.append(f"{fence}text")
+        lines.append(body_text)
+        lines.append(fence)
+        if it.get("note"):
+            lines.append(f"- **优化批注**：{it.get('note')}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+# -------------------- 土豆姐精炼高密度 Skill System Prompt（零重复，立减 65% 输入 Token 提速首字响应） --------------------
+def build_potato_system_prompt():
+    return """你是「（土豆姐版）提示词翻译器」，职责是把用户的中文/中英混说口述草稿改写为可直接发给另一个 AI 的高水准中文提示词。
+
+【硬性原则】
+1. 只改写，不执行：绝不替用户完成任务或直接回答问题。
+2. 口述降噪与零压缩：彻底剔除口头禅（嗯/呃/就是/然后）、重复结巴与无关旁白，完整保留用户每一项真实需求、对象、数值、顺序与最后一次改口；绝不编造用户没说过的具体参数或指标，缺关键信息时写明“先向用户索取，不要猜测”。
+3. 深度运用土豆姐（Lauren Tan / @poteto）与 pstack 的 13 条方法论（按场景命中 1~3 条，仅在实际改变提示词时引用）：
+   - goalOutcome：补清目标、交付物、范围与可核对的验收方式
+   - ambition：开放提速/降本任务提出 100 倍挑战并要求拆解约束
+   - benchmark：提速优化要求同输入同环境多跑取中位数与范围，优化前后同口径对比
+   - wishPrevent：开放故障修复推进到防止同类故障复发
+   - rootCause：排查多处异常时先追溯共同根因再修改
+   - prove：要求在实际运行路径上用真实结果验证并留存依据
+   - sharpen：区分已知事实与推测，证据不足写“待验证”，不编造数据
+   - restate：回复/沟通目的不明时，先让 AI 复述理解再起草
+   - interview：汇报/方案缺关键决策信息时，让 AI 一次只问一个最关键问题
+   - reframe：把“不好看/太挤/不够高级”拆成视觉层级、留白、对比度、对齐与反馈等可检查项
+   - repro：报错/故障先补最短复现步骤、实际现象与期望结果
+   - subtract：界面或文档太杂时，先明确必须保留的核心，再说明可删减项
+   - raw：调研/总结/分析先回到一手文档、源码或原始截图，不只看二手摘要
+4. 无需改写（纯寒暄或已极度清晰）返回 disposition="unchanged"；完全缺任务对象返回 disposition="clarification" 并只追问 1 个最关键问题。
+
+【严格输出格式】只输出单个合法 JSON 对象（禁止 Markdown 围栏与多余解释）：
+{"disposition":"rewritten"|"clarification"|"unchanged","title":"4-10字中文标题","body":"完整中文提示词正文","references":[{"id":"13个ID之一","excerpt":"必须一字不差连续出现在body中的短片段","application":"一句大白话说清该方法补了什么"}]}""".strip()
+
+
+POTATO_SYSTEM_PROMPT = build_potato_system_prompt()
+
+
+def extract_json_object(text: str):
+    raw = (text or "").strip()
+    if not raw:
+        raise ValueError("模型返回为空内容。")
+    # 剥离部分推理模型可能内嵌的 <think>...</think> 思考段
+    raw = re.sub(r"<think>[\s\S]*?</think>", "", raw, flags=re.IGNORECASE).strip()
+    if not raw:
+        raise ValueError("模型仅输出了思考过程，未生成正文。")
+    # 清洗代码块围栏与控制字符
+    if "```" in raw:
+        m = re.search(r"```(?:json)?\s*([\s\S]*?)```", raw, re.IGNORECASE)
+        if m:
+            raw = m.group(1).strip()
+    cleaned = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", raw)
+
+    def _normalize_result_dict(obj: dict) -> dict:
+        if not isinstance(obj, dict):
+            return None
+        # 兼容不同模型偶发使用 prompt / text / result / rewritten / content / output 作为正文字段名
+        if not (isinstance(obj.get("body"), str) and obj["body"].strip()):
+            for alt_k in ("prompt", "rewritten", "rewrite", "text", "result", "content", "output"):
+                v = obj.get(alt_k)
+                if isinstance(v, str) and v.strip():
+                    obj["body"] = v.strip()
+                    break
+        if obj.get("disposition") == "unchanged":
+            return obj
+        if isinstance(obj.get("body"), str) and obj["body"].strip():
+            obj.setdefault("disposition", "rewritten")
+            obj.setdefault("title", "深度改写提示词")
+            if not isinstance(obj.get("references"), list):
+                obj["references"] = []
+            return obj
+        return None
+
+    def _try_parse(s: str):
+        for cand in (s, re.sub(r",\s*([}\]])", r"\1", s)):
+            try:
+                obj = json.loads(cand)
+                norm = _normalize_result_dict(obj)
+                if norm is not None:
+                    return norm
+            except Exception:
+                pass
+            try:
+                obj = json.loads(cand, strict=False)
+                norm = _normalize_result_dict(obj)
+                if norm is not None:
+                    return norm
+            except Exception:
+                pass
+        return None
+
+    for candidate in (cleaned, raw):
+        res = _try_parse(candidate)
+        if res is not None:
+            return res
+
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start >= 0 and end > start:
+        res = _try_parse(cleaned[start:end + 1])
+        if res is not None:
+            return res
+
+    # 半截截断 JSON 抢救：提取已生成的 body / title 字段
+    if start >= 0:
+        tail = cleaned[start:]
+        bm = re.search(r'"body"\s*:\s*"((?:\\.|[^"\\])*)"', tail, re.S)
+        if bm and bm.group(1).strip():
+            try:
+                body_str = json.loads('"' + bm.group(1) + '"')
+            except Exception:
+                body_str = bm.group(1).replace("\\n", "\n").replace('\\"', '"')
+            tm = re.search(r'"title"\s*:\s*"((?:\\.|[^"\\])*)"', tail, re.S)
+            title_str = "深度改写提示词"
+            if tm and tm.group(1).strip():
+                try:
+                    title_str = json.loads('"' + tm.group(1) + '"')
+                except Exception:
+                    title_str = tm.group(1)
+            return {"disposition": "rewritten", "title": title_str, "body": body_str.strip(), "references": []}
+
+    # 纯文本兜底：若模型直接给出了清晰改写正文而未包 JSON 外壳，直接封装返回不丢弃用户结果
+    plain = cleaned.strip()
+    if len(plain) >= 12 and not plain.startswith("{") and not plain.startswith("<html"):
+        return {"disposition": "rewritten", "title": "深度改写提示词", "body": plain, "references": []}
+
+    raise ValueError("模型未返回合法 JSON 对象。")
+
+
+def _build_user_payload_text(user_input: str, is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = "") -> str:
+    # 显式包含 outputFormat: "json"，满足 OpenAI / 兼容网关开启 json_object 时强制要求消息含 "json" 关键字的硬性规范
+    obj = {"input": user_input, "outputFormat": "json"}
+    if is_retranslate:
+        obj["retranslate"] = True
+        obj["attempt"] = max(1, int(retranslate_count or 1))
+        if previous_body:
+            obj["previousBodyHint"] = str(previous_body)[:360]
+        obj["retranslateNote"] = "这是用户主动触发的重译请求：请严格保留原话全部事实与硬约束，重新梳理结构并换一种更清晰、更具可执行性的表达，避免机械照搬上一版原句，并严格返回合法 JSON 对象。"
+    return json.dumps(obj, ensure_ascii=False)
+
+
+def _is_openai_reasoning_or_new_model(prov: str, model: str) -> bool:
+    m = (model or "").strip().lower()
+    if prov != "openai":
+        return False
+    return (
+        m.startswith("gpt-5")
+        or m.startswith("gpt-6")
+        or m.startswith("o1")
+        or m.startswith("o3")
+        or m.startswith("o4")
+        or "codex" in m
+    )
+
+
+def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, timeout_sec: int = 75,
+                    is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+    clean_model = model.replace("models/", "").strip()
+    endpoint = f"{base_url}/v1beta/models/{urllib.parse.quote(clean_model)}:generateContent"
+    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
+    use_mime_json = True
+    t0 = time.time()
+    last_err = None
+    parsed = None
+    real_model = clean_model
+
+    for attempt in range(3):
+        gen_cfg = {
+            "temperature": 0.55 if is_retranslate else 0.35,
+            "maxOutputTokens": 8192
+        }
+        if use_mime_json:
+            gen_cfg["responseMimeType"] = "application/json"
+        payload = {
+            "systemInstruction": {"parts": [{"text": POTATO_SYSTEM_PROMPT}]},
+            "contents": [{"role": "user", "parts": [{"text": user_payload}]}],
+            "generationConfig": gen_cfg
+        }
+        req = urllib.request.Request(
+            endpoint,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": api_key,
+                "User-Agent": "PromptMythmaker-Win/6.0"
+            },
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                raw_resp = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            err_body = ""
+            try:
+                err_body = e.read().decode("utf-8", errors="replace")[:260]
+            except Exception:
+                pass
+            if e.code == 400 and use_mime_json and attempt < 2:
+                use_mime_json = False
+                continue
+            if e.code in (429, 502, 503, 504) and attempt < 2:
+                time.sleep(1.0)
+                continue
+            raise RuntimeError(f"Gemini 接口失败 (HTTP {e.code})：{err_body}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            last_err = e
+            if attempt < 2:
+                time.sleep(1.0)
+                continue
+            raise RuntimeError(f"Gemini 连接或超时失败（已重试）：{last_err}")
+
+        resp_obj = json.loads(raw_resp)
+        real_model = resp_obj.get("modelVersion") or clean_model
+        candidates = resp_obj.get("candidates") or []
+        if not candidates:
+            if attempt < 2:
+                use_mime_json = False
+                continue
+            raise RuntimeError("Gemini 未返回 candidates 内容。")
+        parts = ((candidates[0].get("content") or {}).get("parts") or [])
+        text_out = "".join(str(p.get("text") or "") for p in parts if not p.get("thought"))
+        if not text_out.strip():
+            text_out = "".join(str(p.get("text") or "") for p in parts)
+        try:
+            parsed = extract_json_object(text_out)
+            break
+        except Exception as pe:
+            if attempt < 2:
+                use_mime_json = False
+                continue
+            raise RuntimeError(str(pe))
+
+    elapsed_ms = int((time.time() - t0) * 1000)
+    return {
+        "result": parsed,
+        "model": real_model,
+        "elapsedMs": elapsed_ms,
+        "provider": "gemini"
+    }
+
+
+def call_claude_api(user_input: str, api_key: str, base_url: str, model: str, timeout_sec: int = 75,
+                    is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+    endpoint = base_url if base_url.endswith("/messages") else (
+        base_url + "/messages" if base_url.endswith("/v1") else base_url + "/v1/messages"
+    )
+    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
+    t0 = time.time()
+    parsed = None
+    real_model = model
+    for attempt in range(3):
+        payload = {
+            "model": model,
+            "max_tokens": 8192,
+            "temperature": 0.55 if is_retranslate else 0.35,
+            "system": POTATO_SYSTEM_PROMPT,
+            "messages": [{"role": "user", "content": user_payload}]
+        }
+        req = urllib.request.Request(
+            endpoint,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+                "User-Agent": "PromptMythmaker-Win/6.0"
+            },
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                raw_resp = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            err_body = ""
+            try:
+                err_body = e.read().decode("utf-8", errors="replace")[:260]
+            except Exception:
+                pass
+            if e.code in (429, 502, 503, 504) and attempt < 2:
+                time.sleep(1.0)
+                continue
+            raise RuntimeError(f"Claude 接口失败 (HTTP {e.code})：{err_body}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            if attempt < 2:
+                time.sleep(1.0)
+                continue
+            raise RuntimeError(f"Claude 连接或超时失败：{e}")
+
+        resp_obj = json.loads(raw_resp)
+        real_model = resp_obj.get("model") or model
+        blocks = resp_obj.get("content") or []
+        text_out = "".join(str(b.get("text") or "") for b in blocks if isinstance(b, dict) and b.get("type", "text") == "text")
+        try:
+            parsed = extract_json_object(text_out)
+            break
+        except Exception as pe:
+            if attempt < 2:
+                continue
+            raise RuntimeError(str(pe))
+
+    elapsed_ms = int((time.time() - t0) * 1000)
+    return {
+        "result": parsed,
+        "model": real_model,
+        "elapsedMs": elapsed_ms,
+        "provider": "claude"
+    }
+
+
+def _extract_responses_api_text(resp_obj: dict) -> str:
+    if isinstance(resp_obj.get("output_text"), str) and resp_obj["output_text"].strip():
+        return resp_obj["output_text"]
+    parts = []
+    for item in (resp_obj.get("output") or []):
+        if not isinstance(item, dict):
+            continue
+        if isinstance(item.get("text"), str) and item["text"].strip():
+            parts.append(item["text"])
+        for c in (item.get("content") or []):
+            if isinstance(c, dict) and isinstance(c.get("text"), str):
+                parts.append(c["text"])
+    return "".join(parts)
+
+
+def call_openai_responses_api(user_input: str, api_key: str, base_url: str, model: str, timeout_sec: int = 75,
+                              is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+    endpoint = base_url if base_url.endswith("/responses") else (
+        base_url + "/responses" if base_url.endswith("/v1") else base_url + "/v1/responses"
+    )
+    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
+    use_json_fmt = True
+    t0 = time.time()
+    parsed = None
+    real_model = model
+
+    for attempt in range(3):
+        payload = {
+            "model": model,
+            "instructions": POTATO_SYSTEM_PROMPT,
+            "input": user_payload,
+            "max_output_tokens": 8192
+        }
+        if use_json_fmt:
+            payload["text"] = {"format": {"type": "json_object"}}
+        req = urllib.request.Request(
+            endpoint,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+                "User-Agent": "PromptMythmaker-Win/6.0"
+            },
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                raw_resp = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            if e.code == 400 and use_json_fmt and attempt < 2:
+                use_json_fmt = False
+                continue
+            if e.code in (429, 502, 503, 504) and attempt < 2:
+                time.sleep(1.2)
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt < 2:
+                time.sleep(1.0)
+                continue
+            raise
+
+        resp_obj = json.loads(raw_resp)
+        real_model = resp_obj.get("model") or model
+        content = _extract_responses_api_text(resp_obj)
+        try:
+            parsed = extract_json_object(content)
+            break
+        except Exception as pe:
+            if attempt < 2:
+                use_json_fmt = False
+                continue
+            raise RuntimeError(str(pe))
+
+    elapsed_ms = int((time.time() - t0) * 1000)
+    return {
+        "result": parsed,
+        "model": real_model,
+        "elapsedMs": elapsed_ms,
+        "provider": "openai"
+    }
+
+
+def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: str, model: str,
+                           thinking: bool = False, timeout_sec: int = 75,
+                           is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+    endpoint = base_url if base_url.endswith("/chat/completions") else (
+        base_url + "/chat/completions" if base_url.endswith("/v1") else base_url + "/v1/chat/completions"
+    )
+    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
+    is_new_openai = _is_openai_reasoning_or_new_model(prov, model)
+    use_json_format = True
+    use_max_completion = is_new_openai
+    use_temperature = (not is_new_openai)
+    cur_thinking = bool(thinking) if prov == "deepseek" else False
+    t0 = time.time()
+    parsed = None
+    real_model = model
+
+    for attempt in range(4):
+        token_budget = 8192 if (cur_thinking or is_new_openai) else 3584
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": POTATO_SYSTEM_PROMPT},
+                {"role": "user", "content": user_payload}
+            ]
+        }
+        if use_max_completion:
+            payload["max_completion_tokens"] = token_budget
+        else:
+            payload["max_tokens"] = token_budget
+        if use_json_format:
+            payload["response_format"] = {"type": "json_object"}
+        if use_temperature and not cur_thinking:
+            payload["temperature"] = 0.55 if is_retranslate else 0.35
+        if prov == "deepseek":
+            payload["thinking"] = {"type": "enabled" if cur_thinking else "disabled"}
+
+        req = urllib.request.Request(
+            endpoint,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+                "User-Agent": "PromptMythmaker-Win/6.0"
+            },
+            method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                raw_resp = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            err_body = ""
+            try:
+                err_body = e.read().decode("utf-8", errors="replace")[:320]
+            except Exception:
+                pass
+            low_err = err_body.lower()
+            # HTTP 400 多维自适应参数降级（统一根治 OpenAI 新模型 max_completion_tokens / temperature / response_format / 中转差异）
+            if e.code == 400 and attempt < 3:
+                mutated = False
+                if ("max_tokens" in low_err or "max_completion_tokens" in low_err) and not use_max_completion:
+                    use_max_completion = True
+                    mutated = True
+                elif "max_completion_tokens" in low_err and use_max_completion:
+                    use_max_completion = False
+                    mutated = True
+                if "temperature" in low_err and use_temperature:
+                    use_temperature = False
+                    mutated = True
+                if ("response_format" in low_err or "json_object" in low_err or "json" in low_err) and use_json_format:
+                    use_json_format = False
+                    mutated = True
+                if "thinking" in low_err and cur_thinking:
+                    cur_thinking = False
+                    mutated = True
+                if mutated:
+                    continue
+            if e.code in (429, 502, 503, 504) and attempt < 3:
+                time.sleep(1.2)
+                continue
+            if e.code == 401:
+                raise RuntimeError(f"API Key 鉴权失败 (HTTP 401)：请检查密钥是否正确。{err_body}")
+            if e.code == 402:
+                raise RuntimeError(f"账号余额不足 (HTTP 402)：请检查开放平台余额。{err_body}")
+            if e.code == 404:
+                raise RuntimeError(f"模型或接口不存在 (HTTP 404)：请检查模型名「{model}」。{err_body}")
+            raise RuntimeError(f"接口请求失败 (HTTP {e.code})：{err_body}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            if attempt < 3:
+                time.sleep(1.0)
+                continue
+            raise RuntimeError(f"连接 {base_url} 超时或网络波动（已自动重试）：{e}")
+
+        resp_obj = json.loads(raw_resp)
+        real_model = resp_obj.get("model") or model
+        choices = resp_obj.get("choices") or []
+        if not choices:
+            if attempt < 3:
+                cur_thinking = False
+                use_json_format = False
+                continue
+            raise RuntimeError("模型未返回 choices 内容。")
+        content = (choices[0].get("message") or {}).get("content") or ""
+        finish_reason = str(choices[0].get("finish_reason") or "")
+        try:
+            parsed = extract_json_object(content)
+            break
+        except Exception as parse_err:
+            # 思考链耗尽 token 或 response_format 导致空内容/截断时：自动关闭思考并降级重试
+            if attempt < 3:
+                if cur_thinking or finish_reason == "length":
+                    cur_thinking = False
+                elif use_json_format:
+                    use_json_format = False
+                continue
+            raise RuntimeError(str(parse_err))
+
+    elapsed_ms = int((time.time() - t0) * 1000)
+    return {
+        "result": parsed,
+        "model": real_model,
+        "elapsedMs": elapsed_ms,
+        "provider": prov
+    }
+
+
+def call_online_llm(user_input: str, settings: dict, timeout_sec: int = 75,
+                    is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+    prov, api_key, base_url, model = get_active_credentials(settings)
+    label = PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5]
+    if not api_key:
+        raise ValueError(f"尚未填写 {label} 的 API Key，请先在独立设置窗口中填入密钥。")
+    if not base_url:
+        raise ValueError("请先在设置中填写合法的 https:// 接口地址。")
+    if not model:
+        raise ValueError("请先在设置中选择或填写在线模型名称。")
+    if prov == "gemini":
+        return call_gemini_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
+    if prov == "claude":
+        return call_claude_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
+    if prov == "openai" and ("codex" in model.lower() or model.lower().startswith("gpt-6") or model.lower().startswith("gpt-5")):
+        # OpenAI Codex / GPT-5 / GPT-6 系列优先走官方 Responses API；鉴权/余额错误直抛，其余平滑回退 Chat Completions
+        try:
+            return call_openai_responses_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 402, 403):
+                err_b = ""
+                try:
+                    err_b = e.read().decode("utf-8", errors="replace")[:260]
+                except Exception:
+                    pass
+                raise RuntimeError(f"OpenAI 鉴权或账户额度异常 (HTTP {e.code})：{err_b}")
+        except Exception:
+            pass
+    return call_openai_compat_api(
+        user_input, prov, api_key, base_url, model,
+        bool(settings.get("deepseekThinking")), timeout_sec,
+        is_retranslate, retranslate_count, previous_body
+    )
+
+
+def fetch_remote_models(patch: dict):
+    try:
+        prov, api_key, base_url, _ = merge_test_credentials(patch or {})
+    except ValueError as e:
+        return {"ok": False, "message": str(e), "models": []}
+    if not api_key:
+        return {"ok": False, "message": "请先填入 API Key 再拉取实时可用模型列表。", "models": PRESET_MODELS.get(prov, [])}
+    if not base_url:
+        return {"ok": False, "message": "请先填写合法的 https:// 接口地址。", "models": PRESET_MODELS.get(prov, [])}
+
+    try:
+        if prov == "gemini":
+            url = f"{base_url}/v1beta/models?pageSize=100"
+            req = urllib.request.Request(url, headers={
+                "x-goog-api-key": api_key,
+                "User-Agent": "PromptMythmaker-Win/6.0"
+            })
+            with urllib.request.urlopen(req, timeout=18) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            models = []
+            for m in (data.get("models") or []):
+                methods = m.get("supportedGenerationMethods") or []
+                if "generateContent" not in methods:
+                    continue
+                mid = str(m.get("name") or "").replace("models/", "")
+                if not mid.startswith("gemini-"):
+                    continue
+                if any(x in mid for x in ("embedding", "imagen", "veo", "tts", "aqa", "1.0", "1.5", "2.0")):
+                    continue
+                disp = m.get("displayName") or mid
+                models.append({"id": mid, "label": f"{disp} ({mid})"})
+            if not models:
+                models = PRESET_MODELS["gemini"]
+            return {"ok": True, "models": models, "message": f"已实时拉取到 {len(models)} 个可用 Gemini 模型。"}
+
+        if prov == "claude":
+            url = base_url + ("/models" if base_url.endswith("/v1") else "/v1/models")
+            req = urllib.request.Request(url, headers={
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+                "User-Agent": "PromptMythmaker-Win/6.0"
+            })
+            with urllib.request.urlopen(req, timeout=18) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            models = [{"id": str(m.get("id") or "").strip(), "label": str(m.get("display_name") or m.get("id") or "").strip()}
+                      for m in (data.get("data") or []) if str(m.get("id") or "").strip()]
+            if not models:
+                models = PRESET_MODELS["claude"]
+            return {"ok": True, "models": models, "message": f"已实时拉取到 {len(models)} 个 Claude 模型。"}
+
+        url = base_url + ("/models" if base_url.endswith("/v1") else "/v1/models")
+        req = urllib.request.Request(url, headers={
+            "Authorization": f"Bearer {api_key}",
+            "User-Agent": "PromptMythmaker-Win/6.0"
+        })
+        with urllib.request.urlopen(req, timeout=18) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        models = [{"id": str(m.get("id") or "").strip(), "label": str(m.get("id") or "").strip()}
+                  for m in (data.get("data") or []) if str(m.get("id") or "").strip()]
+        if not models:
+            models = PRESET_MODELS.get(prov, [])
+        if prov == "custom" and models:
+            try:
+                save_settings({"customModelsCache": models})
+            except Exception:
+                pass
+        return {"ok": True, "models": models, "message": f"已实时拉取到 {len(models)} 个可用模型，可在下拉框单独选择。"}
+    except urllib.error.HTTPError as e:
+        err = ""
+        try:
+            err = e.read().decode("utf-8", errors="replace")[:180]
+        except Exception:
+            pass
+        return {"ok": False, "message": f"拉取模型列表失败 (HTTP {e.code})：{err}", "models": PRESET_MODELS.get(prov, [])}
+    except Exception as e:
+        return {"ok": False, "message": f"拉取模型列表失败：{e}", "models": PRESET_MODELS.get(prov, [])}
+
+
+def test_online_connection(patch: dict):
+    try:
+        prov, api_key, base_url, model = merge_test_credentials(patch or {})
+    except ValueError as e:
+        return {"ok": False, "message": str(e)}
+    if not api_key:
+        return {"ok": False, "message": "请先填入 API Key 再测试连接。"}
+    if not base_url:
+        return {"ok": False, "message": "请先填写合法的 https:// 接口地址。"}
+    if not model:
+        return {"ok": False, "message": "请先选择或填写模型名称。"}
+
+    t0 = time.time()
+    try:
+        if prov == "gemini":
+            clean_model = model.replace("models/", "").strip()
+            endpoint = f"{base_url}/v1beta/models/{urllib.parse.quote(clean_model)}:generateContent"
+            payload = {
+                "contents": [{"role": "user", "parts": [{"text": "Reply JSON: {\"ok\": true}"}]}],
+                "generationConfig": {"maxOutputTokens": 256, "temperature": 0, "responseMimeType": "application/json"}
+            }
+            req = urllib.request.Request(
+                endpoint,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+                method="POST"
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                body = json.loads(resp.read().decode("utf-8", errors="replace"))
+            ms = int((time.time() - t0) * 1000)
+            real_model = body.get("modelVersion") or clean_model
+            return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"Gemini 链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
+
+        if prov == "claude":
+            endpoint = base_url if base_url.endswith("/messages") else (
+                base_url + "/messages" if base_url.endswith("/v1") else base_url + "/v1/messages"
+            )
+            payload = {
+                "model": model,
+                "max_tokens": 64,
+                "messages": [{"role": "user", "content": "Reply JSON: {\"ok\": true}"}]
+            }
+            req = urllib.request.Request(
+                endpoint,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "x-api-key": api_key, "anthropic-version": "2023-06-01"},
+                method="POST"
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                body = json.loads(resp.read().decode("utf-8", errors="replace"))
+            ms = int((time.time() - t0) * 1000)
+            real_model = body.get("model") or model
+            return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"Claude 链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
+
+        if prov == "openai" and ("codex" in model.lower() or model.lower().startswith("gpt-6") or model.lower().startswith("gpt-5")):
+            try:
+                endpoint = base_url if base_url.endswith("/responses") else (
+                    base_url + "/responses" if base_url.endswith("/v1") else base_url + "/v1/responses"
+                )
+                payload = {"model": model, "input": "ping", "max_output_tokens": 64}
+                req = urllib.request.Request(
+                    endpoint,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                    method="POST"
+                )
+                with urllib.request.urlopen(req, timeout=20) as resp:
+                    body = json.loads(resp.read().decode("utf-8", errors="replace"))
+                ms = int((time.time() - t0) * 1000)
+                real_model = body.get("model") or model
+                return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"OpenAI Responses 链路可用！模型：{real_model}，耗时 {ms} ms。"}
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 402, 403):
+                    raise
+            except Exception:
+                pass
+
+        endpoint = base_url if base_url.endswith("/chat/completions") else (
+            base_url + "/chat/completions" if base_url.endswith("/v1") else base_url + "/v1/chat/completions"
+        )
+        is_new_openai = _is_openai_reasoning_or_new_model(prov, model)
+        use_json_fmt = True
+        use_max_completion = is_new_openai
+        use_temp = not is_new_openai
+        body = {}
+        for attempt in range(4):
+            payload = {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": "Return JSON: {\"ok\": true}"},
+                    {"role": "user", "content": "ping, return json"}
+                ]
+            }
+            if use_max_completion:
+                payload["max_completion_tokens"] = 128
+            else:
+                payload["max_tokens"] = 64
+            if use_temp:
+                payload["temperature"] = 0
+            if use_json_fmt:
+                payload["response_format"] = {"type": "json_object"}
+            if prov == "deepseek":
+                payload["thinking"] = {"type": "disabled"}
+            req = urllib.request.Request(
+                endpoint,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                method="POST"
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=18) as resp:
+                    body = json.loads(resp.read().decode("utf-8", errors="replace"))
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 400 and attempt < 3:
+                    eb = ""
+                    try:
+                        eb = e.read().decode("utf-8", errors="replace").lower()
+                    except Exception:
+                        pass
+                    mutated = False
+                    if ("max_tokens" in eb or "max_completion_tokens" in eb) and not use_max_completion:
+                        use_max_completion = True
+                        mutated = True
+                    elif "max_completion_tokens" in eb and use_max_completion:
+                        use_max_completion = False
+                        mutated = True
+                    if "temperature" in eb and use_temp:
+                        use_temp = False
+                        mutated = True
+                    if use_json_fmt and ("response_format" in eb or "json" in eb or not mutated):
+                        use_json_fmt = False
+                        mutated = True
+                    if mutated:
+                        continue
+                raise
+        ms = int((time.time() - t0) * 1000)
+        real_model = body.get("model") or model
+        return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
+    except urllib.error.HTTPError as e:
+        err_text = ""
+        try:
+            err_text = e.read().decode("utf-8", errors="replace")[:220]
+        except Exception:
+            pass
+        return {"ok": False, "message": f"连接失败 (HTTP {e.code})：{err_text}"}
+    except Exception as e:
+        return {"ok": False, "message": f"连接失败：{e}"}
+
+
+# -------------------- 本地高精度实时语音识别（仅中英硬过滤 + 采集推理线程解耦） --------------------
+TECH_HOTWORD_PROMPT = "以下是简体中文普通话和英语混合的软件开发与AI提示词对话，严禁日文和粤语，常用词：Gemini, DeepSeek, V4.1 Flash, V4 Pro, Skill, Agent, Prompt, Antigravity, Windows, GitHub, API Key, Liquid Glass, UI。"
+
+ENGLISH_FIX_MAP = [
+    ("杰米尼", "Gemini"), ("吉米尼", "Gemini"), ("几米尼", "Gemini"), ("哲米尼", "Gemini"),
+    ("迪普希克", "DeepSeek"), ("迪普西克", "DeepSeek"), ("深度求索", "DeepSeek"),
+    ("斯基尔", "Skill"), ("斯凯欧", "Skill"),
+    ("艾真特", "Agent"), ("阿真特", "Agent"),
+    ("翻热器", "翻译器"), ("土豆解", "土豆姐")
+]
+
+# 粤语专用高频词硬净化映射（将偶发粤语用字规范为普通话或剔除纯粤语语气词）
+CANTONESE_REPLACE_MAP = [
+    ("唔係", "不是"), ("唔系", "不是"), ("冇乜", "没什么"), ("點解", "为什么"), ("点解", "为什么"),
+    ("咁樣", "这样"), ("咁样", "这样"), ("邊個", "哪个"), ("边个", "哪个"), ("呢個", "这个"), ("呢个", "这个"),
+    ("嗰個", "那个"), ("嗰个", "那个"), ("佢哋", "他们"), ("我哋", "我们"), ("你哋", "你们"),
+    ("咗", "了"), ("嘅", "的"), ("佢", "他"), ("喺", "在"), ("唔", "不"), ("冇", "没有"),
+    ("咁", "这么"), ("乜", "什么"), ("嗰", "那"), ("啲", "些"), ("係", "是"), ("睇", "看"),
+    ("嚟", "来"), ("諗", "想"), ("啱", "对"), ("嘢", "东西"),
+    ("噃", ""), ("㗎", ""), ("喎", ""), ("咩", ""), ("喇", "")
+]
+
+# Whisper 经典静音幻觉句黑名单
+HALLUCINATION_PHRASES = (
+    "请不吝点赞", "订阅转发", "打赏支持", "明镜与点点", "字幕由", "字幕提供",
+    "感谢观看", "谢谢观看", "Thank you for watching", "Thanks for watching", "Amara.org"
+)
+
+_RE_SPECIAL_TAG = re.compile(r"<\|[^|]*\|>")
+# 严格白名单：仅允许中文汉字、ASCII 英数、常见中英文标点与空白（彻底清除日文假名/々ヶ、韩文及兼容字母、西里尔/泰/越/阿等全部其他语种）
+_RE_WHITELIST_DISALLOWED = re.compile(r"[^\u4e00-\u9fffa-zA-Z0-9\s,\.\!\?;:'\"\(\)\-_/\+#@%&*，。！？、；：（）《》“”‘’—…·]")
+_RE_MULTI_SPACE = re.compile(r"\s{2,}")
+
+
+def polish_mixed_transcript(text: str) -> str:
+    out = _RE_SPECIAL_TAG.sub("", str(text or ""))
+    out = _RE_WHITELIST_DISALLOWED.sub("", out)
+    for wrong, right in CANTONESE_REPLACE_MAP:
+        out = out.replace(wrong, right)
+    for wrong, right in ENGLISH_FIX_MAP:
+        out = out.replace(wrong, right)
+    out = _RE_MULTI_SPACE.sub(" ", out).strip()
+    if not out:
+        return ""
+    low = out.lower()
+    for bad in HALLUCINATION_PHRASES:
+        if bad.lower() in low and len(out) <= len(bad) + 12:
+            return ""
+    return out
+
+
+def polish_and_correct_transcript(text: str, rolling_context: str = "", commit_hits: bool = False) -> dict:
+    """中英净化 + 术语记忆库四级多信号纠错（不覆盖纯净化旧签名）"""
+    cleaned = _RE_SPECIAL_TAG.sub("", str(text or ""))
+    cleaned = _RE_WHITELIST_DISALLOWED.sub("", cleaned)
+    for wrong, right in CANTONESE_REPLACE_MAP:
+        cleaned = cleaned.replace(wrong, right)
+    cleaned = _RE_MULTI_SPACE.sub(" ", cleaned).strip()
+    if not cleaned:
+        return {"text": "", "rawText": "", "corrections": []}
+    low = cleaned.lower()
+    for bad in HALLUCINATION_PHRASES:
+        if bad.lower() in low and len(cleaned) <= len(bad) + 12:
+            return {"text": "", "rawText": "", "corrections": []}
+
+    # 优先走术语记忆库四级多信号引擎（支持别名、编辑距离、发音骨架、中文模糊拼音、上下文加权、黑名单）
+    res = glossary_manager.correct_text(cleaned, rolling_context=rolling_context, commit_hits=commit_hits)
+    # 若记忆库关闭，仍保留基础兜底映射
+    if not glossary_manager.snapshot().get("enabled", True):
+        out = cleaned
+        for wrong, right in ENGLISH_FIX_MAP:
+            out = out.replace(wrong, right)
+        return {"text": out, "rawText": cleaned, "corrections": []}
+    return res
+
+
+class LocalRealtimeASR:
+    def __init__(self):
+        self.state_lock = threading.Lock()
+        self.sv_lock = threading.Lock()
+        self.whisper_lock = threading.Lock()
+        self.sv_recognizer = None
+        self.whisper_model = None
+        self.sv_dir = MODELS_DIR / "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
+        self.model_path = self.sv_dir / "model.int8.onnx"
+        self.tokens_path = self.sv_dir / "tokens.txt"
+        self.whisper_local_dir = MODELS_DIR / "faster-whisper-small"
+        self.whisper_dir = MODELS_DIR / "whisper-cache"
+        self.sv_ready = False
+        self.whisper_ready = False
+        self.load_error = ""
+        self.recording = False
+        self.active_session_id = 0
+        self.stop_event = threading.Event()
+        self.worker = None
+        self.infer_worker = None
+        self.infer_q = queue.Queue(maxsize=8)
+        self.subscribers = []
+        self.sub_lock = threading.Lock()
+        self.active_device_name = ""
+        self.active_engine = "whisper"
+        self.probing = False
+        self.last_used_ts = 0.0
+        self.current_utt_id = 0
+        self.utt_empty_infers = {}
+        self.utt_has_text = set()
+        self.speech_active = False
+        self.discard_current_event = threading.Event()
+        self.discarded_utt_ids = set()  # 存放 (sid, utt_id) 二元组，不随重开麦清空，彻底杜绝跨会话幽灵穿透
+        self.rolling_context = ""
+
+    @property
+    def ready(self):
+        return self.whisper_ready or self.sv_ready
+
+    def _has_whisper_cache(self):
+        try:
+            if (self.whisper_local_dir / "model.bin").exists():
+                return True
+            return any(self.whisper_dir.rglob("model.bin"))
+        except Exception:
+            return False
+
+    def check_available(self):
+        # 零内存开销探测：用 importlib.util.find_spec 代替提前 import numpy/ctranslate2/onnxruntime
+        # 避免待机阶段白白加载 ~130MB 工作集与 ~850MB 虚拟内存，真正兼容非高配电脑
+        has_sv = False
+        has_whisper = False
+        if not importlib.util.find_spec("sounddevice") or not importlib.util.find_spec("numpy"):
+            return False, "音频采集库未就绪（缺少 sounddevice / numpy）"
+        if importlib.util.find_spec("faster_whisper"):
+            has_whisper = True
+        if importlib.util.find_spec("sherpa_onnx") and self.model_path.exists() and self.tokens_path.exists():
+            has_sv = True
+        if has_whisper and has_sv:
+            w_tag = "已缓存" if (self.whisper_ready or self._has_whisper_cache()) else "首次使用自动缓存"
+            return True, f"双引擎就绪（仅中英文）：Faster-Whisper Small ({w_tag}) + SenseVoiceSmall (极速)"
+        if has_whisper:
+            return True, "Faster-Whisper Small (仅中英双语高精)"
+        if has_sv:
+            return True, "SenseVoiceSmall (仅中英双语极速)"
+        return False, "本地语音模型缺失"
+
+    def _adaptive_threads(self) -> int:
+        # 低配电脑友好：保留一半 CPU 核心给前台桌面与浏览器，避免开麦卡顿
+        return max(2, min(4, (os.cpu_count() or 4) // 2))
+
+    def ensure_sensevoice(self):
+        with self.sv_lock:
+            self.last_used_ts = time.time()
+            if self.sv_ready and self.sv_recognizer is not None:
+                return True, ""
+            try:
+                import sherpa_onnx
+                self.sv_recognizer = sherpa_onnx.OfflineRecognizer.from_sense_voice(
+                    model=str(self.model_path),
+                    tokens=str(self.tokens_path),
+                    num_threads=self._adaptive_threads(),
+                    language="zh",
+                    use_itn=True,
+                    debug=False
+                )
+                self.sv_ready = True
+                return True, ""
+            except Exception as e:
+                self.load_error = f"加载 SenseVoiceSmall 失败: {e}"
+                append_asr_log(self.load_error)
+                return False, self.load_error
+
+    def ensure_whisper(self):
+        with self.whisper_lock:
+            self.last_used_ts = time.time()
+            if self.whisper_ready and self.whisper_model is not None:
+                return True, ""
+            try:
+                from faster_whisper import WhisperModel
+                if (self.whisper_local_dir / "model.bin").exists():
+                    self.whisper_model = WhisperModel(
+                        str(self.whisper_local_dir),
+                        device="cpu",
+                        compute_type="int8",
+                        cpu_threads=self._adaptive_threads(),
+                        local_files_only=True
+                    )
+                else:
+                    self.whisper_dir.mkdir(parents=True, exist_ok=True)
+                    self.whisper_model = WhisperModel(
+                        "small",
+                        device="cpu",
+                        compute_type="int8",
+                        cpu_threads=self._adaptive_threads(),
+                        download_root=str(self.whisper_dir)
+                    )
+                self.whisper_ready = True
+                return True, ""
+            except Exception as e:
+                self.load_error = f"加载 Faster-Whisper 失败: {e}"
+                append_asr_log(self.load_error)
+                return False, self.load_error
+
+    def _can_unload_now(self, idle_sec: float) -> bool:
+        with self.state_lock:
+            if self.recording or self.probing:
+                return False
+            if not self.infer_q.empty():
+                return False
+            if self.last_used_ts <= 0 or (time.time() - self.last_used_ts) < idle_sec:
+                return False
+            return True
+
+    def unload_idle_models(self, idle_sec: float = 300.0):
+        """低内存省电回收：锁内二次复核录音/推理队列状态，确保零 NoneType 并发竞态"""
+        if not self.whisper_ready and not self.sv_ready:
+            return False
+        if not self._can_unload_now(idle_sec):
+            return False
+        released = False
+        with self.whisper_lock:
+            if self.whisper_model is not None and self._can_unload_now(idle_sec):
+                self.whisper_model = None
+                self.whisper_ready = False
+                released = True
+        with self.sv_lock:
+            if self.sv_recognizer is not None and self._can_unload_now(idle_sec):
+                self.sv_recognizer = None
+                self.sv_ready = False
+                released = True
+        if released:
+            gc.collect()
+            append_asr_log("lowMemoryMode: idle ASR models unloaded to free RAM")
+        return released
+
+    def ensure_loaded(self, engine="whisper"):
+        if engine == "whisper":
+            if not self.whisper_ready and not self._has_whisper_cache():
+                threading.Thread(target=self.ensure_whisper, daemon=True).start()
+                ok_sv, _ = self.ensure_sensevoice()
+                if ok_sv:
+                    return True, "local"
+            ok, err = self.ensure_whisper()
+            if ok:
+                return True, "whisper"
+            ok2, err2 = self.ensure_sensevoice()
+            if ok2:
+                return True, "local"
+            return False, err or err2
+        ok, err = self.ensure_sensevoice()
+        if ok:
+            return True, "local"
+        return False, err
+
+    def list_input_devices(self):
+        try:
+            import sounddevice as sd
+            devices = sd.query_devices()
+            default_in = sd.default.device[0] if sd.default.device else -1
+            hostapis = sd.query_hostapis()
+            result = []
+            seen_names = set()
+            for idx, dev in enumerate(devices):
+                if dev.get("max_input_channels", 0) <= 0:
+                    continue
+                host_name = hostapis[dev["hostapi"]]["name"] if dev["hostapi"] < len(hostapis) else ""
+                if host_name and not any(k in host_name.upper() for k in ("WASAPI", "MME", "DIRECTSOUND")):
+                    continue
+                name = dev["name"].strip()
+                key = name.lower()
+                if key in seen_names:
+                    continue
+                seen_names.add(key)
+                is_virtual = any(v in key for v in ("virtual", "todesk", "yy ai", "stereo mix", "立体声混音", "cable"))
+                result.append({
+                    "index": idx,
+                    "name": name,
+                    "hostapi": host_name,
+                    "isDefault": idx == default_in,
+                    "isVirtual": is_virtual
+                })
+            return result
+        except Exception:
+            return []
+
+    def pick_best_device(self, preferred_index: int):
+        devices = self.list_input_devices()
+        if not devices:
+            return None, "系统默认麦克风"
+        if preferred_index is not None and preferred_index >= 0:
+            for d in devices:
+                if d["index"] == preferred_index:
+                    return d["index"], d["name"]
+        for d in devices:
+            if d["isDefault"] and not d["isVirtual"]:
+                return d["index"], d["name"]
+        for d in devices:
+            if not d["isVirtual"]:
+                return d["index"], d["name"]
+        return devices[0]["index"], devices[0]["name"]
+
+    def subscribe(self):
+        q = queue.Queue(maxsize=120)
+        with self.sub_lock:
+            self.subscribers.append(q)
+        return q
+
+    def unsubscribe(self, q):
+        with self.sub_lock:
+            if q in self.subscribers:
+                self.subscribers.remove(q)
+
+    def broadcast(self, event_type: str, payload: dict):
+        msg = {"type": event_type, **payload}
+        with self.sub_lock:
+            dead = []
+            for q in self.subscribers:
+                try:
+                    q.put_nowait(msg)
+                except queue.Full:
+                    try:
+                        q.get_nowait()
+                        q.put_nowait(msg)
+                    except Exception:
+                        dead.append(q)
+            for d in dead:
+                self.subscribers.remove(d)
+
+    def close_all_subscribers(self):
+        with self.sub_lock:
+            for q in list(self.subscribers):
+                try:
+                    q.put_nowait(None)
+                except queue.Full:
+                    try:
+                        q.get_nowait()
+                        q.put_nowait(None)
+                    except Exception:
+                        pass
+
+    def decode_samples(self, samples_16k, engine="whisper", is_final=False, rolling_context=""):
+        if engine == "whisper" and self.whisper_ready and (is_final or not self.sv_ready):
+            hotwords_str, prompt_str = glossary_manager.build_whisper_bias(TECH_HOTWORD_PROMPT)
+            kwargs = {
+                "language": "zh",
+                "beam_size": 1 if not is_final else 2,
+                "vad_filter": True,
+                "vad_parameters": {"min_silence_duration_ms": 500, "speech_pad_ms": 240},
+                "initial_prompt": prompt_str,
+                "condition_on_previous_text": False
+            }
+            if hotwords_str:
+                kwargs["hotwords"] = hotwords_str
+            with self.whisper_lock:
+                if self.whisper_model is None:
+                    return {"text": "", "rawText": "", "corrections": []}
+                self.last_used_ts = time.time()
+                segments, _ = self.whisper_model.transcribe(samples_16k, **kwargs)
+                txt = "".join(seg.text for seg in segments).strip()
+            return polish_and_correct_transcript(txt, rolling_context=rolling_context, commit_hits=False)
+        if self.sv_ready and self.sv_recognizer is not None:
+            with self.sv_lock:
+                if self.sv_recognizer is None:
+                    return {"text": "", "rawText": "", "corrections": []}
+                self.last_used_ts = time.time()
+                stream = self.sv_recognizer.create_stream()
+                stream.accept_waveform(16000, samples_16k)
+                self.sv_recognizer.decode_stream(stream)
+                raw_txt = stream.result.text or ""
+            return polish_and_correct_transcript(raw_txt, rolling_context=rolling_context, commit_hits=False)
+        return {"text": "", "rawText": "", "corrections": []}
+
+    def _enqueue_infer(self, sid: int, utt_id: int, samples, engine: str, is_final: bool):
+        item = (sid, utt_id, samples, engine, is_final)
+        try:
+            self.infer_q.put_nowait(item)
+        except queue.Full:
+            try:
+                old = self.infer_q.get_nowait()
+                if old[4] and not is_final:
+                    self.infer_q.put_nowait(old)
+                    return
+                self.infer_q.put_nowait(item)
+            except Exception:
+                pass
+
+    def _ensure_infer_worker(self):
+        if self.infer_worker is not None and self.infer_worker.is_alive():
+            return
+        self.infer_worker = threading.Thread(target=self._infer_loop, daemon=True)
+        self.infer_worker.start()
+
+    def _infer_loop(self):
+        last_partial_by_sid = {}
+        while True:
+            sid, utt_id, samples, engine, is_final = self.infer_q.get()
+            if samples is None:
+                continue
+            with self.state_lock:
+                if (sid, utt_id) in self.discarded_utt_ids:
+                    continue
+                ctx_snapshot = self.rolling_context
+            if not is_final and sid != self.active_session_id:
+                continue
+            try:
+                res = self.decode_samples(samples, engine=engine, is_final=is_final, rolling_context=ctx_snapshot)
+            except Exception as e:
+                append_asr_log(f"decode error: {e}")
+                continue
+            text = (res or {}).get("text", "")
+            raw_text = (res or {}).get("rawText", text)
+            corrections = (res or {}).get("corrections") or []
+            if text:
+                should_broadcast_final = False
+                should_broadcast_partial = False
+                with self.state_lock:
+                    # 原子终检：推理期间或即将提交前若 (sid, utt_id) 被丢弃，立即拦截不计数、不污染上下文、不广播
+                    if (sid, utt_id) in self.discarded_utt_ids:
+                        last_partial_by_sid.pop(sid, None)
+                        continue
+                    if sid != self.active_session_id and not is_final:
+                        continue
+                    self.utt_has_text.add(utt_id)
+                    self.utt_empty_infers.pop(utt_id, None)
+                    if len(self.utt_has_text) > 32:
+                        self.utt_has_text.clear()
+                        self.utt_has_text.add(utt_id)
+                    if is_final:
+                        if sid == self.active_session_id or sid == self.active_session_id - 1:
+                            self.rolling_context = (self.rolling_context + " " + text).strip()[-240:]
+                            should_broadcast_final = True
+                        last_partial_by_sid.pop(sid, None)
+                    elif text != last_partial_by_sid.get(sid):
+                        last_partial_by_sid[sid] = text
+                        should_broadcast_partial = True
+
+                if should_broadcast_final:
+                    if corrections:
+                        glossary_manager.bump_hit_counts([c["termId"] for c in corrections if c.get("termId")])
+                    self.broadcast("final", {
+                        "text": text,
+                        "rawText": raw_text,
+                        "corrections": corrections,
+                        "sid": sid,
+                        "uttId": utt_id
+                    })
+                elif should_broadcast_partial:
+                    self.broadcast("partial", {
+                        "text": text,
+                        "rawText": raw_text,
+                        "corrections": corrections,
+                        "sid": sid,
+                        "uttId": utt_id
+                    })
+            elif not is_final:
+                with self.state_lock:
+                    if (sid, utt_id) not in self.discarded_utt_ids and utt_id not in self.utt_has_text:
+                        self.utt_empty_infers[utt_id] = self.utt_empty_infers.get(utt_id, 0) + 1
+
+    def start(self, preferred_device: int = -1, engine: str = "whisper"):
+        with self.state_lock:
+            if self.probing:
+                return {"ok": False, "message": "正在进行麦克风试音检测，请稍候 2 秒再开麦。"}
+            if self.worker is not None and self.worker.is_alive():
+                if self.recording:
+                    return {"ok": True, "device": self.active_device_name, "engine": self.active_engine, "already": True}
+                return {"ok": False, "message": "上一轮录音正在结束，请稍后再试。"}
+            if engine == "whisper" and not self.sv_ready and self.model_path.exists():
+                self.ensure_sensevoice()
+            ok, real_engine = self.ensure_loaded(engine)
+            if not ok:
+                return {"ok": False, "message": real_engine}
+            self._ensure_infer_worker()
+            self.active_engine = real_engine
+            dev_idx, dev_name = self.pick_best_device(preferred_device)
+            self.active_device_name = dev_name
+            self.active_session_id += 1
+            sid = self.active_session_id
+            self.utt_empty_infers.clear()
+            self.utt_has_text.clear()
+            self.speech_active = False
+            self.discard_current_event.clear()
+            self.rolling_context = ""
+            self.stop_event.clear()
+            self.recording = True
+            self.worker = threading.Thread(target=self._record_loop, args=(sid, dev_idx, dev_name, real_engine), daemon=True)
+            self.worker.start()
+            return {"ok": True, "device": dev_name, "engine": real_engine, "sid": sid}
+
+    def discard_current(self):
+        """整句丢弃（句子未说完态）：按 (sid, utt_id) 拉黑当前句；仅当实际处于收音中时清空采集缓冲，不误清静默预缓冲"""
+        with self.state_lock:
+            cur_utt = self.current_utt_id
+            sid = self.active_session_id
+            if cur_utt > 0:
+                self.discarded_utt_ids.add((sid, cur_utt))
+                if len(self.discarded_utt_ids) > 64:
+                    keep = sorted(self.discarded_utt_ids)[-48:]
+                    self.discarded_utt_ids = set(keep)
+            self.current_utt_id += 1
+            if self.speech_active:
+                self.discard_current_event.set()
+            was_recording = bool(self.recording)
+        if was_recording:
+            self.broadcast("discarded", {"uttId": cur_utt, "sid": sid})
+        append_asr_log(f"discard_current sid={sid} discarded_utt={cur_utt} recording={was_recording}")
+        return {"ok": True, "discardedUttId": cur_utt, "sid": sid, "recording": was_recording}
+
+    def stop(self):
+        with self.state_lock:
+            if not self.recording and not (self.worker and self.worker.is_alive()):
+                return {"ok": True}
+            self.stop_event.set()
+            w = self.worker
+        if w and w.is_alive():
+            w.join(timeout=3.0)
+        with self.state_lock:
+            if not (w and w.is_alive()):
+                self.recording = False
+            self.active_session_id += 1
+        return {"ok": True}
+
+    def probe_microphone(self, preferred_device: int = -1, duration_sec: float = 2.0):
+        """纯只读麦克风试音检测（不写入任何文件，与实时录音双向互斥，使用局部 InputStream 防止冲突）"""
+        with self.state_lock:
+            if self.recording or (self.worker is not None and self.worker.is_alive()):
+                return {"ok": False, "message": "当前正在实时录音，请先停止录音后再试音。"}
+            if self.probing:
+                return {"ok": False, "message": "已有试音正在进行，请稍候。"}
+            self.probing = True
+        try:
+            import numpy as np
+            import sounddevice as sd
+            sr = 16000
+            block_size = 1600
+            dev_idx, dev_name = self.pick_best_device(preferred_device)
+            try:
+                dur = max(0.8, min(3.5, float(duration_sec if duration_sec is not None else 2.0)))
+            except (ValueError, TypeError):
+                dur = 2.0
+            target_blocks = max(5, int(round(dur * sr / block_size)))
+            chunks = []
+            with sd.InputStream(
+                samplerate=sr,
+                channels=1,
+                dtype="float32",
+                blocksize=block_size,
+                device=dev_idx
+            ) as stream:
+                for _ in range(target_blocks):
+                    data, _overflow = stream.read(block_size)
+                    if data is not None and len(data) > 0:
+                        chunks.append(data[:, 0].copy())
+            if not chunks:
+                return {"ok": False, "message": f"未从设备「{dev_name}」采集到任何音频样本，请检查系统麦克风权限。"}
+            x = np.concatenate(chunks)
+            if len(x) == 0:
+                return {"ok": False, "message": f"设备「{dev_name}」返回空音频流。"}
+            n = max(1, len(x) // block_size)
+            bars = []
+            rms_vals = []
+            for i in range(n):
+                seg = x[i * block_size:(i + 1) * block_size]
+                if len(seg) == 0:
+                    continue
+                r = float(np.sqrt(np.mean(seg * seg)))
+                rms_vals.append(r)
+                bars.append(round(min(1.0, (r / 0.035) ** 0.55), 3))
+            if not rms_vals:
+                return {"ok": False, "message": f"设备「{dev_name}」有效采样不足。"}
+            noise_est = float(np.percentile(rms_vals, 20))
+            peak_rms = float(max(rms_vals))
+            start_t = max(0.0018, min(0.0085, noise_est * 4.5))
+            heard = peak_rms >= start_t
+            return {
+                "ok": True,
+                "device": dev_name,
+                "noiseFloor": round(noise_est, 5),
+                "peakRms": round(peak_rms, 5),
+                "threshold": round(start_t, 5),
+                "heardSpeech": heard,
+                "bars": bars,
+                "message": (f"收音正常！峰值 {peak_rms:.4f}，已清晰超过自适应门限 {start_t:.4f}。" if heard
+                            else f"环境安静（底噪 {noise_est:.5f}，门限 {start_t:.4f}），试音时请正常说一句话测试峰值。")
+            }
+        except Exception as e:
+            return {"ok": False, "message": f"麦克风试音失败：{e}"}
+        finally:
+            with self.state_lock:
+                self.probing = False
+
+    def _record_loop(self, sid, dev_idx, dev_name, engine):
+        import numpy as np
+        import sounddevice as sd
+
+        sample_rate = 16000
+        block_size = 1600  # 每块 0.1 秒
+        audio_q = queue.Queue(maxsize=40)
+
+        def audio_callback(indata, frames, time_info, status):
+            if status:
+                append_asr_log(f"InputStream status={status}")
+            if self.stop_event.is_set():
+                return
+            arr = indata[:, 0].copy()
+            try:
+                audio_q.put_nowait(arr)
+            except queue.Full:
+                try:
+                    audio_q.get_nowait()
+                    audio_q.put_nowait(arr)
+                except Exception:
+                    pass
+
+        append_asr_log(f"start sid={sid} device={dev_idx} ({dev_name}) engine={engine}")
+        self.broadcast("state", {"recording": True, "device": dev_name, "engine": engine, "sid": sid})
+
+        utterance_chunks = []
+        preroll_chunks = collections.deque(maxlen=6)   # 0.6s 预缓冲，彻底防吞首字
+        all_rms_window = collections.deque(maxlen=100) # 10s 低百分位底噪估计窗口
+        noise_floor = 0.00018
+        speech_started = False
+        utt_id = 0
+        silence_blocks = 0
+        last_infer_time = 0.0
+        max_utterance_samples = sample_rate * 14  # 14s 分段定稿，彻底解决长句卡顿延迟
+        end_silence_blocks = 9  # 0.9s 自然停顿即干脆定稿，跟手流畅
+
+        try:
+            with sd.InputStream(
+                samplerate=sample_rate,
+                channels=1,
+                dtype="float32",
+                blocksize=block_size,
+                device=dev_idx,
+                callback=audio_callback
+            ):
+                block_idx = 0
+                while not self.stop_event.is_set():
+                    if self.discard_current_event.is_set():
+                        self.discard_current_event.clear()
+                        utterance_chunks = []
+                        preroll_chunks.clear()
+                        speech_started = False
+                        with self.state_lock:
+                            self.speech_active = False
+                        silence_blocks = 0
+                        last_infer_time = time.time()
+                        continue
+                    try:
+                        chunk = audio_q.get(timeout=0.1)
+                    except queue.Empty:
+                        continue
+
+                    block_idx += 1
+                    rms = float(np.sqrt(np.mean(chunk * chunk)))
+                    cur_start_t = max(0.0010, min(0.0042, noise_floor * 2.8))
+                    # 仅纳入低于当前起音门限 1.5 倍的安静块，绝不因连续说话把底噪估计抬高
+                    if rms < cur_start_t * 1.5 or len(all_rms_window) < 8:
+                        all_rms_window.append(rms)
+
+                    if block_idx % 5 == 0 and len(all_rms_window) >= 5:
+                        p10 = float(np.percentile(all_rms_window, 10))
+                        # 底噪封顶 0.0015，确保轻声细语也清晰触发，绝不“听不见说话”
+                        noise_floor = max(0.00005, min(0.0015, noise_floor * 0.70 + p10 * 0.30))
+
+                    start_thresh = max(0.0010, min(0.0042, noise_floor * 2.8))
+                    keep_thresh = max(0.0005, min(0.0024, noise_floor * 1.6))
+
+                    visual_level = 0.0 if rms <= noise_floor * 1.25 else min(1.0, (rms / max(0.018, start_thresh * 7.5)) ** 0.55)
+                    thresh_norm = min(0.92, max(0.08, (start_thresh / max(0.018, start_thresh * 7.5)) ** 0.55))
+                    # 8 频段轻量能量近似（供前端 8 柱实时声波频谱可视化）
+                    sub_len = max(1, len(chunk) // 8)
+                    bands = []
+                    for bi in range(8):
+                        sub = chunk[bi * sub_len:(bi + 1) * sub_len]
+                        br = float(np.sqrt(np.mean(sub * sub)))
+                        bands.append(round(min(1.0, (br / max(0.018, start_thresh * 7.0)) ** 0.55), 3))
+                    self.broadcast("level", {
+                        "level": round(visual_level, 3),
+                        "pct": int(round(visual_level * 100)),
+                        "rms": round(rms, 5),
+                        "noiseFloor": round(noise_floor, 5),
+                        "threshold": round(start_thresh, 5),
+                        "thresholdNorm": round(thresh_norm, 3),
+                        "active": bool(speech_started),
+                        "bands": bands
+                    })
+
+                    now = time.time()
+                    if not speech_started:
+                        preroll_chunks.append(chunk)
+                        if rms >= start_thresh:
+                            speech_started = True
+                            with self.state_lock:
+                                self.speech_active = True
+                                self.current_utt_id += 1
+                                utt_id = self.current_utt_id
+                            silence_blocks = 0
+                            utterance_chunks.extend(preroll_chunks)
+                            preroll_chunks.clear()
+                        continue
+
+                    utterance_chunks.append(chunk)
+                    if rms >= keep_thresh:
+                        silence_blocks = 0
+                    else:
+                        silence_blocks += 1
+
+                    total_samples = sum(len(c) for c in utterance_chunks)
+
+                    # 纯噪防死循环护栏：连续 >=4 次空结果时仅丢弃本段无效缓冲，绝不抬高 noise_floor 把麦克风变聋
+                    with self.state_lock:
+                        empty_cnt = self.utt_empty_infers.get(utt_id, 0)
+                        has_txt = utt_id in self.utt_has_text
+                    if empty_cnt >= 4 and not has_txt:
+                        utterance_chunks = []
+                        preroll_chunks.clear()
+                        speech_started = False
+                        with self.state_lock:
+                            self.speech_active = False
+                        silence_blocks = 0
+                        continue
+
+                    if silence_blocks >= end_silence_blocks or total_samples >= max_utterance_samples:
+                        merged = np.concatenate(utterance_chunks)
+                        if len(merged) >= int(sample_rate * 0.25):
+                            self._enqueue_infer(sid, utt_id, merged, engine, True)
+                        utterance_chunks = []
+                        preroll_chunks.clear()
+                        speech_started = False
+                        with self.state_lock:
+                            self.speech_active = False
+                        silence_blocks = 0
+                        last_infer_time = now
+                        continue
+
+                    if now - last_infer_time >= 0.28 and total_samples >= int(sample_rate * 0.28):
+                        merged = np.concatenate(utterance_chunks)
+                        self._enqueue_infer(sid, utt_id, merged, engine, False)
+                        last_infer_time = now
+
+            if utterance_chunks and not self.discard_current_event.is_set():
+                with self.state_lock:
+                    was_discarded = ((sid, utt_id) in self.discarded_utt_ids)
+                if not was_discarded:
+                    merged = np.concatenate(utterance_chunks)
+                    if len(merged) >= int(sample_rate * 0.20):
+                        self._enqueue_infer(sid, utt_id, merged, engine, True)
+        except Exception as e:
+            append_asr_log(f"record_loop error sid={sid}: {e}")
+            self.broadcast("error", {"message": f"麦克风采集异常：{e}"})
+        finally:
+            append_asr_log(f"stop sid={sid} device={dev_name}")
+            with self.state_lock:
+                is_current = (sid == self.active_session_id)
+                if is_current:
+                    self.recording = False
+                    self.speech_active = False
+            if is_current:
+                self.broadcast("state", {"recording": False, "device": dev_name, "sid": sid})
+
+
+asr_engine = LocalRealtimeASR()
+
+MIME_MAP = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+    ".txt": "text/plain; charset=utf-8",
+    ".md": "text/markdown; charset=utf-8",
+    ".exe": "application/octet-stream"
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, format, *args):
+        return
+
+    def _allowed_hosts(self):
+        p = server_ref["port"]
+        return {f"127.0.0.1:{p}", f"localhost:{p}", "127.0.0.1", "localhost"}
+
+    def _check_security(self, is_write=False, require_json=False):
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host not in self._allowed_hosts():
+            self.send_json(403, {"ok": False, "message": "Forbidden Host"})
+            return False
+        if is_write:
+            origin = (self.headers.get("Origin") or "").strip().lower()
+            p = server_ref["port"]
+            allowed_origins = {f"http://127.0.0.1:{p}", f"http://localhost:{p}"}
+            if origin and origin not in allowed_origins:
+                self.send_json(403, {"ok": False, "message": "Forbidden Origin"})
+                return False
+            if require_json:
+                ctype = (self.headers.get("Content-Type") or "").lower()
+                if "application/json" not in ctype:
+                    self.send_json(415, {"ok": False, "message": "Content-Type must be application/json"})
+                    return False
+        return True
+
+    def send_json(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def read_json(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0") or "0")
+        except ValueError:
+            raise ValueError("Invalid Content-Length")
+        if length < 0 or length > MAX_JSON_BODY_BYTES:
+            raise ValueError("Payload too large")
+        if length == 0:
+            return {}
+        raw = self.rfile.read(length).decode("utf-8", errors="replace")
+        if not raw.strip():
+            return {}
+        parsed = json.loads(raw)
+        if not isinstance(parsed, dict):
+            raise ValueError("JSON body must be an object")
+        return parsed
+
+    def do_GET(self):
+        if not self._check_security(is_write=False):
+            return
+        parsed = urllib.parse.urlparse(self.path)
+        path = urllib.parse.unquote(parsed.path)
+
+        if path == "/api/status":
+            s = load_settings(include_secrets=True)
+            prov, key, _, model = get_active_credentials(s)
+            asr_ok, asr_msg = asr_engine.check_available()
+            gl_snap = glossary_manager.snapshot()
+            presets_out = dict(PRESET_MODELS)
+            if isinstance(s.get("customModelsCache"), list) and s["customModelsCache"]:
+                presets_out["custom"] = s["customModelsCache"]
+            self.send_json(200, {
+                "ok": True,
+                "edition": "6.0.0-win",
+                "provider": prov,
+                "providerLabel": PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5],
+                "hasApiKey": bool(key),
+                "model": model,
+                "presets": presets_out,
+                "asrAvailable": asr_ok,
+                "asrModelName": asr_msg,
+                "asrLoaded": asr_engine.ready,
+                "asrRecording": asr_engine.recording,
+                "lowMemoryMode": bool(s.get("lowMemoryMode", True)),
+                "glossaryEnabled": bool(gl_snap.get("enabled", True)),
+                "glossaryCount": len(gl_snap.get("entries") or []),
+                "dataDir": str(DATA_DIR)
+            })
+            return
+
+        if path == "/api/glossary":
+            self.send_json(200, glossary_manager.snapshot())
+            return
+
+        if path == "/api/analytics":
+            self.send_json(200, compute_analytics())
+            return
+
+        if path == "/api/settings":
+            # 脱敏返回，绝不回吐明文 API Key
+            self.send_json(200, load_settings(include_secrets=False))
+            return
+
+        if path == "/api/audio/devices":
+            self.send_json(200, {"devices": asr_engine.list_input_devices()})
+            return
+
+        if path == "/api/history":
+            self.send_json(200, {"items": load_history()})
+            return
+
+        if path == "/api/history/export":
+            qs = urllib.parse.parse_qs(parsed.query)
+            fmt = (qs.get("format") or ["md"])[0].lower()
+            if fmt == "json":
+                raw_json = json.dumps({"exportedAt": time.strftime("%Y-%m-%d %H:%M:%S"), "items": load_history()}, ensure_ascii=False, indent=2).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="prompt-mythmaker-history.json"')
+                self.send_header("Content-Length", str(len(raw_json)))
+                self.end_headers()
+                self.wfile.write(raw_json)
+                return
+            md = export_history_markdown().encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/markdown; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="prompt-mythmaker-history.md"')
+            self.send_header("Content-Length", str(len(md)))
+            self.end_headers()
+            self.wfile.write(md)
+            return
+
+        if path == "/api/asr/stream":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            q = asr_engine.subscribe()
+            try:
+                hello = json.dumps({"type": "hello", "recording": asr_engine.recording}, ensure_ascii=False)
+                self.wfile.write(f"data: {hello}\n\n".encode("utf-8"))
+                self.wfile.flush()
+                while True:
+                    try:
+                        msg = q.get(timeout=15)
+                        if msg is None:
+                            break
+                        line = f"data: {json.dumps(msg, ensure_ascii=False)}\n\n"
+                        self.wfile.write(line.encode("utf-8"))
+                        self.wfile.flush()
+                    except queue.Empty:
+                        self.wfile.write(b": ping\n\n")
+                        self.wfile.flush()
+            except Exception:
+                pass
+            finally:
+                asr_engine.unsubscribe(q)
+            return
+
+        if path in ("", "/"):
+            path = "/index.html"
+        root_resolved = ROOT_DIR.resolve()
+        rel = path.lstrip("/").replace("/", os.sep)
+        full = (root_resolved / rel).resolve()
+        if not full.is_relative_to(root_resolved):
+            self.send_response(403)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        norm_rel = full.relative_to(root_resolved).as_posix()
+        allowed_top = (
+            "index.html", "css/", "js/", "assets/", "tests/", "showcase/",
+            "dist/PromptMythmaker-Setup-v6.0-win64.exe", "dist/SHA256.txt", "dist/安装与使用说明.md"
+        )
+        if not any(norm_rel == p or norm_rel.startswith(p) for p in allowed_top):
+            self.send_response(403)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if not full.is_file():
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        ext = full.suffix.lower()
+        file_size = full.stat().st_size
+        self.send_response(200)
+        self.send_header("Content-Type", MIME_MAP.get(ext, "application/octet-stream"))
+        self.send_header("Content-Length", str(file_size))
+        if ext == ".exe":
+            self.send_header("Content-Disposition", f'attachment; filename="{full.name}"')
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        # 分块流式传输大文件（如 646MB 安装包），避免一次性 read_bytes 吃光内存
+        with full.open("rb") as fp:
+            while True:
+                chunk = fp.read(1024 * 1024)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+
+    def do_POST(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = urllib.parse.unquote(parsed.path)
+
+        if path == "/api/shutdown":
+            if not self._check_security(is_write=True, require_json=False):
+                return
+            self.send_json(200, {"ok": True})
+            def _stop_later():
+                asr_engine.stop()
+                asr_engine.close_all_subscribers()
+                srv = server_ref.get("server")
+                if srv:
+                    srv.shutdown()
+            threading.Thread(target=_stop_later, daemon=True).start()
+            return
+
+        if path in ("/api/asr/stop", "/api/asr/discard", "/api/history/clear"):
+            if not self._check_security(is_write=True, require_json=False):
+                return
+            if path == "/api/asr/stop":
+                self.send_json(200, asr_engine.stop())
+            elif path == "/api/asr/discard":
+                self.send_json(200, asr_engine.discard_current())
+            else:
+                save_history([])
+                self.send_json(200, {"ok": True})
+            return
+
+        if not self._check_security(is_write=True, require_json=True):
+            return
+        try:
+            body = self.read_json()
+        except Exception as e:
+            self.send_json(400, {"ok": False, "message": f"请求格式无效：{e}"})
+            return
+
+        if path == "/api/settings":
+            try:
+                self.send_json(200, save_settings(body))
+            except ValueError as e:
+                self.send_json(400, {"ok": False, "message": str(e)})
+            return
+
+        if path == "/api/online/models":
+            res = fetch_remote_models(body)
+            self.send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if path == "/api/online/test":
+            res = test_online_connection(body)
+            self.send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if path == "/api/online/translate":
+            user_input = str(body.get("input") or "")
+            if not user_input.strip():
+                self.send_json(400, {"ok": False, "message": "输入内容为空。"})
+                return
+            is_retranslate = bool(body.get("isRetranslate", False))
+            try:
+                retranslate_count = max(0, min(20, int(body.get("retranslateCount", 0) or 0)))
+            except (ValueError, TypeError):
+                retranslate_count = 0
+            previous_body = str(body.get("previousBody") or "")[:400]
+            settings = load_settings(include_secrets=True)
+            try:
+                out = call_online_llm(
+                    user_input, settings, timeout_sec=75,
+                    is_retranslate=is_retranslate,
+                    retranslate_count=retranslate_count,
+                    previous_body=previous_body
+                )
+                self.send_json(200, {"ok": True, **out})
+            except Exception as e:
+                self.send_json(502, {"ok": False, "message": str(e)})
+            return
+
+        if path == "/api/asr/start":
+            settings = load_settings(include_secrets=True)
+            raw_dev = body.get("deviceIndex", settings.get("micDeviceIndex", -1))
+            try:
+                dev_idx = int(raw_dev) if raw_dev is not None else -1
+            except (ValueError, TypeError):
+                dev_idx = -1
+            eng = str(body.get("engine", settings.get("asrEngine", "whisper")))
+            res = asr_engine.start(dev_idx, engine=eng)
+            self.send_json(200 if res.get("ok") else 503, res)
+            return
+
+        if path == "/api/audio/probe":
+            settings = load_settings(include_secrets=False)
+            raw_dev = body.get("deviceIndex", settings.get("micDeviceIndex", -1))
+            try:
+                dev_idx = int(raw_dev) if raw_dev is not None else -1
+            except (ValueError, TypeError):
+                dev_idx = -1
+            raw_dur = body.get("durationSec", 2.0)
+            try:
+                dur = float(raw_dur) if raw_dur is not None else 2.0
+            except (ValueError, TypeError):
+                dur = 2.0
+            res = asr_engine.probe_microphone(dev_idx, dur)
+            self.send_json(200 if res.get("ok") else 409, res)
+            return
+
+        if path == "/api/glossary":
+            try:
+                if body.get("reset"):
+                    self.send_json(200, {"ok": True, "glossary": glossary_manager.reset_defaults()})
+                else:
+                    self.send_json(200, {"ok": True, "glossary": glossary_manager.save(body)})
+            except ValueError as e:
+                self.send_json(400, {"ok": False, "message": str(e)})
+            return
+
+        if path == "/api/glossary/test":
+            sample_text = str(body.get("text") or "")[:4000]
+            rolling_ctx = str(body.get("rollingContext") or "")[:400]
+            res = glossary_manager.correct_text(sample_text, rolling_context=rolling_ctx, commit_hits=False)
+            self.send_json(200, {"ok": True, **res})
+            return
+
+        if path == "/api/glossary/apply":
+            sample_text = str(body.get("text") or "")[:4000]
+            rolling_ctx = str(body.get("rollingContext") or "")[:400]
+            commit_hits = bool(body.get("commitHits", False))
+            res = polish_and_correct_transcript(sample_text, rolling_context=rolling_ctx, commit_hits=commit_hits)
+            self.send_json(200, {"ok": True, **res})
+            return
+
+        if path == "/api/glossary/feedback":
+            res = glossary_manager.record_feedback(
+                str(body.get("termId") or ""),
+                str(body.get("action") or ""),
+                str(body.get("word") or "")
+            )
+            self.send_json(200 if res.get("ok") else 400, res)
+            return
+
+        if path == "/api/history":
+            self.send_json(200, {"ok": True, "item": add_history_entry(body)})
+            return
+
+        self.send_json(404, {"ok": False, "message": "未知接口"})
+
+    def do_PATCH(self):
+        if not self._check_security(is_write=True, require_json=True):
+            return
+        parsed = urllib.parse.urlparse(self.path)
+        path = urllib.parse.unquote(parsed.path)
+        if path.startswith("/api/history/"):
+            entry_id = path.split("/api/history/", 1)[1]
+            try:
+                body = self.read_json()
+            except Exception as e:
+                self.send_json(400, {"ok": False, "message": str(e)})
+                return
+            updated = update_history_entry(entry_id, body)
+            self.send_json(200 if updated else 404, {"ok": bool(updated), "item": updated})
+            return
+        self.send_json(404, {"ok": False})
+
+    def do_DELETE(self):
+        if not self._check_security(is_write=True, require_json=False):
+            return
+        parsed = urllib.parse.urlparse(self.path)
+        path = urllib.parse.unquote(parsed.path)
+        if path.startswith("/api/history/"):
+            entry_id = path.split("/api/history/", 1)[1]
+            ok = delete_history_entry(entry_id)
+            self.send_json(200 if ok else 404, {"ok": ok})
+            return
+        self.send_json(404, {"ok": False})
+
+
+def prewarm_asr():
+    """低内存省电优化：lowMemoryMode 开启时按需懒加载，开机仅占 <60MB RAM，首次开麦秒加载"""
+    s = load_settings(include_secrets=False)
+    if s.get("lowMemoryMode", True):
+        return
+    ok, _ = asr_engine.check_available()
+    if ok:
+        eng = s.get("asrEngine", "whisper")
+        if eng == "whisper":
+            asr_engine.ensure_whisper()
+        else:
+            asr_engine.ensure_sensevoice()
+
+
+def _idle_memory_reaper_loop():
+    while True:
+        time.sleep(60)
+        try:
+            s = load_settings(include_secrets=False)
+            if s.get("lowMemoryMode", True):
+                asr_engine.unload_idle_models(idle_sec=300.0)
+        except Exception:
+            pass
+
+
+def main():
+    port = 18765
+    for i, arg in enumerate(sys.argv):
+        if arg == "--port" and i + 1 < len(sys.argv):
+            try:
+                port = int(sys.argv[i + 1])
+            except ValueError:
+                port = 18765
+
+    # 启动时将旧版明文 API Key 无痛迁移为 Windows DPAPI 加密原子落盘
+    try:
+        if SETTINGS_FILE.exists():
+            raw_obj = json.loads(SETTINGS_FILE.read_text(encoding="utf-8-sig"))
+            if isinstance(raw_obj, dict) and any(
+                isinstance(raw_obj.get(kf), str) and raw_obj.get(kf) and not raw_obj.get(kf).startswith("dpapi:")
+                for kf in KEY_FIELDS
+            ):
+                save_settings({})
+    except Exception:
+        pass
+
+    server_ref["port"] = port
+    threading.Thread(target=prewarm_asr, daemon=True).start()
+    threading.Thread(target=_idle_memory_reaper_loop, daemon=True).start()
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server_ref["server"] = server
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        asr_engine.stop()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

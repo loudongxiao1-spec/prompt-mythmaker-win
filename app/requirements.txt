@@ -1,0 +1,7 @@
+# 提示词翻译器（土豆姐版）v6.0 Windows 正式版 Python 依赖
+# 核心 HTTP 服务与在线大模型改写仅依赖 Python 3.10+ 标准库；以下依赖用于本地双引擎离线中英语音识别与术语纠错
+faster-whisper>=1.0.0
+sherpa-onnx>=1.10.0
+sounddevice>=0.4.6
+numpy>=1.24.0
+pypinyin>=0.51.0

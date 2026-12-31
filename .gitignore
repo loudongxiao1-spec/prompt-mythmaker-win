@@ -1,0 +1,27 @@
+# 本地个人配置、加密密钥、历史记录与日志（严禁提交）
+data/
+app/data/
+*.log
+settings.json
+history.json
+glossary.json
+auth.json
+
+# 构建缓存、安装包与大型离线模型运行时
+build_staging/
+app/build_staging/
+dist/
+app/dist/
+runtime/
+app/runtime/
+backups/
+app/backups/
+__pycache__/
+*.py[cod]
+*.exe
+*.dll
+*.onnx
+*.bin
+*.tar.xz
+*.tar.bz2
+*.zip
