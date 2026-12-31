@@ -240,8 +240,40 @@
     model: { title: '模型与 API', desc: '支持 8 大主流大模型与自定义接口，各自提供独立具体模型选择框与 Windows DPAPI 本地加密' },
     appearance: { title: '外观与形象', desc: '4 档苹果 HIG 液态玻璃皮肤、5 款 3D 液态玻璃角色形象，以及宽度、字号与字体排版统一配置' },
     voice: { title: '语音与仅中英', desc: '已锁定中英双语纯净识别，自动拦截日文/粤语，内置常用术语记忆库与防中断门限' },
-    window: { title: '浮窗与数据', desc: '管理桌面交互习惯、低内存省电模式、全局快捷键以及本地历史数据导出' }
+    window: { title: '浮窗与数据', desc: '管理桌面交互习惯、低内存省电模式、全局快捷键以及本地历史数据导出' },
+    update: { title: '软件更新', desc: '直连 GitHub 官方 Releases 通道，支持断点续传、SHA-256 强制校验与无损覆盖自动升级' }
   };
+
+  // 自动更新与全局共享 Toast DOM
+  const mainUpdatePill = document.getElementById('mainUpdatePill');
+  const mainUpdatePillText = document.getElementById('mainUpdatePillText');
+  const appVersionBadge = document.getElementById('appVersionBadge');
+  const tabUpdateDot = document.getElementById('tabUpdateDot');
+  const updStatusTitle = document.getElementById('updStatusTitle');
+  const updStatusSub = document.getElementById('updStatusSub');
+  const updVersionTag = document.getElementById('updVersionTag');
+  const updProgressWrap = document.getElementById('updProgressWrap');
+  const updProgressText = document.getElementById('updProgressText');
+  const updProgressPct = document.getElementById('updProgressPct');
+  const updProgressFill = document.getElementById('updProgressFill');
+  const updProgressDetail = document.getElementById('updProgressDetail');
+  const updCheckBtn = document.getElementById('updCheckBtn');
+  const updCheckBtnText = document.getElementById('updCheckBtnText');
+  const updDownloadBtn = document.getElementById('updDownloadBtn');
+  const updCancelBtn = document.getElementById('updCancelBtn');
+  const updInstallBtn = document.getElementById('updInstallBtn');
+  const updManualLink = document.getElementById('updManualLink');
+  const updMsgLine = document.getElementById('updMsgLine');
+  const updNotesCard = document.getElementById('updNotesCard');
+  const updShaBadge = document.getElementById('updShaBadge');
+  const updReleaseNotes = document.getElementById('updReleaseNotes');
+  const globalToast = document.getElementById('globalToast');
+  const globalToastText = document.getElementById('globalToastText');
+  const globalToastClose = document.getElementById('globalToastClose');
+  let globalToastTimer = 0;
+  let updatePollTimer = 0;
+  let fetchModelsSeq = 0;
+  let testApiSeq = 0;
 
   const AVATAR_ASSETS = {
     potato: './assets/Avatar.png',
@@ -909,7 +941,9 @@
     let top = clientY + 6;
     if (isHost && isMainView) {
       const neededH = Math.ceil(top + mh + 22);
-      if (neededH > window.innerHeight) {
+      if (neededH > 830) {
+        top = Math.max(24, clientY - mh - 6);
+      } else if (neededH > window.innerHeight) {
         ignoreResizeCloseUntil = performance.now() + 380;
         postHost('resize', { width: computeIdealWidth() + HOST_PAD_TOTAL, height: Math.min(830, neededH) });
       }
@@ -975,15 +1009,23 @@
       if (act === 'copy') {
         if (sel && !isPassword) await writeClipboardSilent(sel);
       } else if (act === 'cut' && isEditable && !isPassword) {
-        // 先同步锁定选区范围，再执行剪贴板写入，彻底杜绝异步等待期间选区漂移剪错文本
         const st = range ? range.st : (target.selectionStart || 0);
         const ed = range ? range.ed : (target.selectionEnd || 0);
         if (ed > st && target.value.slice(st, ed) === sel) {
-          target.value = target.value.slice(0, st) + target.value.slice(ed);
-          target.setSelectionRange(st, st);
-          target.dispatchEvent(new Event('input', { bubbles: true }));
+          const copied = await writeClipboardSilent(sel);
+          if (!copied) {
+            showStatus('无法写入剪贴板，已取消剪切以保护原文。', true);
+            return;
+          }
           target.focus();
-          await writeClipboardSilent(sel);
+          target.setSelectionRange(st, ed);
+          let okExec = false;
+          try { okExec = document.execCommand('delete'); } catch (_) {}
+          if (!okExec) {
+            target.value = target.value.slice(0, st) + target.value.slice(ed);
+            target.setSelectionRange(st, st);
+            target.dispatchEvent(new Event('input', { bubbles: true }));
+          }
         }
       } else if (act === 'paste' && isEditable) {
         const st = range ? range.st : (target.selectionStart ?? target.value.length);
@@ -991,11 +1033,16 @@
         try {
           const clip = await navigator.clipboard.readText();
           if (typeof clip === 'string') {
-            target.value = target.value.slice(0, st) + clip + target.value.slice(ed);
-            const pos = st + clip.length;
-            target.setSelectionRange(pos, pos);
-            target.dispatchEvent(new Event('input', { bubbles: true }));
             target.focus();
+            target.setSelectionRange(st, ed);
+            let okExec = false;
+            try { okExec = document.execCommand('insertText', false, clip); } catch (_) {}
+            if (!okExec) {
+              target.value = target.value.slice(0, st) + clip + target.value.slice(ed);
+              const pos = st + clip.length;
+              target.setSelectionRange(pos, pos);
+              target.dispatchEvent(new Event('input', { bubbles: true }));
+            }
           }
         } catch (_) {
           target.focus();
@@ -1015,9 +1062,14 @@
           } catch (_) {}
         }
       } else if (act === 'clear' && isEditable) {
-        target.value = '';
-        target.dispatchEvent(new Event('input', { bubbles: true }));
         target.focus();
+        target.select();
+        let okExec = false;
+        try { okExec = document.execCommand('delete'); } catch (_) {}
+        if (!okExec) {
+          target.value = '';
+          target.dispatchEvent(new Event('input', { bubbles: true }));
+        }
       }
     });
   }
@@ -1030,7 +1082,10 @@
 
   if (isHost) {
     window.chrome.webview.addEventListener('message', event => {
-      const msg = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      let msg = null;
+      try {
+        msg = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      } catch (_) { return; }
       if (!msg || !msg.action) return;
       if (msg.action === 'host-visible') {
         MK.setHostVisible(Boolean(msg.value));
@@ -1047,6 +1102,9 @@
       } else if (msg.action === 'refresh-settings' && isSettingsView) {
         reloadSettingsFromServer(false);
         loadSettingsAnalyticsSummary();
+      } else if (msg.action === 'open-update-panel' && isSettingsView) {
+        switchSettingsTab('update');
+        checkForAppUpdates(false);
       } else if ((msg.action === 'refresh-history' || msg.action === 'history-updated')) {
         refreshHistoryAndAnalytics();
       } else if (msg.action === 'hotkey-conflict' && isMainView && msg.value) {
@@ -1159,7 +1217,22 @@
     notifyHostResize();
   }
 
+  function showGlobalToast(msg, isError) {
+    if (!globalToast || !globalToastText) return;
+    globalToastText.textContent = String(msg || '');
+    globalToast.classList.toggle('error', !!isError);
+    globalToast.hidden = false;
+    clearTimeout(globalToastTimer);
+    globalToastTimer = setTimeout(() => { globalToast.hidden = true; }, isError ? 5000 : 3000);
+  }
+  if (globalToastClose) globalToastClose.addEventListener('click', () => { if (globalToast) globalToast.hidden = true; });
+
   function showStatus(msg, isError, actions) {
+    // 独立设置窗 / 独立历史窗隐藏了 .main-only，统一转由三视图共享 Toast 呈现，杜绝报错隐身
+    if (!isMainView) {
+      showGlobalToast(msg, isError);
+      return;
+    }
     if (!statusBanner) return;
     statusText.textContent = msg;
     statusBanner.classList.toggle('error', !!isError);
@@ -1621,6 +1694,10 @@
         if (statusRes.data.presets) state.presets = statusRes.data.presets;
         state.asrAvailable = Boolean(statusRes.data.asrAvailable);
         state.asrModelName = statusRes.data.asrModelName || '';
+        const ver = statusRes.data.version || '6.1.0';
+        state.appVersion = ver;
+        if (appVersionBadge) appVersionBadge.textContent = `土豆姐版 · v${ver}`;
+        if (updVersionTag) updVersionTag.textContent = `v${ver}`;
       }
 
       MK.setUserReduceMotion(Boolean(state.settings.reduceMotion));
@@ -1643,11 +1720,14 @@
     if (isSettingsView) {
       loadSettingsAnalyticsSummary();
       loadGlossaryFromServer();
+      syncUpdateStatusFromServer();
       return;
     }
     await refreshHistoryAndAnalytics();
     connectAsrStream();
     notifyHostResize();
+    // 启动 8 秒后静默后台检测一次 GitHub 新版本（不阻塞启动、不弹窗打扰）
+    setTimeout(() => { checkForAppUpdates(true); }, 8000);
   }
 
   // ==================== 常用术语记忆库管理与试词沙盒 ====================
@@ -1836,7 +1916,17 @@
         opt.textContent = `当前指定：${currentModel}`;
         setModelSelect.insertBefore(opt, setModelSelect.firstChild);
       }
-      setModelSelect.value = currentModel || list[0].id;
+      const chosenModel = currentModel || list[0].id;
+      setModelSelect.value = chosenModel;
+      if (!currentModel && chosenModel) {
+        setModel.value = chosenModel;
+        state.settings[meta.modelField] = chosenModel;
+      }
+    }
+    // 切换服务商时自动收敛密钥明文显示态，防肩窥泄露
+    if (setApiKey && setApiKey.type === 'text') {
+      setApiKey.type = 'password';
+      if (toggleKeyVisBtn) toggleKeyVisBtn.textContent = '显示';
     }
     syncAppleSelectDisplay(setModelSelect);
     updateProviderStatusCards();
@@ -1997,47 +2087,228 @@
     return appearanceSaveChain;
   }
 
-  function openSettingsWindow() {
+  function openSettingsWindow(initialTab) {
     closeAppleMenu(false);
-    if (isHost && isMainView) { postHost('open-settings-window'); return; }
+    if (isHost && isMainView) {
+      if (initialTab === 'update') postHost('open-update-check');
+      else postHost('open-settings-window');
+      return;
+    }
     apiTestMsg.textContent = '';
     settingsSaveMsg.textContent = '';
     ensureSettingsFx();
     reloadSettingsFromServer(false);
     loadSettingsAnalyticsSummary();
     loadGlossaryFromServer();
+    syncUpdateStatusFromServer();
+    if (initialTab) switchSettingsTab(initialTab);
     MK.smoothShow(settingsModalWrap);
   }
 
   function closeSettingsWindow() {
     closeAppleMenu(false);
+    if (setApiKey && setApiKey.type === 'text') {
+      setApiKey.type = 'password';
+      if (toggleKeyVisBtn) toggleKeyVisBtn.textContent = '显示';
+    }
     if (isHost && isSettingsView) { postHost('close-settings-window'); return; }
     MK.smoothHide(settingsModalWrap);
+  }
+
+  function switchSettingsTab(target) {
+    if (!settingsTabs || !target) return;
+    closeAppleMenu(false);
+    settingsTabs.querySelectorAll('.sidebar-item').forEach(b => {
+      const active = b.dataset.tab === target;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    if (PANE_META[target]) {
+      settingsPaneTitle.textContent = PANE_META[target].title;
+      settingsPaneDesc.textContent = PANE_META[target].desc;
+    }
+    document.querySelectorAll('.settings-pane').forEach(pane => {
+      if (pane.dataset.pane === target) MK.smoothShow(pane);
+      else pane.hidden = true;
+    });
+    if (target === 'voice') loadGlossaryFromServer();
+    if (target === 'window') loadSettingsAnalyticsSummary();
+    if (target === 'update') syncUpdateStatusFromServer();
   }
 
   if (settingsTabs) {
     settingsTabs.addEventListener('click', e => {
       const btn = e.target.closest('.sidebar-item');
-      if (!btn) return;
-      closeAppleMenu(false);
-      const target = btn.dataset.tab;
-      settingsTabs.querySelectorAll('.sidebar-item').forEach(b => {
-        const active = b === btn;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-selected', String(active));
-      });
-      if (PANE_META[target]) {
-        settingsPaneTitle.textContent = PANE_META[target].title;
-        settingsPaneDesc.textContent = PANE_META[target].desc;
-      }
-      document.querySelectorAll('.settings-pane').forEach(pane => {
-        if (pane.dataset.pane === target) MK.smoothShow(pane);
-        else pane.hidden = true;
-      });
-      if (target === 'voice') loadGlossaryFromServer();
-      if (target === 'window') loadSettingsAnalyticsSummary();
+      if (!btn || !btn.dataset.tab) return;
+      switchSettingsTab(btn.dataset.tab);
     });
   }
+
+  // ==================== 一键检测更新与自动更新状态机 ====================
+  function fmtMB(bytes) {
+    const n = Number(bytes || 0);
+    if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB';
+    if (n >= 1024) return Math.round(n / 1024) + ' KB';
+    return n + ' B';
+  }
+
+  function applyUpdateStateUI(d) {
+    if (!d || typeof d !== 'object') return;
+    const st = d.state || 'idle';
+    const curVer = d.currentVersion || state.appVersion || '6.1.0';
+    const latestVer = d.latestVersion || curVer;
+    const hasUpdate = Boolean(d.hasUpdate);
+
+    // 主窗右上角轻量胶囊 & 设置侧边栏红点
+    if (mainUpdatePill) {
+      const showPill = hasUpdate && (st === 'available' || st === 'downloading' || st === 'verifying' || st === 'ready');
+      mainUpdatePill.hidden = !showPill;
+      if (mainUpdatePillText) {
+        mainUpdatePillText.textContent = st === 'ready' ? `重启更新 v${latestVer}` : (st === 'downloading' ? `更新 ${Math.round(Number(d.percent || 0))}%` : `新版 v${latestVer}`);
+      }
+    }
+    if (tabUpdateDot) tabUpdateDot.hidden = !(hasUpdate && st !== 'up-to-date');
+    if (updVersionTag) updVersionTag.textContent = hasUpdate ? `v${curVer} → v${latestVer}` : `v${curVer}`;
+    if (updManualLink && d.releaseUrl) updManualLink.href = safeHttpUrl(d.releaseUrl);
+
+    if (updStatusTitle) {
+      if (st === 'checking') updStatusTitle.textContent = '正在检测 GitHub 最新版本…';
+      else if (st === 'up-to-date') updStatusTitle.textContent = `已是最新版本（v${curVer}）`;
+      else if (st === 'available') updStatusTitle.textContent = `发现新版本 v${latestVer}（当前 v${curVer}）`;
+      else if (st === 'downloading') updStatusTitle.textContent = `正在下载 v${latestVer}…`;
+      else if (st === 'verifying') updStatusTitle.textContent = `正在执行 SHA-256 完整性校验…`;
+      else if (st === 'ready') updStatusTitle.textContent = `v${latestVer} 已就绪，可立即安装并重启`;
+      else if (st === 'installing') updStatusTitle.textContent = `正在交接更新程序并自动升级…`;
+      else if (st === 'cancelled') updStatusTitle.textContent = `已暂停下载 v${latestVer}（支持断点续传）`;
+      else if (st === 'error') updStatusTitle.textContent = `当前版本：v${curVer}`;
+      else updStatusTitle.textContent = `当前版本：v${curVer}`;
+    }
+    if (updStatusSub && d.message) updStatusSub.textContent = d.message;
+
+    const showProg = (st === 'downloading' || st === 'verifying' || st === 'ready' || (st === 'cancelled' && Number(d.downloadedBytes || 0) > 0));
+    if (updProgressWrap) updProgressWrap.hidden = !showProg;
+    if (showProg) {
+      const pct = Math.max(0, Math.min(100, Number(d.percent || 0)));
+      if (updProgressFill) updProgressFill.style.width = `${pct.toFixed(1)}%`;
+      if (updProgressPct) updProgressPct.textContent = `${pct.toFixed(1)}%`;
+      if (updProgressText) {
+        updProgressText.textContent = st === 'verifying' ? '正在校验 SHA-256 与文件头…' : (st === 'ready' ? '校验通过 · 等待安装' : (st === 'cancelled' ? '已暂停（保留断点）' : '正在安全流式下载…'));
+      }
+      if (updProgressDetail) {
+        const spd = Number(d.speedBps || 0);
+        const spdTxt = spd > 0 ? ` · ${fmtMB(spd)}/s` : '';
+        const etaTxt = Number(d.etaSec || 0) > 0 ? ` · 预计剩余 ${d.etaSec}s` : '';
+        updProgressDetail.textContent = `${fmtMB(d.downloadedBytes)} / ${fmtMB(d.totalBytes)}${spdTxt}${etaTxt}`;
+      }
+    }
+
+    if (updCheckBtn) {
+      const checking = (st === 'checking');
+      updCheckBtn.disabled = checking || st === 'downloading' || st === 'verifying' || st === 'installing';
+      MK.setButtonState(updCheckBtn, checking ? 'loading' : 'idle');
+      if (updCheckBtnText) updCheckBtnText.textContent = checking ? '检测中…' : '检测更新';
+    }
+    if (updDownloadBtn) {
+      updDownloadBtn.hidden = !(hasUpdate && (st === 'available' || st === 'cancelled' || st === 'error'));
+      const lbl = updDownloadBtn.querySelector('.btn-inner span');
+      if (lbl) lbl.textContent = st === 'cancelled' ? '▶ 继续断点下载' : `⬇ 一键下载 v${latestVer}`;
+    }
+    if (updCancelBtn) updCancelBtn.hidden = !(st === 'downloading' || st === 'verifying');
+    if (updInstallBtn) {
+      updInstallBtn.hidden = (st !== 'ready');
+      updInstallBtn.disabled = (st !== 'ready');
+    }
+
+    if (updNotesCard && updReleaseNotes) {
+      const notes = String(d.releaseNotes || '').trim();
+      updNotesCard.hidden = !notes;
+      if (notes) updReleaseNotes.textContent = notes;
+    }
+    if (updShaBadge) updShaBadge.hidden = !d.sha256Verified;
+    if (updMsgLine) {
+      if (d.error) { updMsgLine.textContent = d.error; updMsgLine.className = 'api-test-msg err'; }
+      else if (st === 'ready') { updMsgLine.textContent = '✓ SHA-256 完整校验通过，覆盖升级将 100% 保留您的密钥、历史记录与术语库。'; updMsgLine.className = 'api-test-msg ok'; }
+      else if (st === 'up-to-date') { updMsgLine.textContent = `✓ 当前已是最新正式版 v${curVer}。`; updMsgLine.className = 'api-test-msg ok'; }
+      else { updMsgLine.textContent = ''; updMsgLine.className = 'api-test-msg'; }
+    }
+
+    if (st === 'downloading' || st === 'verifying') {
+      if (!updatePollTimer) updatePollTimer = setInterval(syncUpdateStatusFromServer, 600);
+    } else if (updatePollTimer) {
+      clearInterval(updatePollTimer);
+      updatePollTimer = 0;
+    }
+  }
+
+  async function syncUpdateStatusFromServer() {
+    try {
+      const resp = await fetch('/api/update/status');
+      if (!resp.ok) return;
+      const d = await resp.json();
+      applyUpdateStateUI(d);
+    } catch (_) {}
+  }
+
+  async function checkForAppUpdates(silent) {
+    if (!silent) applyUpdateStateUI({ state: 'checking', currentVersion: state.appVersion || '6.1.0', message: '正在连接 GitHub 官方发布源检测最新版本…' });
+    try {
+      const resp = await fetch('/api/update/check');
+      const d = await resp.json().catch(() => ({}));
+      if (silent && (!resp.ok || d.state === 'error')) return;
+      applyUpdateStateUI(d);
+    } catch (_) {
+      if (!silent) applyUpdateStateUI({ state: 'error', currentVersion: state.appVersion || '6.1.0', error: '无法连接本地后端检测更新，请稍后重试。' });
+    }
+  }
+
+  async function startAppUpdateDownload() {
+    try {
+      const resp = await fetch('/api/update/download', { method: 'POST' });
+      const d = await resp.json().catch(() => ({}));
+      applyUpdateStateUI(d);
+      if (resp.ok && d.ok !== false && !updatePollTimer) {
+        updatePollTimer = setInterval(syncUpdateStatusFromServer, 600);
+      }
+    } catch (_) {
+      showStatus('启动下载更新失败，请检查本地后台服务。', true);
+    }
+  }
+
+  async function cancelAppUpdateDownload() {
+    try {
+      const resp = await fetch('/api/update/cancel', { method: 'POST' });
+      const d = await resp.json().catch(() => ({}));
+      applyUpdateStateUI(d);
+    } catch (_) {}
+  }
+
+  async function installAppUpdateNow() {
+    if (updInstallBtn) updInstallBtn.disabled = true;
+    try {
+      const resp = await fetch('/api/update/install', { method: 'POST' });
+      const d = await resp.json().catch(() => ({}));
+      if (!resp.ok || !d.ok) {
+        showStatus((d && d.message) || '启动更新安装失败。', true);
+        await syncUpdateStatusFromServer();
+        return;
+      }
+      applyUpdateStateUI({ state: 'installing', currentVersion: state.appVersion || '6.1.0', message: d.message || '正在关闭旧版本并启动覆盖升级…' });
+      if (isHost) {
+        postHost('exit-for-update');
+      } else {
+        showGlobalToast('已拉起安装包程序，请按向导完成覆盖升级。', false);
+      }
+    } catch (_) {
+      showStatus('安装触发失败，请前往发布页手动下载安装。', true);
+      if (updInstallBtn) updInstallBtn.disabled = false;
+    }
+  }
+
+  if (mainUpdatePill) mainUpdatePill.addEventListener('click', () => openSettingsWindow('update'));
+  if (updCheckBtn) updCheckBtn.addEventListener('click', () => checkForAppUpdates(false));
+  if (updDownloadBtn) updDownloadBtn.addEventListener('click', startAppUpdateDownload);
+  if (updCancelBtn) updCancelBtn.addEventListener('click', cancelAppUpdateDownload);
+  if (updInstallBtn) updInstallBtn.addEventListener('click', installAppUpdateNow);
 
   // ==================== 实时语音转写 + 整句丢弃状态机 + 术语记忆库闭环 ====================
   function updateRecTimer() {
@@ -2191,6 +2462,7 @@
 
   function connectAsrStream() {
     if (typeof EventSource === 'undefined' || !isMainView) return;
+    clearTimeout(state.sseReconnectTimer);
     if (state.sseSource) { try { state.sseSource.close(); } catch (_) {} }
     const es = new EventSource('/api/asr/stream');
     state.sseSource = es;
@@ -2312,6 +2584,8 @@
     if (!snap) return;
     clearTimeout(state.voice.undoDiscardTimer);
     state.voice.lastDiscarded = null;
+    // 先剥离正在说中的预览片段，防下一次 partial 按旧 livePreviewLen 腰斩刚恢复的句子
+    stripLivePreviewFromInput();
     const cur = entryInput.value;
     const insertAt = Math.min(cur.length, Math.max(0, snap.startPos));
     const inserted = (insertAt > 0 && snap.prefixSep && !/[，。！？、\s]$/.test(cur.slice(0, insertAt))) ? snap.prefixSep + snap.text : snap.text;
@@ -2321,7 +2595,7 @@
     state.voice.utteranceStack.push(snap);
     autoResizeInput();
     updateDiscardBtnState();
-    if (state.recording) updateDanmakuFullText(entryInput.value, state.voice.livePartial);
+    if (state.recording) syncLivePartialToInputAndDanmaku(state.voice.livePartial);
     showStatus(`已恢复刚丢弃的整句「${snap.text.slice(0, 18)}${snap.text.length > 18 ? '…' : ''}」。`, false);
   }
 
@@ -2480,7 +2754,19 @@
     updateDiscardBtnState();
     if (triggerSubmit) state.submitAfterDictation = true;
     if (state.browserRecognition) {
-      try { state.browserRecognition.stop(); } catch (_) {}
+      const recRef = state.browserRecognition;
+      try { recRef.stop(); } catch (_) {
+        state.browserRecognition = null;
+        setRecordingUI(false);
+        return;
+      }
+      // 1200ms 兜底防 onend 未触发导致语音状态机永久死锁在 stopping
+      setTimeout(() => {
+        if (state.voice.actionState === 'stopping' && state.browserRecognition === recRef) {
+          state.browserRecognition = null;
+          setRecordingUI(false);
+        }
+      }, 1200);
       return;
     }
     try { await fetch('/api/asr/stop', { method: 'POST' }); } catch (_) {}
@@ -3064,18 +3350,31 @@
       const prov = sepIdx >= 0 ? val.slice(0, sepIdx) : val;
       const modelId = sepIdx >= 0 ? val.slice(sepIdx + 1) : '';
       const meta = PROVIDER_META[prov];
-      const patch = { provider: prov, rewriteMode: 'auto' };
+      const prevSnapshot = { provider: state.settings.provider, rewriteMode: state.settings.rewriteMode };
+      if (meta) prevSnapshot[meta.modelField] = state.settings[meta.modelField];
+      const nextMode = state.settings.rewriteMode === 'online' ? 'online' : 'auto';
+      const patch = { provider: prov, rewriteMode: nextMode };
       if (meta && modelId) patch[meta.modelField] = modelId;
       Object.assign(state.settings, patch);
-      const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
-      const saved = await r.json().catch(() => null);
-      if (saved) Object.assign(state.settings, saved);
-      postHost('main-settings-changed', state.settings);
-
-      const info = getActiveProviderInfo();
-      refreshModeUI();
-      if (!info.hasKey) { openSettingsWindow(); showStatus(`已选择 ${modelId}，请在独立偏好设置中填入对应 API Key。`, false); }
-      else showStatus(`已切换为在线模型：${modelId}。`, false);
+      try {
+        const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+        const saved = await r.json().catch(() => null);
+        if (!r.ok || !saved) throw new Error((saved && saved.message) || '模型切换保存失败');
+        Object.assign(state.settings, saved);
+        postHost('main-settings-changed', state.settings);
+        const info = getActiveProviderInfo();
+        refreshModeUI();
+        if (!info.hasKey && !(prov === 'custom' && /^https?:\/\/(127\.0\.0\.1|localhost)\b/i.test(info.baseUrl))) {
+          openSettingsWindow();
+          showStatus(`已选择 ${modelId}，请在独立偏好设置中填入对应 API Key。`, false);
+        } else {
+          showStatus(`已切换为在线模型：${modelId}。`, false);
+        }
+      } catch (err) {
+        Object.assign(state.settings, prevSnapshot);
+        refreshModeUI();
+        showStatus((err && err.message) || '切换模型失败，已恢复原选择。', true);
+      }
     });
 
     pinBtn.addEventListener('click', async () => {
@@ -3360,9 +3659,19 @@
     const meta = PROVIDER_META[setProvider.value];
     if (meta) state.settings[meta.modelField] = setModel.value.trim();
     updateActiveModelBanner();
+    updateProviderStatusCards();
   });
 
-  setApiKey.addEventListener('input', () => updateActiveModelBanner());
+  setApiKey.addEventListener('input', () => {
+    const meta = PROVIDER_META[setProvider.value];
+    if (meta && !setApiKey.value.trim()) {
+      state.settings[meta.keyField] = '';
+      state.settings[meta.hasKeyField] = false;
+      if (setProvider.value === 'deepseek') state.settings.apiKey = '';
+      updateProviderStatusCards();
+    }
+    updateActiveModelBanner();
+  });
 
   setApiBaseUrl.addEventListener('change', () => {
     const val = (setApiKey.value || '').trim();
@@ -3409,12 +3718,15 @@
   if (clearKeyBtn) {
     clearKeyBtn.addEventListener('click', () => {
       setApiKey.value = '';
-      const meta = PROVIDER_META[setProvider.value];
+      const prov = setProvider.value;
+      const meta = PROVIDER_META[prov];
       if (meta) {
         state.settings[meta.keyField] = '';
         state.settings[meta.hasKeyField] = false;
+        if (prov === 'deepseek') state.settings.apiKey = '';
       }
       updateProviderStatusCards();
+      updateActiveModelBanner();
       apiTestMsg.textContent = '已清空输入框密钥，点击右下角「保存并同步」即可移除。';
       apiTestMsg.className = 'api-test-msg';
     });
@@ -3464,7 +3776,9 @@
 
   fetchModelsBtn.addEventListener('click', async () => {
     const prov = setProvider.value;
+    const seq = ++fetchModelsSeq;
     stashCurrentProviderDraft(prov);
+    fetchModelsBtn.disabled = true;
     MK.setButtonState(fetchModelsBtn, 'loading');
     apiTestMsg.textContent = '正在拉取官方可用模型…'; apiTestMsg.className = 'api-test-msg';
     try {
@@ -3473,24 +3787,34 @@
         body: JSON.stringify(buildProviderPayload(prov))
       });
       const data = await resp.json();
+      if (seq !== fetchModelsSeq) return;
       if (data && Array.isArray(data.models) && data.models.length) {
         state.presets[prov] = data.models;
         if (prov === 'custom') state.settings.customModelsCache = data.models.slice(0, 60);
-        renderProviderFields(prov, data.models);
+        // 仅当用户仍停留在同一服务商页签时才更新下拉框，彻底杜绝跨服务商洗表单串台
+        if (setProvider.value === prov) renderProviderFields(prov, data.models);
       }
-      apiTestMsg.textContent = data.message || (data.ok ? '拉取成功' : '拉取失败');
-      apiTestMsg.className = 'api-test-msg ' + (data.ok ? 'ok' : 'err');
+      if (setProvider.value === prov) {
+        apiTestMsg.textContent = data.message || (data.ok ? '拉取成功' : '拉取失败');
+        apiTestMsg.className = 'api-test-msg ' + (data.ok ? 'ok' : 'err');
+      }
       MK.setButtonState(fetchModelsBtn, data.ok ? 'done' : 'idle');
-      setTimeout(() => MK.setButtonState(fetchModelsBtn, 'idle'), 2000);
+      setTimeout(() => { if (seq === fetchModelsSeq) MK.setButtonState(fetchModelsBtn, 'idle'); }, 2000);
     } catch (_) {
-      MK.setButtonState(fetchModelsBtn, 'idle');
-      apiTestMsg.textContent = '拉取模型失败，请确认本地后端在线。'; apiTestMsg.className = 'api-test-msg err';
+      if (seq === fetchModelsSeq) {
+        MK.setButtonState(fetchModelsBtn, 'idle');
+        apiTestMsg.textContent = '拉取模型失败，请确认本地后端在线。'; apiTestMsg.className = 'api-test-msg err';
+      }
+    } finally {
+      if (seq === fetchModelsSeq) fetchModelsBtn.disabled = false;
     }
   });
 
   testApiBtn.addEventListener('click', async () => {
     const prov = setProvider.value;
+    const seq = ++testApiSeq;
     stashCurrentProviderDraft(prov);
+    testApiBtn.disabled = true;
     MK.setButtonState(testApiBtn, 'loading');
     apiTestMsg.textContent = '正在测试真实 API 链路…'; apiTestMsg.className = 'api-test-msg';
     try {
@@ -3499,14 +3823,21 @@
         body: JSON.stringify(buildProviderPayload(prov))
       });
       const data = await resp.json();
-      apiTestMsg.textContent = data.message || (data.ok ? '测试通过' : '测试失败');
-      apiTestMsg.className = 'api-test-msg ' + (data.ok ? 'ok' : 'err');
+      if (seq !== testApiSeq) return;
+      if (setProvider.value === prov) {
+        apiTestMsg.textContent = data.message || (data.ok ? '测试通过' : '测试失败');
+        apiTestMsg.className = 'api-test-msg ' + (data.ok ? 'ok' : 'err');
+      }
       MK.setButtonState(testApiBtn, data.ok ? 'done' : 'idle');
-      setTimeout(() => MK.setButtonState(testApiBtn, 'idle'), 2400);
+      setTimeout(() => { if (seq === testApiSeq) MK.setButtonState(testApiBtn, 'idle'); }, 2400);
     } catch (_) {
-      postHost('ensure-backend');
-      MK.setButtonState(testApiBtn, 'idle');
-      apiTestMsg.textContent = '本地后端正在唤醒，请 2 秒后重试…'; apiTestMsg.className = 'api-test-msg err';
+      if (seq === testApiSeq) {
+        postHost('ensure-backend');
+        MK.setButtonState(testApiBtn, 'idle');
+        apiTestMsg.textContent = '本地后端正在唤醒，请 2 秒后重试…'; apiTestMsg.className = 'api-test-msg err';
+      }
+    } finally {
+      if (seq === testApiSeq) testApiBtn.disabled = false;
     }
   });
 
@@ -3645,6 +3976,12 @@
       if (state.busy) { cancelActiveRequest(true); return; }
     }
     if (!isMainView) return;
+    // 模态框或弹窗开启时屏蔽主窗全局快捷键，防误清空底层主窗
+    const anyModalOpen = (settingsModalWrap && !settingsModalWrap.hidden) ||
+      (historyModalWrap && !historyModalWrap.hidden) ||
+      (addSampleBackdrop && !addSampleBackdrop.hidden) ||
+      (refBackdrop && !refBackdrop.hidden);
+    if (anyModalOpen) return;
     const ctrl = e.ctrlKey || e.metaKey;
     if (!ctrl) return;
     const k = e.key.toLowerCase();
@@ -3653,6 +3990,14 @@
     else if (e.shiftKey && k === 'd') { e.preventDefault(); toggleRecording(); }
     else if (!e.shiftKey && k === 'r' && !sourceBtn.hidden) { e.preventDefault(); openReferences(); }
     else if (!e.shiftKey && k === 'n') { e.preventDefault(); clearAll(); }
+  });
+
+  // 全局异常兜底：避免单点未捕获异常将按钮或语音状态机锁死
+  window.addEventListener('unhandledrejection', () => {
+    if (state.voice && (state.voice.actionState === 'stopping' || state.voice.actionState === 'discarding')) {
+      state.voice.actionState = state.recording ? 'listening' : 'idle';
+      updateDiscardBtnState();
+    }
   });
 
   bootstrap();

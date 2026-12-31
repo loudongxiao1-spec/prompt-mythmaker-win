@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 # （土豆姐版）提示词翻译器 v6.0 · 自动化精简打包构建脚本（含隐私零泄露强检）
 $ErrorActionPreference = 'Stop'
 
@@ -28,6 +28,7 @@ $topFiles = @(
   'WebView2Loader.dll',
   'backend.py',
   'glossary_engine.py',
+  'updater.py',
   'index.html',
   'README.md'
 )
@@ -40,9 +41,10 @@ foreach ($f in $topFiles) {
 foreach ($d in @('assets', 'css', 'js')) {
   Copy-Item -Path (Join-Path $root $d) -Destination (Join-Path $staging $d) -Recurse -Force
 }
+Remove-Item (Join-Path $staging 'assets\Avatar_legacy_v2.png') -Force -ErrorAction SilentlyContinue
 
-# 写入安装版标志：安装到任意目录（含只读 Program Files）时，自动把个人配置/历史/日志/WebView2缓存隔离至 %LOCALAPPDATA%\PromptMythmaker
-Set-Content -Path (Join-Path $staging 'installed.flag') -Value "installed=6.0.0-win" -Encoding UTF8
+# 写入无 BOM UTF-8 安装版标志
+[System.IO.File]::WriteAllText((Join-Path $staging 'installed.flag'), "installed=6.1.0-win`n", [System.Text.UTF8Encoding]::new($false))
 
 Write-Host '=== 2. 复制精简便携 Python 运行时（剥离非运行冗余包） ==='
 $pySrc = Join-Path $root 'runtime\python'
@@ -112,10 +114,10 @@ Write-Host '=== 5. 调用 Inno Setup 6.7.3 编译单文件安装包 ==='
 & $iscc (Join-Path $root 'installer.iss')
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup 编译失败 (code=$LASTEXITCODE)" }
 
-$exePath = Join-Path $dist 'PromptMythmaker-Setup-v6.0-win64.exe'
+$exePath = Join-Path $dist 'PromptMythmaker-Setup-v6.1.0-win64.exe'
 $fi = Get-Item $exePath
-$hash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash
+$hash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash.ToUpper()
 Write-Host "INSTALLER_OK: $($fi.FullName)"
 Write-Host "INSTALLER_MB: $([math]::Round($fi.Length / 1MB, 2)) MB"
 Write-Host "INSTALLER_SHA256: $hash"
-Set-Content -Path (Join-Path $dist 'SHA256.txt') -Value "$hash  PromptMythmaker-Setup-v6.0-win64.exe" -Encoding UTF8
+[System.IO.File]::WriteAllText((Join-Path $dist 'SHA256.txt'), "$hash  PromptMythmaker-Setup-v6.1.0-win64.exe`n", [System.Text.UTF8Encoding]::new($false))

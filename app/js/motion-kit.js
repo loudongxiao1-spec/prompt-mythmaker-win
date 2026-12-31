@@ -354,7 +354,7 @@
     }
 
     window.addEventListener('pointermove', e => {
-      if (!motionState.hostVisible || prefersReducedMotion()) return;
+      if (!motionState.hostVisible || prefersReducedMotion() || !surfaceEl.offsetParent) return;
       lastClientX = e.clientX;
       lastClientY = e.clientY;
       if (!rafId) rafId = requestAnimationFrame(updateRim);

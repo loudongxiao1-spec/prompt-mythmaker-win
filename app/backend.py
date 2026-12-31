@@ -33,6 +33,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from glossary_engine import GlossaryManager
+from updater import APP_VERSION, UpdateManager
 
 
 def _resolve_data_dir() -> Path:
@@ -82,11 +83,42 @@ server_ref = {"server": None, "port": 18765}
 # -------------------- 原子写入 & 线程安全日志 --------------------
 def atomic_write_text(path: Path, text: str):
     tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}.{threading.get_ident()}")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(str(tmp), str(path))
+    try:
+        with tmp.open("w", encoding="utf-8") as fp:
+            fp.write(text)
+            fp.flush()
+            try:
+                os.fsync(fp.fileno())
+            except Exception:
+                pass
+        for retry in range(3):
+            try:
+                os.replace(str(tmp), str(path))
+                return
+            except PermissionError:
+                if retry == 2:
+                    raise
+                time.sleep(0.05)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+
+def _backup_corrupt_file(path: Path):
+    try:
+        if path.is_file():
+            bak = path.with_name(f"{path.name}.corrupt.{int(time.time())}.bak")
+            bak.write_bytes(path.read_bytes())
+            append_asr_log(f"Backed up corrupt file {path.name} -> {bak.name}")
+    except Exception:
+        pass
 
 
 glossary_manager = GlossaryManager(GLOSSARY_FILE, atomic_write_text)
+update_manager = UpdateManager(ROOT_DIR, DATA_DIR, APP_VERSION)
 
 
 def append_asr_log(msg: str):
@@ -108,50 +140,88 @@ class _DATA_BLOB(ctypes.Structure):
     _fields_ = [("cbData", ctypes.c_uint32), ("pbData", ctypes.POINTER(ctypes.c_byte))]
 
 
+_crypt32 = None
+_kernel32 = None
+try:
+    _crypt32 = ctypes.windll.crypt32
+    _kernel32 = ctypes.windll.kernel32
+    _crypt32.CryptProtectData.argtypes = [
+        ctypes.POINTER(_DATA_BLOB), ctypes.c_wchar_p, ctypes.c_void_p,
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(_DATA_BLOB)
+    ]
+    _crypt32.CryptProtectData.restype = ctypes.c_int
+    _crypt32.CryptUnprotectData.argtypes = [
+        ctypes.POINTER(_DATA_BLOB), ctypes.c_void_p, ctypes.c_void_p,
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(_DATA_BLOB)
+    ]
+    _crypt32.CryptUnprotectData.restype = ctypes.c_int
+    _kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+    _kernel32.LocalFree.restype = ctypes.c_void_p
+except Exception:
+    _crypt32 = None
+    _kernel32 = None
+
+_unreadable_dpapi_blobs = {}
+
+
 def _dpapi_protect(plain: str) -> str:
     if not plain:
         return ""
     if plain.startswith("dpapi:"):
+        return plain
+    if _crypt32 is None or _kernel32 is None:
         return plain
     try:
         raw = plain.encode("utf-8")
         buf = (ctypes.c_byte * len(raw)).from_buffer_copy(raw)
         in_blob = _DATA_BLOB(len(raw), buf)
         out_blob = _DATA_BLOB()
-        ok = ctypes.windll.crypt32.CryptProtectData(
+        ok = _crypt32.CryptProtectData(
             ctypes.byref(in_blob), "PromptMythmakerKey", None, None, None, 0x01, ctypes.byref(out_blob)
         )
         if not ok:
+            append_asr_log("DPAPI CryptProtectData failed")
             return plain
         try:
             enc = ctypes.string_at(out_blob.pbData, out_blob.cbData)
             return "dpapi:" + base64.b64encode(enc).decode("ascii")
         finally:
-            ctypes.windll.kernel32.LocalFree(out_blob.pbData)
-    except Exception:
+            _kernel32.LocalFree(out_blob.pbData)
+    except Exception as e:
+        append_asr_log(f"DPAPI protect error: {e}")
         return plain
 
 
-def _dpapi_unprotect(stored: str) -> str:
+def _dpapi_unprotect(stored: str, field_name: str = "") -> str:
     if not stored:
         return ""
     if not stored.startswith("dpapi:"):
         return stored
+    if stored == "dpapi:" or _crypt32 is None or _kernel32 is None:
+        return ""
     try:
         raw = base64.b64decode(stored[6:].encode("ascii"))
+        if not raw:
+            return ""
         buf = (ctypes.c_byte * len(raw)).from_buffer_copy(raw)
         in_blob = _DATA_BLOB(len(raw), buf)
         out_blob = _DATA_BLOB()
-        ok = ctypes.windll.crypt32.CryptUnprotectData(
+        ok = _crypt32.CryptUnprotectData(
             ctypes.byref(in_blob), None, None, None, None, 0x01, ctypes.byref(out_blob)
         )
         if not ok:
+            if field_name:
+                _unreadable_dpapi_blobs[field_name] = stored
             return ""
         try:
+            if field_name:
+                _unreadable_dpapi_blobs.pop(field_name, None)
             return ctypes.string_at(out_blob.pbData, out_blob.cbData).decode("utf-8", errors="ignore")
         finally:
-            ctypes.windll.kernel32.LocalFree(out_blob.pbData)
+            _kernel32.LocalFree(out_blob.pbData)
     except Exception:
+        if field_name:
+            _unreadable_dpapi_blobs[field_name] = stored
         return ""
 
 
@@ -160,12 +230,15 @@ def mask_api_key(key: str) -> str:
     if not k:
         return ""
     if len(k) <= 8:
-        return "•" * len(k)
+        return "•" * max(4, len(k))
     return f"{k[:3]}••••••••{k[-4:]}"
 
 
 def is_masked_placeholder(val: str) -> bool:
-    return "••••" in str(val or "")
+    s = str(val or "").strip()
+    if not s:
+        return False
+    return ("••••" in s) or bool(re.fullmatch(r"•+", s))
 
 
 # -------------------- 预设模型与默认配置（基于可核对官方文档整理） --------------------
@@ -233,12 +306,12 @@ DEFAULT_SETTINGS = {
     "provider": "deepseek",
     "rewriteMode": "auto",
     "deepseekApiKey": "", "deepseekBaseUrl": "https://api.deepseek.com", "deepseekModel": "deepseek-flash", "deepseekThinking": False,
-    "openaiApiKey": "",   "openaiBaseUrl": "https://api.openai.com/v1",  "openaiModel": "gpt-4.1",
+    "openaiApiKey": "",   "openaiBaseUrl": "https://api.openai.com/v1",  "openaiModel": "gpt-5-mini",
     "geminiApiKey": "",   "geminiBaseUrl": "https://generativelanguage.googleapis.com", "geminiModel": "gemini-flash-latest",
     "claudeApiKey": "",   "claudeBaseUrl": "https://api.anthropic.com",  "claudeModel": "claude-sonnet-5-6",
     "qwenApiKey": "",     "qwenBaseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwenModel": "qwen-plus",
     "kimiApiKey": "",     "kimiBaseUrl": "https://api.moonshot.cn/v1",   "kimiModel": "kimi-k3",
-    "glmApiKey": "",      "glmBaseUrl": "https://open.bigmodel.cn/api/paas/v4", "glmModel": "glm-5",
+    "glmApiKey": "",      "glmBaseUrl": "https://open.bigmodel.cn/api/paas/v4", "glmModel": "glm-5.3-flash",
     "customApiKey": "",   "customBaseUrl": "https://api.openai.com/v1",  "customModel": "", "customModelsCache": [],
     "apiKey": "",
     "apiBaseUrl": "https://api.deepseek.com",
@@ -294,9 +367,15 @@ def validate_base_url(url: str) -> str:
 
 
 def _same_origin(url_a: str, url_b: str) -> bool:
-    pa = urllib.parse.urlparse((url_a or "").strip())
-    pb = urllib.parse.urlparse((url_b or "").strip())
-    return (pa.scheme.lower(), (pa.hostname or "").lower(), pa.port) == (pb.scheme.lower(), (pb.hostname or "").lower(), pb.port)
+    try:
+        pa = urllib.parse.urlparse((url_a or "").strip())
+        pb = urllib.parse.urlparse((url_b or "").strip())
+        sa, sb = pa.scheme.lower(), pb.scheme.lower()
+        pa_port = pa.port or (443 if sa == "https" else (80 if sa == "http" else None))
+        pb_port = pb.port or (443 if sb == "https" else (80 if sb == "http" else None))
+        return (sa, (pa.hostname or "").lower(), pa_port) == (sb, (pb.hostname or "").lower(), pb_port)
+    except Exception:
+        return False
 
 
 def load_settings(include_secrets: bool = True):
@@ -307,16 +386,32 @@ def load_settings(include_secrets: bool = True):
             try:
                 saved = json.loads(SETTINGS_FILE.read_text(encoding="utf-8-sig"))
                 if isinstance(saved, dict):
-                    data.update(saved)
+                    for k, v in saved.items():
+                        if k not in DEFAULT_SETTINGS:
+                            continue
+                        default_v = DEFAULT_SETTINGS[k]
+                        if isinstance(default_v, bool):
+                            data[k] = v if isinstance(v, bool) else (str(v).strip().lower() in ("1", "true", "yes"))
+                        elif isinstance(default_v, int):
+                            try:
+                                data[k] = int(v)
+                            except (ValueError, TypeError):
+                                pass
+                        elif isinstance(default_v, str):
+                            data[k] = str(v) if isinstance(v, str) else default_v
+                        elif isinstance(default_v, list):
+                            data[k] = v if isinstance(v, list) else default_v
+                        else:
+                            data[k] = v
+                else:
+                    _backup_corrupt_file(SETTINGS_FILE)
             except Exception:
-                pass
-        # 解密 DPAPI 保护的密钥
+                _backup_corrupt_file(SETTINGS_FILE)
+        # 解密 DPAPI 保护的密钥（解密失败时在内存中保留原密文映射，绝不静默覆盖为空）
         for kf in KEY_FIELDS:
-            data[kf] = _dpapi_unprotect(str(data.get(kf) or "")).strip()
-        # 仅当当前激活服务商为 deepseek 时才从旧版兼容字段 apiKey 回填 deepseekApiKey，严防其他服务商 Key 串入
+            data[kf] = _dpapi_unprotect(str(data.get(kf) or ""), field_name=kf).strip()
         if (data.get("provider") or "deepseek") == "deepseek" and data.get("apiKey") and not data.get("deepseekApiKey"):
             data["deepseekApiKey"] = data["apiKey"]
-        # 仅首次无配置文件时自动探测环境变量，防止用户手动清空 Key 后被强行回填
         if not has_file:
             if not data.get("deepseekApiKey") and os.environ.get("DEEPSEEK_API_KEY"):
                 data["deepseekApiKey"] = os.environ.get("DEEPSEEK_API_KEY", "").strip()
@@ -347,16 +442,23 @@ def save_settings(patch: dict):
     with settings_lock:
         current = load_settings(include_secrets=True)
         data = dict(current)
+        explicit_key_touched = set()
         for k, v in (patch or {}).items():
             if k not in DEFAULT_SETTINGS:
                 continue
             if k in KEY_FIELDS:
-                sval = str(v or "").strip()
+                if not isinstance(v, str):
+                    continue
+                sval = v.strip()
                 if is_masked_placeholder(sval):
                     continue
                 data[k] = sval
+                explicit_key_touched.add(k)
+                _unreadable_dpapi_blobs.pop(k, None)
             elif k in URL_FIELDS:
-                sval = str(v or "").strip()
+                if not isinstance(v, str):
+                    continue
+                sval = v.strip()
                 data[k] = validate_base_url(sval) if sval else ""
             elif k == "skin":
                 data[k] = v if v in ("midnight", "daylight", "amber", "graphite") else "midnight"
@@ -375,24 +477,41 @@ def save_settings(patch: dict):
                     data[k] = [{"id": str(x.get("id") or "")[:80], "label": str(x.get("label") or x.get("id") or "")[:100]}
                                for x in v[:120] if isinstance(x, dict) and str(x.get("id") or "").strip()]
             else:
-                data[k] = v
+                def_v = DEFAULT_SETTINGS[k]
+                if isinstance(def_v, bool):
+                    data[k] = v if isinstance(v, bool) else (str(v).strip().lower() in ("1", "true", "yes"))
+                elif isinstance(def_v, int):
+                    try:
+                        data[k] = int(v)
+                    except (ValueError, TypeError):
+                        pass
+                elif isinstance(def_v, str):
+                    if isinstance(v, str):
+                        data[k] = v
+                elif isinstance(def_v, list):
+                    if isinstance(v, list):
+                        data[k] = v
+                else:
+                    data[k] = v
 
-        # 跨域名密钥外泄保护：8 家服务商任意更改 BaseUrl 到陌生域时，必须同时提供新明文 Key
-        for _p, (key_k, url_k, _mk, _du, _dm, _lbl) in PROVIDER_SPEC.items():
+        # 跨域名密钥外泄保护（堵死先清空 URL 再改陌生域两步绕过）
+        for _p, (key_k, url_k, _mk, def_u, _dm, _lbl) in PROVIDER_SPEC.items():
             if url_k in (patch or {}):
-                old_u = current.get(url_k) or ""
-                new_u = data.get(url_k) or ""
-                if old_u and new_u and not _same_origin(new_u, old_u) and current.get(key_k):
-                    supplied_k = str((patch or {}).get(key_k) or "").strip()
-                    if not supplied_k or is_masked_placeholder(supplied_k):
-                        raise ValueError("更改接口域名后，为防止已保存密钥外泄，请同时填写新的 API Key（或先清空原密钥）。")
+                old_u = (current.get(url_k) or def_u).strip()
+                new_u = (data.get(url_k) or def_u).strip()
+                if current.get(key_k):
+                    if not (data.get(url_k) or "").strip() and key_k not in explicit_key_touched:
+                        data[url_k] = def_u
+                    if old_u and new_u and not _same_origin(new_u, old_u):
+                        supplied_k = str((patch or {}).get(key_k) or "").strip() if isinstance((patch or {}).get(key_k), str) else ""
+                        if not supplied_k or is_masked_placeholder(supplied_k):
+                            raise ValueError("更改接口域名后，为防止已保存密钥外泄，请同时重新填写该域名对应的 API Key（或先清空原密钥）。")
 
         prov = (data.get("provider") or "deepseek").strip().lower()
         if prov not in PROVIDER_SPEC:
             prov = "deepseek"
             data["provider"] = prov
         key_k, url_k, mod_k, def_u, def_m, _lbl = PROVIDER_SPEC[prov]
-        # 仅在 deepseek 时同步旧兼容字段 apiKey，防止非 DeepSeek 密钥被误写进通用字段
         data["apiKey"] = data.get("deepseekApiKey", "") if prov == "deepseek" else ""
         data["apiBaseUrl"] = data.get(url_k) or def_u
         data["model"] = data.get(mod_k) or def_m
@@ -402,7 +521,10 @@ def save_settings(patch: dict):
 
         disk_obj = dict(data)
         for kf in KEY_FIELDS:
-            disk_obj[kf] = _dpapi_protect(disk_obj.get(kf, ""))
+            if not disk_obj.get(kf) and kf not in explicit_key_touched and kf in _unreadable_dpapi_blobs:
+                disk_obj[kf] = _unreadable_dpapi_blobs[kf]
+            else:
+                disk_obj[kf] = _dpapi_protect(disk_obj.get(kf, ""))
         atomic_write_text(SETTINGS_FILE, json.dumps(disk_obj, ensure_ascii=False, indent=2))
         return redact_settings(data)
 
@@ -441,7 +563,7 @@ def merge_test_credentials(patch: dict):
         raw_u = str(patch.get(url_field) or "").strip()
         if raw_u:
             valid_u = validate_base_url(raw_u)
-            old_u = saved.get(url_field) or ""
+            old_u = (saved.get(url_field) or PROVIDER_SPEC[prov][3]).strip()
             if old_u and not _same_origin(valid_u, old_u) and not user_supplied_new_key and saved.get(key_field):
                 raise ValueError("更改接口域名后，为防止密钥外泄，请重新填写或先保存新配置后再测试。")
             merged[url_field] = valid_u
@@ -478,15 +600,19 @@ def set_startup_enabled(enabled: bool):
         pass
 
 
-# -------------------- 历史记录持久化（原子落盘） --------------------
+# -------------------- 历史记录持久化（原子落盘 + 损坏保护） --------------------
 def load_history():
     with history_lock:
         if not HISTORY_FILE.exists():
             return []
         try:
             items = json.loads(HISTORY_FILE.read_text(encoding="utf-8-sig"))
-            return items if isinstance(items, list) else []
+            if isinstance(items, list):
+                return [x for x in items if isinstance(x, dict)]
+            _backup_corrupt_file(HISTORY_FILE)
+            return []
         except Exception:
+            _backup_corrupt_file(HISTORY_FILE)
             return []
 
 
@@ -686,21 +812,24 @@ def extract_json_object(text: str):
     raw = (text or "").strip()
     if not raw:
         raise ValueError("模型返回为空内容。")
-    # 剥离部分推理模型可能内嵌的 <think>...</think> 思考段
+    # 剥离推理模型 <think>...</think>；若仅剩未闭合 <think> 说明思考阶段被截断
     raw = re.sub(r"<think>[\s\S]*?</think>", "", raw, flags=re.IGNORECASE).strip()
+    if re.match(r"^<think\b", raw, flags=re.IGNORECASE):
+        raise ValueError("模型深度思考内容被截断，未输出正文。")
     if not raw:
         raise ValueError("模型仅输出了思考过程，未生成正文。")
-    # 清洗代码块围栏与控制字符
-    if "```" in raw:
-        m = re.search(r"```(?:json)?\s*([\s\S]*?)```", raw, re.IGNORECASE)
-        if m:
-            raw = m.group(1).strip()
+
     cleaned = re.sub(r"[\x00-\x08\x0B\x0C\x0E-\x1F]", "", raw)
+    # 仅剥离包裹整段回复的首尾代码块围栏，避免正文内部含 ``` 代码块被提前截断
+    unfenced = cleaned
+    if unfenced.startswith("```"):
+        unfenced = re.sub(r"^```(?:json)?\s*", "", unfenced, count=1, flags=re.IGNORECASE)
+        if unfenced.rstrip().endswith("```"):
+            unfenced = unfenced.rstrip()[:-3].rstrip()
 
     def _normalize_result_dict(obj: dict) -> dict:
         if not isinstance(obj, dict):
             return None
-        # 兼容不同模型偶发使用 prompt / text / result / rewritten / content / output 作为正文字段名
         if not (isinstance(obj.get("body"), str) and obj["body"].strip()):
             for alt_k in ("prompt", "rewritten", "rewrite", "text", "result", "content", "output"):
                 v = obj.get(alt_k)
@@ -735,39 +864,51 @@ def extract_json_object(text: str):
                 pass
         return None
 
-    for candidate in (cleaned, raw):
+    for candidate in (unfenced, cleaned, raw):
         res = _try_parse(candidate)
         if res is not None:
             return res
 
-    start = cleaned.find("{")
-    end = cleaned.rfind("}")
+    start = unfenced.find("{")
+    end = unfenced.rfind("}")
     if start >= 0 and end > start:
-        res = _try_parse(cleaned[start:end + 1])
+        res = _try_parse(unfenced[start:end + 1])
         if res is not None:
             return res
 
-    # 半截截断 JSON 抢救：提取已生成的 body / title 字段
+    # 半截截断 JSON 抢救：同时支持已闭合与 max_tokens 中途截断的未闭合 "body" 字符串
     if start >= 0:
-        tail = cleaned[start:]
+        tail = unfenced[start:]
+        body_raw = ""
         bm = re.search(r'"body"\s*:\s*"((?:\\.|[^"\\])*)"', tail, re.S)
         if bm and bm.group(1).strip():
+            body_raw = bm.group(1)
+        else:
+            bm2 = re.search(r'"body"\s*:\s*"((?:\\.|[^"\\])+)$', tail, re.S)
+            if bm2 and len(bm2.group(1).strip()) >= 12:
+                body_raw = bm2.group(1).rstrip("\\")
+        if body_raw:
             try:
-                body_str = json.loads('"' + bm.group(1) + '"')
+                body_str = json.loads('"' + body_raw + '"', strict=False)
             except Exception:
-                body_str = bm.group(1).replace("\\n", "\n").replace('\\"', '"')
+                body_str = body_raw.replace("\\n", "\n").replace("\\t", "\t").replace('\\"', '"').replace("\\\\", "\\")
             tm = re.search(r'"title"\s*:\s*"((?:\\.|[^"\\])*)"', tail, re.S)
             title_str = "深度改写提示词"
             if tm and tm.group(1).strip():
                 try:
-                    title_str = json.loads('"' + tm.group(1) + '"')
+                    title_str = json.loads('"' + tm.group(1) + '"', strict=False)
                 except Exception:
                     title_str = tm.group(1)
             return {"disposition": "rewritten", "title": title_str, "body": body_str.strip(), "references": []}
 
-    # 纯文本兜底：若模型直接给出了清晰改写正文而未包 JSON 外壳，直接封装返回不丢弃用户结果
-    plain = cleaned.strip()
-    if len(plain) >= 12 and not plain.startswith("{") and not plain.startswith("<html"):
+    # 纯文本兜底：严禁把代理 HTML/XML/JSON 报错页当作改写结果
+    plain = unfenced.strip()
+    low_plain = plain.lower()
+    if (
+        len(plain) >= 12
+        and not plain.startswith(("{", "["))
+        and not low_plain.startswith(("<!doctype", "<html", "<?xml", "<head", "<body", "<think"))
+    ):
         return {"disposition": "rewritten", "title": "深度改写提示词", "body": plain, "references": []}
 
     raise ValueError("模型未返回合法 JSON 对象。")
@@ -807,28 +948,84 @@ def _is_local_base_url(base_url: str) -> bool:
         return False
 
 
+class _SafeLLMRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """受控重定向：校验目标协议/域名合法性，禁止 HTTPS 降级 HTTP，跨域跳转强制剥离全部 API Key 鉴权头"""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urllib.parse.urljoin(req.full_url, newurl)
+        validate_base_url(target)
+        orig_scheme = (urllib.parse.urlparse(req.full_url).scheme or "").lower()
+        new_scheme = (urllib.parse.urlparse(target).scheme or "").lower()
+        if orig_scheme == "https" and new_scheme != "https":
+            raise urllib.error.URLError("已拦截从 HTTPS 降级至 HTTP 的不安全重定向。")
+        new_req = super().redirect_request(req, fp, code, msg, headers, target)
+        if new_req is not None and not _same_origin(req.full_url, target):
+            for sensitive in ("Authorization", "X-Api-Key", "X-Goog-Api-Key", "Cookie"):
+                for k in list(new_req.headers.keys()):
+                    if k.lower() == sensitive.lower():
+                        new_req.headers.pop(k, None)
+                for k in list(new_req.unredirected_hdrs.keys()):
+                    if k.lower() == sensitive.lower():
+                        new_req.unredirected_hdrs.pop(k, None)
+        return new_req
+
+
+_SAFE_LLM_OPENER = urllib.request.build_opener(_SafeLLMRedirectHandler())
+_LOCAL_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SafeLLMRedirectHandler())
+MAX_LLM_RESPONSE_BYTES = 4 * 1024 * 1024
+
+
+def _safe_http_json(req: urllib.request.Request, timeout_sec: float = 75.0, label: str = "模型接口") -> dict:
+    """统一受控 HTTP JSON 请求：防跨域重定向泄 Key、本机绕过系统代理、统一 UA/identity 编码、4MB 上限与 HTML 错页保护"""
+    if not req.has_header("User-agent"):
+        req.add_header("User-Agent", f"PromptMythmaker-Win/{APP_VERSION}")
+    if not req.has_header("Accept-encoding"):
+        req.add_header("Accept-Encoding", "identity")
+    opener = _LOCAL_DIRECT_OPENER if _is_local_base_url(req.full_url) else _SAFE_LLM_OPENER
+    with opener.open(req, timeout=timeout_sec) as resp:
+        ctype = (resp.headers.get("Content-Type") or "").lower()
+        raw = resp.read(MAX_LLM_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_LLM_RESPONSE_BYTES:
+            raise RuntimeError(f"{label} 返回体积异常超出 4MB 上限。")
+        text = raw.decode("utf-8", errors="replace").strip()
+    if not text:
+        raise RuntimeError(f"{label} 返回了空响应体，请检查接口地址或服务状态。")
+    if "text/html" in ctype or text[:15].lower().startswith(("<!doctype", "<html")):
+        raise RuntimeError(f"{label} 返回了网页 HTML 而非 API JSON（可能是接口地址填错或触发网关拦截）。")
+    try:
+        obj = json.loads(text)
+    except Exception:
+        raise RuntimeError(f"{label} 未返回合法 JSON 数据（响应片段：{text[:120]}）。")
+    if not isinstance(obj, dict):
+        raise RuntimeError(f"{label} 返回了非对象结构的 JSON 数据。")
+    return obj
+
+
 def _join_api_endpoint(base_url: str, suffix: str) -> str:
-    """统一兼容 /v1、智谱 /api/paas/v4、火山 /api/v3、/openai、完整 endpoint 等各类官方与中转地址，绝不拼出 /v4/v1 导致 404"""
-    u = (base_url or "").strip().rstrip("/")
+    """统一兼容 /v1、智谱 /api/paas/v4、火山 /api/v3、/openai、带 ?query 参数及完整 endpoint，绝不拼出 /v4/v1 导致 404"""
+    parts = urllib.parse.urlsplit((base_url or "").strip())
+    path = (parts.path or "").rstrip("/")
     suf = "/" + suffix.lstrip("/")
-    if u.lower().endswith(suf.lower()):
-        return u
-    # 若用户误填了同类端点（例如填了 /chat/completions 但现在要拉 /models），先回退到版本根路径
-    for known in ("/chat/completions", "/responses", "/messages", "/models"):
-        if u.lower().endswith(known):
-            u = u[:-len(known)].rstrip("/")
-            break
-    if re.search(r"/(?:v\d+[a-z0-9._-]*|openai|compatible-mode/v\d+)$", u, re.I):
-        return u + suf
-    return u + "/v1" + suf
+    if not path.lower().endswith(suf.lower()):
+        for known in ("/chat/completions", "/responses", "/messages", "/models"):
+            if path.lower().endswith(known):
+                path = path[:-len(known)].rstrip("/")
+                break
+        if re.search(r"/(?:v\d+[a-z0-9._-]*|openai|compatible-mode/v\d+)(?:/[a-z0-9._-]+)?$", path, re.I) and re.search(r"/(?:v\d+|openai)", path, re.I):
+            path = path + suf
+        else:
+            path = path + "/v1" + suf
+    return urllib.parse.urlunsplit((parts.scheme, parts.netloc, path, parts.query, ""))
 
 
 def _is_openai_compat_gemini(base_url: str, api_key: str) -> bool:
-    u = (base_url or "").strip().rstrip("/").lower()
-    host = (urllib.parse.urlparse(u).hostname or "").lower()
-    if u.endswith("/chat/completions") or u.endswith("/openai") or u.endswith("/v1"):
+    parts = urllib.parse.urlsplit((base_url or "").strip())
+    host = (parts.hostname or "").lower()
+    path = (parts.path or "").rstrip("/").lower()
+    if path.endswith("/chat/completions") or "/openai" in path:
         return True
-    if host and "googleapis.com" not in host and (api_key or "").strip().startswith("sk-"):
+    if "googleapis.com" in host:
+        return False
+    if path.endswith("/v1") or (api_key or "").strip().startswith("sk-") and "/v1beta" not in path:
         return True
     return False
 
@@ -879,7 +1076,7 @@ def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, ti
         )
     clean_model = model.replace("models/", "").strip()
     native_base = _gemini_native_base(base_url)
-    endpoint = f"{native_base}/v1beta/models/{urllib.parse.quote(clean_model)}:generateContent"
+    endpoint = f"{native_base}/v1beta/models/{urllib.parse.quote(clean_model, safe='')}:generateContent"
     user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
     use_mime_json = True
     t0 = time.time()
@@ -910,8 +1107,7 @@ def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, ti
             method="POST"
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-                raw_resp = resp.read().decode("utf-8", errors="replace")
+            resp_obj = _safe_http_json(req, timeout_sec=timeout_sec, label="Gemini")
         except urllib.error.HTTPError as e:
             err_body = ""
             try:
@@ -932,7 +1128,6 @@ def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, ti
                 continue
             raise RuntimeError(f"Gemini 连接或超时失败（已重试）：{last_err}")
 
-        resp_obj = json.loads(raw_resp)
         real_model = resp_obj.get("modelVersion") or clean_model
         candidates = resp_obj.get("candidates") or []
         if not candidates:
@@ -1001,8 +1196,7 @@ def call_claude_api(user_input: str, api_key: str, base_url: str, model: str, ti
             method="POST"
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-                raw_resp = resp.read().decode("utf-8", errors="replace")
+            resp_obj = _safe_http_json(req, timeout_sec=timeout_sec, label="Claude")
         except urllib.error.HTTPError as e:
             err_body = ""
             try:
@@ -1028,7 +1222,6 @@ def call_claude_api(user_input: str, api_key: str, base_url: str, model: str, ti
                 continue
             raise RuntimeError(f"Claude 连接或超时失败：{e}")
 
-        resp_obj = json.loads(raw_resp)
         real_model = resp_obj.get("model") or model
         blocks = resp_obj.get("content") or []
         text_out = "".join(str(b.get("text") or "") for b in blocks if isinstance(b, dict) and b.get("type", "text") == "text")
@@ -1093,8 +1286,7 @@ def call_openai_responses_api(user_input: str, api_key: str, base_url: str, mode
             method="POST"
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-                raw_resp = resp.read().decode("utf-8", errors="replace")
+            resp_obj = _safe_http_json(req, timeout_sec=min(timeout_sec, 45), label="OpenAI Responses")
         except urllib.error.HTTPError as e:
             if e.code == 400 and use_json_fmt and attempt < 2:
                 use_json_fmt = False
@@ -1109,7 +1301,6 @@ def call_openai_responses_api(user_input: str, api_key: str, base_url: str, mode
                 continue
             raise
 
-        resp_obj = json.loads(raw_resp)
         real_model = resp_obj.get("model") or model
         content = _extract_responses_api_text(resp_obj)
         try:
@@ -1137,15 +1328,18 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
     user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
     is_new_openai = _is_openai_reasoning_or_new_model(prov, model)
     use_json_format = True
-    use_max_completion = is_new_openai
+    token_mode = "max_completion" if is_new_openai else "max_tokens"  # 三态：max_completion / max_tokens / none 防乒乓震荡
+    tried_token_modes = {token_mode}
     use_temperature = (not is_new_openai)
     cur_thinking = bool(thinking) if prov == "deepseek" else False
     send_thinking_field = (prov == "deepseek")
     t0 = time.time()
+    deadline = t0 + max(30, min(95, timeout_sec + 15))
     parsed = None
     real_model = model
 
     for attempt in range(5):
+        rem_timeout = max(12.0, min(float(timeout_sec), deadline - time.time()))
         token_budget = 8192 if (cur_thinking or is_new_openai) else 3584
         payload = {
             "model": model,
@@ -1154,9 +1348,9 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
                 {"role": "user", "content": user_payload}
             ]
         }
-        if use_max_completion:
+        if token_mode == "max_completion":
             payload["max_completion_tokens"] = token_budget
-        else:
+        elif token_mode == "max_tokens":
             payload["max_tokens"] = token_budget
         if use_json_format:
             payload["response_format"] = {"type": "json_object"}
@@ -1167,7 +1361,7 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
 
         headers = {
             "Content-Type": "application/json",
-            "User-Agent": "PromptMythmaker-Win/6.0"
+            "User-Agent": f"PromptMythmaker-Win/{APP_VERSION}"
         }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
@@ -1179,8 +1373,7 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
             method="POST"
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-                raw_resp = resp.read().decode("utf-8", errors="replace")
+            resp_obj = _safe_http_json(req, timeout_sec=rem_timeout, label=PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5])
         except urllib.error.HTTPError as e:
             err_body = ""
             try:
@@ -1188,19 +1381,20 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
             except Exception:
                 pass
             low_err = err_body.lower()
-            # HTTP 400 多维自适应参数降级（兼容 OpenAI 新模型 / Kimi / 智谱 / DeepSeek 中转 / Ollama 各类参数差异）
-            if e.code == 400 and attempt < 4:
+            # HTTP 400 三态防乒乓自适应降级
+            if e.code == 400 and attempt < 4 and time.time() < deadline - 5:
                 mutated = False
-                if ("max_tokens" in low_err or "max_completion_tokens" in low_err) and not use_max_completion:
-                    use_max_completion = True
-                    mutated = True
-                elif "max_completion_tokens" in low_err and use_max_completion:
-                    use_max_completion = False
-                    mutated = True
+                if ("max_tokens" in low_err or "max_completion_tokens" in low_err):
+                    for nxt in ("max_completion", "max_tokens", "none"):
+                        if nxt not in tried_token_modes:
+                            token_mode = nxt
+                            tried_token_modes.add(nxt)
+                            mutated = True
+                            break
                 if "temperature" in low_err and use_temperature:
                     use_temperature = False
                     mutated = True
-                if ("response_format" in low_err or "json_object" in low_err or "json" in low_err) and use_json_format:
+                if ("response_format" in low_err or "json_object" in low_err) and use_json_format:
                     use_json_format = False
                     mutated = True
                 if "thinking" in low_err and send_thinking_field:
@@ -1218,19 +1412,22 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
                     elif use_temperature:
                         use_temperature = False
                         mutated = True
+                    elif "none" not in tried_token_modes:
+                        token_mode = "none"
+                        tried_token_modes.add("none")
+                        mutated = True
                 if mutated:
                     continue
-            if e.code in (429, 502, 503, 504) and attempt < 4:
+            if e.code in (429, 502, 503, 504) and attempt < 4 and time.time() < deadline - 5:
                 time.sleep(1.2)
                 continue
             raise RuntimeError(_format_provider_http_error(prov, e.code, endpoint, model, err_body, api_key))
         except (urllib.error.URLError, TimeoutError) as e:
-            if attempt < 4:
+            if attempt < 4 and time.time() < deadline - 5:
                 time.sleep(1.0)
                 continue
             raise RuntimeError(f"连接 {base_url} 超时或网络波动（已自动重试）：{e}")
 
-        resp_obj = json.loads(raw_resp)
         real_model = resp_obj.get("model") or model
         choices = resp_obj.get("choices") or []
         if not choices:
@@ -1318,10 +1515,9 @@ def fetch_remote_models(patch: dict):
             url = f"{native_base}/v1beta/models?pageSize=100"
             req = urllib.request.Request(url, headers={
                 "x-goog-api-key": api_key,
-                "User-Agent": "PromptMythmaker-Win/6.0"
+                "User-Agent": f"PromptMythmaker-Win/{APP_VERSION}"
             })
-            with urllib.request.urlopen(req, timeout=18) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            data = _safe_http_json(req, timeout_sec=18, label="Gemini Models")
             models = []
             for m in (data.get("models") or []):
                 methods = m.get("supportedGenerationMethods") or []
@@ -1330,7 +1526,7 @@ def fetch_remote_models(patch: dict):
                 mid = str(m.get("name") or "").replace("models/", "")
                 if not mid.startswith("gemini-"):
                     continue
-                if any(x in mid for x in ("embedding", "imagen", "veo", "tts", "aqa", "1.0", "1.5")):
+                if any(x in mid for x in ("embedding", "imagen", "veo", "tts", "aqa")) or re.match(r"^gemini-1\.[05]\b", mid):
                     continue
                 disp = m.get("displayName") or mid
                 models.append({"id": mid, "label": f"{disp} ({mid})"})
@@ -1343,14 +1539,13 @@ def fetch_remote_models(patch: dict):
             headers = {
                 "x-api-key": api_key,
                 "anthropic-version": "2023-06-01",
-                "User-Agent": "PromptMythmaker-Win/6.0"
+                "User-Agent": f"PromptMythmaker-Win/{APP_VERSION}"
             }
             host = (urllib.parse.urlparse(base_url).hostname or "").lower()
             if host != "api.anthropic.com" and api_key:
                 headers["Authorization"] = f"Bearer {api_key}"
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=18) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            data = _safe_http_json(req, timeout_sec=18, label="Claude Models")
             models = [{"id": str(m.get("id") or "").strip(), "label": str(m.get("display_name") or m.get("id") or "").strip()}
                       for m in (data.get("data") or []) if str(m.get("id") or "").strip()]
             if not models:
@@ -1358,12 +1553,11 @@ def fetch_remote_models(patch: dict):
             return {"ok": True, "models": models, "message": f"已实时拉取到 {len(models)} 个 Claude 模型。"}
 
         url = _join_api_endpoint(base_url, "/models")
-        headers = {"User-Agent": "PromptMythmaker-Win/6.0"}
+        headers = {"User-Agent": f"PromptMythmaker-Win/{APP_VERSION}"}
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=18) as resp:
-            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        data = _safe_http_json(req, timeout_sec=18, label="Models")
         models = [{"id": str(m.get("id") or "").strip(), "label": str(m.get("id") or "").strip()}
                   for m in (data.get("data") or []) if str(m.get("id") or "").strip()]
         if not models:
@@ -1404,7 +1598,7 @@ def test_online_connection(patch: dict):
         if prov == "gemini" and not _is_openai_compat_gemini(base_url, api_key):
             clean_model = model.replace("models/", "").strip()
             native_base = _gemini_native_base(base_url)
-            endpoint = f"{native_base}/v1beta/models/{urllib.parse.quote(clean_model)}:generateContent"
+            endpoint = f"{native_base}/v1beta/models/{urllib.parse.quote(clean_model, safe='')}:generateContent"
             payload = {
                 "contents": [{"role": "user", "parts": [{"text": "Reply JSON: {\"ok\": true}"}]}],
                 "generationConfig": {"maxOutputTokens": 256, "temperature": 0, "responseMimeType": "application/json"}
@@ -1415,8 +1609,7 @@ def test_online_connection(patch: dict):
                 headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
                 method="POST"
             )
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                body = json.loads(resp.read().decode("utf-8", errors="replace"))
+            body = _safe_http_json(req, timeout_sec=20, label="Gemini")
             ms = int((time.time() - t0) * 1000)
             real_model = body.get("modelVersion") or clean_model
             return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"Gemini 链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
@@ -1441,8 +1634,7 @@ def test_online_connection(patch: dict):
                         headers=headers,
                         method="POST"
                     )
-                    with urllib.request.urlopen(req, timeout=20) as resp:
-                        body = json.loads(resp.read().decode("utf-8", errors="replace"))
+                    body = _safe_http_json(req, timeout_sec=20, label="Claude")
                     ms = int((time.time() - t0) * 1000)
                     real_model = body.get("model") or model
                     return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"Claude 链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
@@ -1460,8 +1652,7 @@ def test_online_connection(patch: dict):
                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
                     method="POST"
                 )
-                with urllib.request.urlopen(req, timeout=20) as resp:
-                    body = json.loads(resp.read().decode("utf-8", errors="replace"))
+                body = _safe_http_json(req, timeout_sec=20, label="OpenAI Responses")
                 ms = int((time.time() - t0) * 1000)
                 real_model = body.get("model") or model
                 return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"OpenAI Responses 链路可用！模型：{real_model}，耗时 {ms} ms。"}
@@ -1474,7 +1665,8 @@ def test_online_connection(patch: dict):
         endpoint = _join_api_endpoint(base_url, "/chat/completions")
         is_new_openai = _is_openai_reasoning_or_new_model(prov, model)
         use_json_fmt = True
-        use_max_completion = is_new_openai
+        token_mode = "max_completion" if is_new_openai else "max_tokens"
+        tried_modes = {token_mode}
         use_temp = not is_new_openai
         send_thinking = (prov == "deepseek")
         body = {}
@@ -1486,9 +1678,9 @@ def test_online_connection(patch: dict):
                     {"role": "user", "content": "ping, return json"}
                 ]
             }
-            if use_max_completion:
+            if token_mode == "max_completion":
                 payload["max_completion_tokens"] = 128
-            else:
+            elif token_mode == "max_tokens":
                 payload["max_tokens"] = 64
             if use_temp:
                 payload["temperature"] = 0
@@ -1506,8 +1698,7 @@ def test_online_connection(patch: dict):
                 method="POST"
             )
             try:
-                with urllib.request.urlopen(req, timeout=18) as resp:
-                    body = json.loads(resp.read().decode("utf-8", errors="replace"))
+                body = _safe_http_json(req, timeout_sec=18, label=PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5])
                 break
             except urllib.error.HTTPError as e:
                 if e.code == 400 and attempt < 4:
@@ -1517,19 +1708,20 @@ def test_online_connection(patch: dict):
                     except Exception:
                         pass
                     mutated = False
-                    if ("max_tokens" in eb or "max_completion_tokens" in eb) and not use_max_completion:
-                        use_max_completion = True
-                        mutated = True
-                    elif "max_completion_tokens" in eb and use_max_completion:
-                        use_max_completion = False
-                        mutated = True
+                    if ("max_tokens" in eb or "max_completion_tokens" in eb):
+                        for nxt in ("max_completion", "max_tokens", "none"):
+                            if nxt not in tried_modes:
+                                token_mode = nxt
+                                tried_modes.add(nxt)
+                                mutated = True
+                                break
                     if "temperature" in eb and use_temp:
                         use_temp = False
                         mutated = True
                     if "thinking" in eb and send_thinking:
                         send_thinking = False
                         mutated = True
-                    if use_json_fmt and ("response_format" in eb or "json" in eb):
+                    if use_json_fmt and ("response_format" in eb or "json_object" in eb):
                         use_json_fmt = False
                         mutated = True
                     if not mutated:
@@ -1541,6 +1733,10 @@ def test_online_connection(patch: dict):
                             mutated = True
                         elif use_temp:
                             use_temp = False
+                            mutated = True
+                        elif "none" not in tried_modes:
+                            token_mode = "none"
+                            tried_modes.add("none")
                             mutated = True
                     if mutated:
                         continue
@@ -1576,9 +1772,9 @@ CANTONESE_REPLACE_MAP = [
     ("咁樣", "这样"), ("咁样", "这样"), ("邊個", "哪个"), ("边个", "哪个"), ("呢個", "这个"), ("呢个", "这个"),
     ("嗰個", "那个"), ("嗰个", "那个"), ("佢哋", "他们"), ("我哋", "我们"), ("你哋", "你们"),
     ("咗", "了"), ("嘅", "的"), ("佢", "他"), ("喺", "在"), ("唔", "不"), ("冇", "没有"),
-    ("咁", "这么"), ("乜", "什么"), ("嗰", "那"), ("啲", "些"), ("係", "是"), ("睇", "看"),
+    ("咁", "这么"), ("乜", "什么"), ("嗰", "那"), ("啲", "些"), ("睇", "看"),
     ("嚟", "来"), ("諗", "想"), ("啱", "对"), ("嘢", "东西"),
-    ("噃", ""), ("㗎", ""), ("喎", ""), ("咩", ""), ("喇", "")
+    ("噃", ""), ("㗎", ""), ("喎", "")
 ]
 
 # Whisper 经典静音幻觉句黑名单
@@ -1588,8 +1784,8 @@ HALLUCINATION_PHRASES = (
 )
 
 _RE_SPECIAL_TAG = re.compile(r"<\|[^|]*\|>")
-# 严格白名单：仅允许中文汉字、ASCII 英数、常见中英文标点与空白（彻底清除日文假名/々ヶ、韩文及兼容字母、西里尔/泰/越/阿等全部其他语种）
-_RE_WHITELIST_DISALLOWED = re.compile(r"[^\u4e00-\u9fffa-zA-Z0-9\s,\.\!\?;:'\"\(\)\-_/\+#@%&*，。！？、；：（）《》“”‘’—…·]")
+# 严格白名单：保留中文汉字、ASCII 英数、常见中英文标点及技术/路径/比较/货币符号（彻底清除日文假名/韩文等）
+_RE_WHITELIST_DISALLOWED = re.compile(r"[^\u4e00-\u9fffa-zA-Z0-9\s,\.\!\?;:'\"\(\)\[\]\{\}<>=~`\$¥\\\|^\-_/\+#@%&*，。！？、；：（）《》“”‘’—…·]")
 _RE_MULTI_SPACE = re.compile(r"\s{2,}")
 
 
@@ -1860,6 +2056,12 @@ class LocalRealtimeASR:
     def subscribe(self):
         q = queue.Queue(maxsize=120)
         with self.sub_lock:
+            if len(self.subscribers) >= 16:
+                old = self.subscribers.pop(0)
+                try:
+                    old.put_nowait(None)
+                except Exception:
+                    pass
             self.subscribers.append(q)
         return q
 
@@ -1870,19 +2072,23 @@ class LocalRealtimeASR:
 
     def broadcast(self, event_type: str, payload: dict):
         msg = {"type": event_type, **payload}
+        is_low_priority = (event_type == "level")
         with self.sub_lock:
             dead = []
             for q in self.subscribers:
                 try:
                     q.put_nowait(msg)
                 except queue.Full:
+                    if is_low_priority:
+                        continue
                     try:
                         q.get_nowait()
                         q.put_nowait(msg)
                     except Exception:
                         dead.append(q)
             for d in dead:
-                self.subscribers.remove(d)
+                if d in self.subscribers:
+                    self.subscribers.remove(d)
 
     def close_all_subscribers(self):
         with self.sub_lock:
@@ -2016,34 +2222,47 @@ class LocalRealtimeASR:
                         self.utt_empty_infers[utt_id] = self.utt_empty_infers.get(utt_id, 0) + 1
 
     def start(self, preferred_device: int = -1, engine: str = "whisper"):
+        # 先在 state_lock 下预占位，再于锁外加载模型（彻底消除 state_lock <-> whisper_lock/sv_lock 的 AB-BA 线程死锁）
         with self.state_lock:
             if self.probing:
                 return {"ok": False, "message": "正在进行麦克风试音检测，请稍候 2 秒再开麦。"}
             if self.worker is not None and self.worker.is_alive():
-                if self.recording:
+                if self.recording and not self.stop_event.is_set():
                     return {"ok": True, "device": self.active_device_name, "engine": self.active_engine, "already": True}
                 return {"ok": False, "message": "上一轮录音正在结束，请稍后再试。"}
+            if getattr(self, "_starting", False):
+                return {"ok": False, "message": "语音引擎正在初始化，请稍候…"}
+            self._starting = True
+            self.last_used_ts = time.time()
+
+        try:
             if engine == "whisper" and not self.sv_ready and self.model_path.exists():
                 self.ensure_sensevoice()
             ok, real_engine = self.ensure_loaded(engine)
             if not ok:
                 return {"ok": False, "message": real_engine}
             self._ensure_infer_worker()
-            self.active_engine = real_engine
             dev_idx, dev_name = self.pick_best_device(preferred_device)
-            self.active_device_name = dev_name
-            self.active_session_id += 1
-            sid = self.active_session_id
-            self.utt_empty_infers.clear()
-            self.utt_has_text.clear()
-            self.speech_active = False
-            self.discard_current_event.clear()
-            self.rolling_context = ""
-            self.stop_event.clear()
-            self.recording = True
-            self.worker = threading.Thread(target=self._record_loop, args=(sid, dev_idx, dev_name, real_engine), daemon=True)
-            self.worker.start()
-            return {"ok": True, "device": dev_name, "engine": real_engine, "sid": sid}
+
+            with self.state_lock:
+                self.active_engine = real_engine
+                self.active_device_name = dev_name
+                self.active_session_id += 2
+                sid = self.active_session_id
+                self.utt_empty_infers.clear()
+                self.utt_has_text.clear()
+                self.speech_active = False
+                self.discard_current_event.clear()
+                self.rolling_context = ""
+                self.stop_event.clear()
+                self.recording = True
+                self.last_used_ts = time.time()
+                self.worker = threading.Thread(target=self._record_loop, args=(sid, dev_idx, dev_name, real_engine), daemon=True)
+                self.worker.start()
+                return {"ok": True, "device": dev_name, "engine": real_engine, "sid": sid}
+        finally:
+            with self.state_lock:
+                self._starting = False
 
     def discard_current(self):
         """整句丢弃（句子未说完态）：按 (sid, utt_id) 拉黑当前句；仅当实际处于收音中时清空采集缓冲，不误清静默预缓冲"""
@@ -2156,8 +2375,7 @@ class LocalRealtimeASR:
         audio_q = queue.Queue(maxsize=40)
 
         def audio_callback(indata, frames, time_info, status):
-            if status:
-                append_asr_log(f"InputStream status={status}")
+            # 严禁在 PortAudio 实时回调线程执行磁盘 IO 或获取日志锁，防音频溢出/驱动卡死
             if self.stop_event.is_set():
                 return
             arr = indata[:, 0].copy()
@@ -2347,9 +2565,17 @@ class Handler(BaseHTTPRequestHandler):
         return {f"127.0.0.1:{p}", f"localhost:{p}", "127.0.0.1", "localhost"}
 
     def _check_security(self, is_write=False, require_json=False):
-        host = (self.headers.get("Host") or "").strip().lower()
+        hosts = self.headers.get_all("Host") or []
+        if len(hosts) != 1:
+            self.send_json(403, {"ok": False, "message": "Forbidden Host"})
+            return False
+        host = hosts[0].strip().lower()
         if host not in self._allowed_hosts():
             self.send_json(403, {"ok": False, "message": "Forbidden Host"})
+            return False
+        sec_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if sec_site == "cross-site":
+            self.send_json(403, {"ok": False, "message": "Forbidden Cross-Site Request"})
             return False
         if is_write:
             origin = (self.headers.get("Origin") or "").strip().lower()
@@ -2407,7 +2633,9 @@ class Handler(BaseHTTPRequestHandler):
                 presets_out["custom"] = s["customModelsCache"]
             self.send_json(200, {
                 "ok": True,
-                "edition": "6.0.0-win",
+                "version": APP_VERSION,
+                "edition": f"{APP_VERSION}-win",
+                "isInstalledEdition": update_manager.is_installed_edition,
                 "provider": prov,
                 "providerLabel": PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5],
                 "hasApiKey": bool(key),
@@ -2422,6 +2650,15 @@ class Handler(BaseHTTPRequestHandler):
                 "glossaryCount": len(gl_snap.get("entries") or []),
                 "dataDir": str(DATA_DIR)
             })
+            return
+
+        if path == "/api/update/status":
+            self.send_json(200, {"ok": True, **update_manager.status()})
+            return
+
+        if path == "/api/update/check":
+            res = update_manager.check_for_updates()
+            self.send_json(200, {"ok": res.get("state") != "error", **res})
             return
 
         if path == "/api/glossary":
@@ -2528,13 +2765,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Disposition", f'attachment; filename="{full.name}"')
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        # 分块流式传输大文件（如 646MB 安装包），避免一次性 read_bytes 吃光内存
-        with full.open("rb") as fp:
-            while True:
-                chunk = fp.read(1024 * 1024)
-                if not chunk:
-                    break
-                self.wfile.write(chunk)
+        # 分块流式传输大文件（如 646MB 安装包），捕获客户端中途断开防噪音堆栈
+        try:
+            with full.open("rb") as fp:
+                while True:
+                    chunk = fp.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -2553,13 +2793,33 @@ class Handler(BaseHTTPRequestHandler):
             threading.Thread(target=_stop_later, daemon=True).start()
             return
 
-        if path in ("/api/asr/stop", "/api/asr/discard", "/api/history/clear"):
+        if path in ("/api/asr/stop", "/api/asr/discard", "/api/history/clear", "/api/update/download", "/api/update/cancel", "/api/update/install"):
             if not self._check_security(is_write=True, require_json=False):
                 return
             if path == "/api/asr/stop":
                 self.send_json(200, asr_engine.stop())
             elif path == "/api/asr/discard":
                 self.send_json(200, asr_engine.discard_current())
+            elif path == "/api/update/download":
+                res = update_manager.start_download()
+                self.send_json(200 if res.get("state") != "error" else 400, {"ok": res.get("state") != "error", **res})
+            elif path == "/api/update/cancel":
+                res = update_manager.cancel_download(delete_partial=False)
+                self.send_json(res.get("code", 200), res)
+            elif path == "/api/update/install":
+                if asr_engine.recording:
+                    asr_engine.stop()
+                res = update_manager.prepare_and_launch_install(dry_run=False)
+                self.send_json(200 if res.get("ok") else 400, res)
+                if res.get("ok") and res.get("installing"):
+                    def _exit_for_update():
+                        time.sleep(0.45)
+                        asr_engine.stop()
+                        asr_engine.close_all_subscribers()
+                        srv = server_ref.get("server")
+                        if srv:
+                            srv.shutdown()
+                    threading.Thread(target=_exit_for_update, daemon=True).start()
             else:
                 save_history([])
                 self.send_json(200, {"ok": True})
@@ -2761,6 +3021,7 @@ def main():
     server_ref["port"] = port
     threading.Thread(target=prewarm_asr, daemon=True).start()
     threading.Thread(target=_idle_memory_reaper_loop, daemon=True).start()
+    ThreadingHTTPServer.daemon_threads = True
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server_ref["server"] = server
     try:
@@ -2769,6 +3030,7 @@ def main():
         pass
     finally:
         asr_engine.stop()
+        asr_engine.close_all_subscribers()
         server.server_close()
 
 

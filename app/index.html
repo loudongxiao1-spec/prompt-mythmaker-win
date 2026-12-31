@@ -43,6 +43,10 @@
       <div class="drag-strip" id="dragHandle" title="按住此处拖动浮窗到屏幕任意位置">
         <span class="drag-pill" aria-hidden="true"></span>
         <div class="drag-strip-right no-drag">
+          <button type="button" class="update-pill-btn" id="mainUpdatePill" hidden title="发现新版本，点击前往设置更新" aria-label="发现新版本">
+            <span class="update-pill-dot" aria-hidden="true"></span>
+            <span id="mainUpdatePillText">有新版</span>
+          </button>
           <button type="button" class="win-dot-btn host-only" id="pinBtn" title="切换始终置顶" aria-label="切换始终置顶">
             <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.8 2.8 13.2 6.2 11.7 7.7l-.9-.3-2.3 2.3.4 1.9-1.1 1.1-2.2-2.2-2.8 2.8-.6-.6 2.8-2.8-2.2-2.2 1.1-1.1 1.9.4 2.3-2.3-.3-.9 1.6-1.6Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>
           </button>
@@ -412,7 +416,7 @@
         <div class="sidebar-brand">
           <img src="./assets/Avatar.png" alt="角色 Logo" class="sidebar-logo js-brand-avatar" draggable="false" />
           <div class="sidebar-brand-name">提示词翻译器</div>
-          <span class="sidebar-brand-badge">土豆姐版 · v6.0</span>
+          <span class="sidebar-brand-badge" id="appVersionBadge">土豆姐版 · v6.1.0</span>
         </div>
 
         <nav class="sidebar-nav" id="settingsTabs" role="tablist" aria-label="偏好设置分类">
@@ -431,6 +435,11 @@
           <button type="button" class="sidebar-item" role="tab" aria-selected="false" data-tab="window">
             <span class="mac-app-icon icon-amber" aria-hidden="true">⌘</span>
             <span>浮窗与数据</span>
+          </button>
+          <button type="button" class="sidebar-item" role="tab" aria-selected="false" data-tab="update">
+            <span class="mac-app-icon icon-green" aria-hidden="true">↻</span>
+            <span>软件更新</span>
+            <span class="sidebar-unread-dot" id="tabUpdateDot" hidden></span>
           </button>
         </nav>
 
@@ -867,6 +876,65 @@
               </div>
             </div>
           </section>
+
+          <!-- 分区 5：软件更新（GitHub Releases 一键检测 + 断点下载 + SHA-256 强校验 + 自动覆盖重启） -->
+          <section class="settings-pane" data-pane="update" hidden>
+            <div class="mac-group-card update-hero-card">
+              <div class="update-head-row">
+                <div>
+                  <strong id="updStatusTitle">当前版本：v6.1.0</strong>
+                  <p class="update-sub" id="updStatusSub">直连 GitHub 官方发布源，支持断点续传、SHA-256 完整性校验与无损覆盖升级（保留全部密钥、历史与术语库）。</p>
+                </div>
+                <span class="set-info-pill" id="updVersionTag">v6.1.0</span>
+              </div>
+
+              <div class="update-progress-wrap" id="updProgressWrap" hidden>
+                <div class="update-progress-meta">
+                  <span id="updProgressText">正在下载…</span>
+                  <strong id="updProgressPct">0%</strong>
+                </div>
+                <div class="gain-track update-progress-track">
+                  <div class="gain-fill update-progress-fill" id="updProgressFill" style="width:0%"></div>
+                </div>
+                <div class="update-progress-sub" id="updProgressDetail">0 MB / 0 MB · 0 KB/s</div>
+              </div>
+
+              <div class="update-actions-row">
+                <button type="button" class="secondary-action-btn state-btn ui-ripple-host" id="updCheckBtn" data-state="idle">
+                  <span class="btn-inner">
+                    <span class="icon-swap" aria-hidden="true">
+                      <svg data-face="idle" viewBox="0 0 16 16" fill="none"><path d="M13 8A5 5 0 1 1 11.4 4.3M13 3v2.5h-2.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      <span data-face="loading" class="apple-spinner sm"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                      <svg data-face="done" viewBox="0 0 16 16" fill="none"><path d="M3.2 8.5L6.5 11.8L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                    <span id="updCheckBtnText">检测更新</span>
+                  </span>
+                </button>
+                <button type="button" class="copy-btn shimmer-btn ui-ripple-host" id="updDownloadBtn" hidden>
+                  <span class="shimmer-track" aria-hidden="true"><span class="shimmer-spin"></span></span>
+                  <span class="shimmer-bg" aria-hidden="true"></span>
+                  <span class="btn-inner"><span>⬇ 一键下载更新</span></span>
+                </button>
+                <button type="button" class="secondary-action-btn danger-btn" id="updCancelBtn" hidden>取消下载</button>
+                <button type="button" class="copy-btn shimmer-btn ui-ripple-host" id="updInstallBtn" hidden>
+                  <span class="shimmer-track" aria-hidden="true"><span class="shimmer-spin"></span></span>
+                  <span class="shimmer-bg" aria-hidden="true"></span>
+                  <span class="btn-inner"><span>🚀 立即安装并重启</span></span>
+                </button>
+                <a class="dock-btn" id="updManualLink" href="https://github.com/loudongxiao1-spec/prompt-mythmaker-win/releases" target="_blank" rel="noopener noreferrer">打开发布页 ↗</a>
+              </div>
+
+              <div class="api-test-msg" id="updMsgLine"></div>
+            </div>
+
+            <div class="mac-group-card" id="updNotesCard" hidden>
+              <div class="mac-card-subhead">
+                <strong>新版本更新内容</strong>
+                <span class="set-info-pill" id="updShaBadge" hidden>✓ SHA-256 已校验</span>
+              </div>
+              <pre class="update-notes-pre" id="updReleaseNotes"></pre>
+            </div>
+          </section>
         </div>
 
         <footer class="mac-content-footer">
@@ -1012,6 +1080,12 @@
       <div class="method-atlas-bar" id="methodAtlasBar"></div>
       <div class="popover-body" id="refList"></div>
     </div>
+  </div>
+
+  <!-- 三视图共享全局 Toast（确保独立设置窗/历史窗错误与操作反馈 100% 可见） -->
+  <div class="global-toast" id="globalToast" role="status" aria-live="polite" hidden>
+    <span id="globalToastText"></span>
+    <button type="button" class="status-close" id="globalToastClose" aria-label="关闭提示">×</button>
   </div>
 
   <script src="./js/knowledge.js"></script>

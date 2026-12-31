@@ -3,14 +3,15 @@
 ; 权限策略：默认免管理员权限安装至 %LOCALAPPDATA%\Programs\PromptMythmaker，用户数据独立保存在 %LOCALAPPDATA%\PromptMythmaker
 
 #define MyAppName "提示词翻译器（土豆姐版）"
-#define MyAppVersion "6.0.0"
+#define MyAppVersion "6.1.0"
 #define MyAppPublisher "Prompt Mythmaker Win Edition"
 #define MyAppExeName "PromptMythmaker.exe"
-#define StagingDir SourcePath + "\build_staging"
-#define DistDir SourcePath + "\dist"
+#define StagingDir "build_staging"
+#define DistDir "dist"
 
 [Setup]
 AppId={{8D6B4F2A-7E21-4B8F-9C30-60A1E45D9F60}
+AppMutex=Local\PromptMythmakerWinSingleInstanceV60
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} v{#MyAppVersion}
@@ -25,15 +26,15 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 OutputDir={#DistDir}
-OutputBaseFilename=PromptMythmaker-Setup-v6.0-win64
+OutputBaseFilename=PromptMythmaker-Setup-v{#MyAppVersion}-win64
 SetupIconFile={#StagingDir}\assets\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName} v{#MyAppVersion}
 Compression=lzma2/normal
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=yes
-CloseApplicationsFilter=PromptMythmaker.exe,pythonw.exe
+CloseApplications=force
+CloseApplicationsFilter=PromptMythmaker.exe,pythonw.exe,python.exe,*.dll,*.pyd
 RestartApplications=no
 UsedUserAreasWarning=no
 
@@ -48,8 +49,8 @@ Name: "startupicon"; Description: "开机自动启动（后台静默就绪）"; 
 Source: "{#StagingDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\assets\app.ico"; Comment: "提示词翻译器（土豆姐版）v6.0"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\assets\app.ico"; Tasks: desktopicon; Comment: "提示词翻译器（土豆姐版）v6.0"
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\assets\app.ico"; Comment: "提示词翻译器（土豆姐版）v{#MyAppVersion}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\assets\app.ico"; Tasks: desktopicon; Comment: "提示词翻译器（土豆姐版）v{#MyAppVersion}"
 Name: "{autoprograms}\卸载 {#MyAppName}"; Filename: "{uninstallexe}"
 
 [Registry]
@@ -57,6 +58,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "立即启动 {#MyAppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: IsAutoUpdateRelaunch
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\__pycache__"
@@ -64,22 +66,27 @@ Type: filesandordirs; Name: "{app}\runtime"
 Type: dirifempty; Name: "{app}"
 
 [Code]
+function IsAutoUpdateRelaunch(): Boolean;
+begin
+  Result := ExpandConstant('{param:AUTOUPDATE|0}') = '1';
+end;
+
 function IsWebView2Installed(): Boolean;
 var
   pv: String;
 begin
   Result := False;
-  if RegQueryStringValue(HKLM64, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) and (pv <> '') then
+  if RegQueryStringValue(HKLM64, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) and (pv <> '') and (pv <> '0.0.0.0') then
   begin
     Result := True;
     exit;
   end;
-  if RegQueryStringValue(HKLM32, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) and (pv <> '') then
+  if RegQueryStringValue(HKLM32, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) and (pv <> '') and (pv <> '0.0.0.0') then
   begin
     Result := True;
     exit;
   end;
-  if RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) and (pv <> '') then
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', pv) and (pv <> '') and (pv <> '0.0.0.0') then
   begin
     Result := True;
     exit;

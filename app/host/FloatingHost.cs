@@ -18,6 +18,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -100,6 +101,33 @@ namespace PromptMythmakerHost
                 }
                 var margins = new MARGINS { leftWidth = -1, rightWidth = -1, topHeight = -1, bottomHeight = -1 };
                 DwmExtendFrameIntoClientArea(f.Handle, ref margins);
+            }
+            catch { }
+        }
+
+        public static void EnsureOnVisibleScreen(Form f)
+        {
+            if (f == null || f.IsDisposed) return;
+            try
+            {
+                var rect = new Rectangle(f.Location, f.Size);
+                bool visibleAny = false;
+                foreach (var sc in Screen.AllScreens)
+                {
+                    var inter = Rectangle.Intersect(rect, sc.WorkingArea);
+                    if (inter.Width >= Math.Min(48, f.Width) && inter.Height >= Math.Min(48, f.Height))
+                    {
+                        visibleAny = true;
+                        break;
+                    }
+                }
+                if (visibleAny) return;
+                var wa = Screen.PrimaryScreen.WorkingArea;
+                int maxLeft = Math.Max(wa.Left + 8, wa.Right - f.Width - 8);
+                int maxTop = Math.Max(wa.Top + 8, wa.Bottom - f.Height - 8);
+                int nx = Math.Min(Math.Max(wa.Left + 8, f.Left), maxLeft);
+                int ny = Math.Min(Math.Max(wa.Top + 8, f.Top), maxTop);
+                f.Location = new Point(nx, ny);
             }
             catch { }
         }
@@ -330,6 +358,11 @@ namespace PromptMythmakerHost
                     g.DrawRectangle(pen, cx + 1, cy + 7, 12, 5);
                     g.DrawLine(pen, cx + 7, cy + 1, cx + 7, cy + 6);
                     g.DrawLines(pen, new[] { new Point(cx + 4, cy + 4), new Point(cx + 7, cy + 7), new Point(cx + 10, cy + 4) });
+                }
+                else if (tag == "update")
+                {
+                    g.DrawArc(pen, cx + 1, cy + 1, 12, 12, -35, 290);
+                    g.DrawLines(pen, new[] { new Point(cx + 9, cy + 1), new Point(cx + 13, cy + 2), new Point(cx + 11, cy + 6) });
                 }
                 else if (tag == "danger")
                 {
@@ -716,18 +749,22 @@ namespace PromptMythmakerHost
         private readonly Func<Task<CoreWebView2Environment>> _envTaskGetter;
         private readonly Action<Dictionary<string, object>> _onSettingsSaved;
         private readonly Action _onEnsureBackend;
+        private readonly Action _onExitForUpdate;
+        private readonly Queue<KeyValuePair<string, object>> _pendingActions = new Queue<KeyValuePair<string, object>>();
         private bool _initializing = false;
         private bool _initialized = false;
+        private bool _pageReady = false;
         private bool _hasShownOnce = false;
         private bool _reallyClosing = false;
         private double _dpiScale = 1.0;
 
         public SettingsForm(Icon appIcon, Func<Task<CoreWebView2Environment>> envTaskGetter,
-            Action<Dictionary<string, object>> onSettingsSaved, Action onEnsureBackend)
+            Action<Dictionary<string, object>> onSettingsSaved, Action onEnsureBackend, Action onExitForUpdate)
         {
             _envTaskGetter = envTaskGetter;
             _onSettingsSaved = onSettingsSaved;
             _onEnsureBackend = onEnsureBackend;
+            _onExitForUpdate = onExitForUpdate;
 
             Text = "偏好设置 · （土豆姐版）提示词翻译器";
             FormBorderStyle = FormBorderStyle.None;
@@ -785,15 +822,12 @@ namespace PromptMythmakerHost
             base.WndProc(ref m);
         }
 
-        public async void OpenAndActivate(bool topMost)
+        public async void OpenAndActivate(bool topMost, string initialAction = null)
         {
             TopMost = topMost;
             if (_hasShownOnce)
             {
-                var wa = Screen.FromControl(this).WorkingArea;
-                int nx = Math.Min(Math.Max(wa.Left + 8, Left), wa.Right - Width - 8);
-                int ny = Math.Min(Math.Max(wa.Top + 8, Top), wa.Bottom - Height - 8);
-                Location = new Point(nx, ny);
+                Win32Helper.EnsureOnVisibleScreen(this);
             }
 
             Show();
@@ -803,18 +837,44 @@ namespace PromptMythmakerHost
             Activate();
             BringToFront();
 
+            if (!string.IsNullOrEmpty(initialAction))
+            {
+                PostAction(initialAction, null);
+            }
+
             if (!_initialized && !_initializing)
             {
                 _initializing = true;
                 try
                 {
                     var env = await _envTaskGetter();
+                    if (IsDisposed || _reallyClosing) return;
                     await _webView.EnsureCoreWebView2Async(env);
+                    if (IsDisposed || _reallyClosing) return;
                     _webView.DefaultBackgroundColor = Color.Transparent;
                     _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                     _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
                     _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
                     _webView.CoreWebView2.WebMessageReceived += OnWebMessage;
+                    _webView.CoreWebView2.ProcessFailed += (s, args) =>
+                    {
+                        try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload(); })); } catch { }
+                    };
+                    _webView.CoreWebView2.NavigationCompleted += (s, args) =>
+                    {
+                        if (args.IsSuccess)
+                        {
+                            _pageReady = true;
+                            FlushPendingActions();
+                        }
+                        else if (!IsDisposed && !_reallyClosing)
+                        {
+                            Task.Delay(1200).ContinueWith(_ =>
+                            {
+                                try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && _webView.CoreWebView2 != null) _webView.CoreWebView2.Navigate("http://127.0.0.1:18765/?host=1&view=settings"); })); } catch { }
+                            });
+                        }
+                    };
                     _webView.CoreWebView2.NewWindowRequested += (s, args) =>
                     {
                         args.Handled = true;
@@ -829,6 +889,15 @@ namespace PromptMythmakerHost
             else if (_initialized)
             {
                 PostAction("refresh-settings", null);
+            }
+        }
+
+        private void FlushPendingActions()
+        {
+            while (_pendingActions.Count > 0)
+            {
+                var item = _pendingActions.Dequeue();
+                PostAction(item.Key, item.Value);
             }
         }
 
@@ -861,6 +930,10 @@ namespace PromptMythmakerHost
                     {
                         if (_onEnsureBackend != null) _onEnsureBackend();
                     }
+                    else if (action == "exit-for-update")
+                    {
+                        if (_onExitForUpdate != null) _onExitForUpdate();
+                    }
                     else if (action == "settings-saved")
                     {
                         if (_onSettingsSaved != null) _onSettingsSaved(data);
@@ -874,7 +947,11 @@ namespace PromptMythmakerHost
         {
             try
             {
-                if (_webView.CoreWebView2 == null) return;
+                if (_webView == null || _webView.IsDisposed || _webView.CoreWebView2 == null || !_pageReady)
+                {
+                    if (_pendingActions.Count < 16) _pendingActions.Enqueue(new KeyValuePair<string, object>(action, value));
+                    return;
+                }
                 var obj = new Dictionary<string, object> { { "action", action } };
                 if (value != null) obj["value"] = value;
                 _webView.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(obj));
@@ -885,6 +962,7 @@ namespace PromptMythmakerHost
         public void ForceClose()
         {
             _reallyClosing = true;
+            try { if (_webView != null && !_webView.IsDisposed) _webView.Dispose(); } catch { }
             try { Close(); Dispose(); } catch { }
         }
     }
@@ -968,10 +1046,7 @@ namespace PromptMythmakerHost
             TopMost = topMost;
             if (_hasShownOnce)
             {
-                var wa = Screen.FromControl(this).WorkingArea;
-                int nx = Math.Min(Math.Max(wa.Left + 8, Left), wa.Right - Width - 8);
-                int ny = Math.Min(Math.Max(wa.Top + 8, Top), wa.Bottom - Height - 8);
-                Location = new Point(nx, ny);
+                Win32Helper.EnsureOnVisibleScreen(this);
             }
 
             Show();
@@ -987,12 +1062,28 @@ namespace PromptMythmakerHost
                 try
                 {
                     var env = await _envTaskGetter();
+                    if (IsDisposed || _reallyClosing) return;
                     await _webView.EnsureCoreWebView2Async(env);
+                    if (IsDisposed || _reallyClosing) return;
                     _webView.DefaultBackgroundColor = Color.Transparent;
                     _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                     _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
                     _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
                     _webView.CoreWebView2.WebMessageReceived += OnWebMessage;
+                    _webView.CoreWebView2.ProcessFailed += (s, args) =>
+                    {
+                        try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload(); })); } catch { }
+                    };
+                    _webView.CoreWebView2.NavigationCompleted += (s, args) =>
+                    {
+                        if (!args.IsSuccess && !IsDisposed && !_reallyClosing)
+                        {
+                            Task.Delay(1200).ContinueWith(_ =>
+                            {
+                                try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && _webView.CoreWebView2 != null) _webView.CoreWebView2.Navigate("http://127.0.0.1:18765/?host=1&view=history"); })); } catch { }
+                            });
+                        }
+                    };
                     _webView.CoreWebView2.NewWindowRequested += (s, args) =>
                     {
                         args.Handled = true;
@@ -1005,7 +1096,8 @@ namespace PromptMythmakerHost
                 {
                     try
                     {
-                        string logDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "data");
+                        string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                        string logDir = Path.Combine(localApp, "PromptMythmaker", "data");
                         Directory.CreateDirectory(logDir);
                         File.AppendAllText(Path.Combine(logDir, "host_error.log"),
                             DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " [HistoryForm] " + ex.Message + Environment.NewLine, Encoding.UTF8);
@@ -1112,8 +1204,10 @@ namespace PromptMythmakerHost
         private readonly System.Windows.Forms.Timer _blurPetTimer;
         private readonly bool _ownsCustomIcon;
         private Process _backendProc;
-        private bool _reallyExiting = false;
-        private bool _cleanedUp = false;
+        private volatile bool _reallyExiting = false;
+        private volatile bool _cleanedUp = false;
+        private Thread _wakeListenerThread;
+        private EventWaitHandle _wakeEvent;
         private bool _gameMode = false;
         private bool _autoPetOnBlur = false;
         private bool _reduceMotion = false;
@@ -1197,7 +1291,8 @@ namespace PromptMythmakerHost
                     SendToWeb("settings-updated", null);
                     _historyForm.PostAction("settings-updated", null);
                 },
-                EnsureBackendAsync
+                EnsureBackendAsync,
+                ExitAll
             );
 
             _historyForm = new HistoryForm(
@@ -1238,6 +1333,7 @@ namespace PromptMythmakerHost
             menu.Items.Add(makeItem("中英实时语音听写\tAlt+V", "voice", (s, e) => { ExpandFromPet(); SendToWeb("toggle-voice", null); }));
             menu.Items.Add(makeItem("历史与数据洞察", "history", (s, e) => _historyForm.OpenAndActivate(TopMost)));
             menu.Items.Add(makeItem("打开偏好设置", "settings", (s, e) => _settingsForm.OpenAndActivate(TopMost)));
+            menu.Items.Add(makeItem("检查软件更新", "update", (s, e) => _settingsForm.OpenAndActivate(TopMost, "open-update-panel")));
 
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(makeItem("桌面行为", "header", null));
@@ -1286,7 +1382,7 @@ namespace PromptMythmakerHost
             _sharedMenu = menu;
             _sharedMenu.SetLightTheme(_skin == "daylight");
             _trayIcon = new NotifyIcon();
-            _trayIcon.Text = "（土豆姐版）提示词翻译器 v6.0";
+            _trayIcon.Text = "（土豆姐版）提示词翻译器 v6.1";
             _trayIcon.Icon = Icon;
             _trayIcon.Visible = true;
             _trayIcon.DoubleClick += (s, e) => ToggleVisibility();
@@ -1297,6 +1393,9 @@ namespace PromptMythmakerHost
             _petForm.SetReduceMotion(_reduceMotion);
             _petForm.ClickedOpen += () => ExpandFromPet();
             _petForm.DoubleClickedVoice += () => { ExpandFromPet(); SendToWeb("toggle-voice", null); };
+
+            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+            StartSingleInstanceWakeListener();
 
             _blurPetTimer = new System.Windows.Forms.Timer { Interval = 180 };
             _blurPetTimer.Tick += (s, e) =>
@@ -1401,6 +1500,21 @@ namespace PromptMythmakerHost
                 _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
                 _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
                 _webView.CoreWebView2.WebMessageReceived += OnWebMessage;
+                _webView.CoreWebView2.ProcessFailed += (s, args) =>
+                {
+                    try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && !_reallyExiting && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload(); })); } catch { }
+                };
+                _webView.CoreWebView2.NavigationCompleted += (s, args) =>
+                {
+                    if (!args.IsSuccess && !IsDisposed && !_reallyExiting)
+                    {
+                        EnsureBackendAsync();
+                        Task.Delay(1200).ContinueWith(_ =>
+                        {
+                            try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && !_reallyExiting && _webView.CoreWebView2 != null) _webView.CoreWebView2.Navigate("http://127.0.0.1:18765/?host=1"); })); } catch { }
+                        });
+                    }
+                };
                 _webView.CoreWebView2.NewWindowRequested += (s, args) =>
                 {
                     args.Handled = true;
@@ -1408,8 +1522,9 @@ namespace PromptMythmakerHost
                 };
                 _webView.CoreWebView2.PermissionRequested += (s, args) =>
                 {
-                    if (args.PermissionKind == CoreWebView2PermissionKind.Microphone ||
-                        args.PermissionKind == CoreWebView2PermissionKind.ClipboardRead)
+                    if (args.Uri != null && args.Uri.StartsWith("http://127.0.0.1:18765/", StringComparison.OrdinalIgnoreCase) &&
+                        (args.PermissionKind == CoreWebView2PermissionKind.Microphone ||
+                         args.PermissionKind == CoreWebView2PermissionKind.ClipboardRead))
                     {
                         args.State = CoreWebView2PermissionState.Allow;
                     }
@@ -1436,6 +1551,16 @@ namespace PromptMythmakerHost
             lock (_backendLock)
             {
                 if (_reallyExiting || IsPortOpen(18765)) return;
+                if (_backendProc != null)
+                {
+                    try
+                    {
+                        if (!_backendProc.HasExited) return;
+                    }
+                    catch { }
+                    try { _backendProc.Dispose(); } catch { }
+                    _backendProc = null;
+                }
                 string pyExe = Path.Combine(_rootDir, "runtime", "python", "pythonw.exe");
                 if (!File.Exists(pyExe)) pyExe = Path.Combine(_rootDir, "runtime", "python", "python.exe");
                 string script = Path.Combine(_rootDir, "backend.py");
@@ -1451,7 +1576,14 @@ namespace PromptMythmakerHost
                     CreateNoWindow = true
                 };
                 psi.EnvironmentVariables["PYTHONDONTWRITEBYTECODE"] = "1";
-                _backendProc = Process.Start(psi);
+                try
+                {
+                    _backendProc = Process.Start(psi);
+                }
+                catch
+                {
+                    return;
+                }
 
                 for (int i = 0; i < 40; i++)
                 {
@@ -1459,6 +1591,46 @@ namespace PromptMythmakerHost
                     Thread.Sleep(100);
                 }
             }
+        }
+
+        private void OnDisplaySettingsChanged(object sender, EventArgs e)
+        {
+            try
+            {
+                BeginInvoke((MethodInvoker)(() =>
+                {
+                    Win32Helper.EnsureOnVisibleScreen(this);
+                    Win32Helper.EnsureOnVisibleScreen(_petForm);
+                    Win32Helper.EnsureOnVisibleScreen(_settingsForm);
+                    Win32Helper.EnsureOnVisibleScreen(_historyForm);
+                }));
+            }
+            catch { }
+        }
+
+        private void StartSingleInstanceWakeListener()
+        {
+            try
+            {
+                _wakeEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\PromptMythmakerWinWakeEvent");
+                _wakeListenerThread = new Thread(() =>
+                {
+                    while (!_reallyExiting && !_cleanedUp)
+                    {
+                        try
+                        {
+                            if (_wakeEvent.WaitOne(1000))
+                            {
+                                if (_reallyExiting || _cleanedUp) break;
+                                BeginInvoke((MethodInvoker)(() => ExpandFromPet()));
+                            }
+                        }
+                        catch { break; }
+                    }
+                }) { IsBackground = true };
+                _wakeListenerThread.Start();
+            }
+            catch { }
         }
 
         private static bool IsPortOpen(int port)
@@ -1505,6 +1677,7 @@ namespace PromptMythmakerHost
         {
             Hide();
             _petForm.TopMost = TopMost;
+            Win32Helper.EnsureOnVisibleScreen(_petForm);
             _petForm.Show();
             _petForm.RenderPetFrame();
         }
@@ -1518,6 +1691,7 @@ namespace PromptMythmakerHost
         private void ExpandFromPet()
         {
             _petForm.Hide();
+            Win32Helper.EnsureOnVisibleScreen(this);
             Show();
             WindowState = FormWindowState.Normal;
             Win32Helper.EnableAntiAliasedTransparentFrame(this);
@@ -1605,6 +1779,14 @@ namespace PromptMythmakerHost
                     else if (action == "open-settings-window")
                     {
                         _settingsForm.OpenAndActivate(TopMost);
+                    }
+                    else if (action == "open-update-check")
+                    {
+                        _settingsForm.OpenAndActivate(TopMost, "open-update-panel");
+                    }
+                    else if (action == "exit-for-update")
+                    {
+                        ExitAll();
                     }
                     else if (action == "open-history-window")
                     {
@@ -1758,10 +1940,39 @@ namespace PromptMythmakerHost
             catch { }
         }
 
+        private void KillOrphanAppBackends()
+        {
+            try
+            {
+                string targetRoot = _rootDir.TrimEnd('\\') + "\\";
+                foreach (string pname in new[] { "pythonw", "python" })
+                {
+                    foreach (var p in Process.GetProcessesByName(pname))
+                    {
+                        try
+                        {
+                            string exePath = p.MainModule != null ? p.MainModule.FileName : "";
+                            if (!string.IsNullOrEmpty(exePath) && exePath.StartsWith(targetRoot, StringComparison.OrdinalIgnoreCase))
+                            {
+                                p.Kill();
+                                p.WaitForExit(1500);
+                            }
+                        }
+                        catch { }
+                        finally { try { p.Dispose(); } catch { } }
+                    }
+                }
+            }
+            catch { }
+        }
+
         private void Cleanup()
         {
             if (_cleanedUp) return;
             _cleanedUp = true;
+            _reallyExiting = true;
+            try { SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged; } catch { }
+            try { if (_wakeEvent != null) { _wakeEvent.Set(); _wakeEvent.Dispose(); _wakeEvent = null; } } catch { }
             try
             {
                 if (IsHandleCreated)
@@ -1771,11 +1982,12 @@ namespace PromptMythmakerHost
                 }
             }
             catch { }
-            try { _blurPetTimer.Stop(); _blurPetTimer.Dispose(); } catch { }
             try { _watchdogTimer.Stop(); _watchdogTimer.Dispose(); } catch { }
+            try { _blurPetTimer.Stop(); _blurPetTimer.Dispose(); } catch { }
             try { _settingsForm.ForceClose(); } catch { }
             try { _historyForm.ForceClose(); } catch { }
             try { _petForm.Hide(); _petForm.Dispose(); } catch { }
+            try { if (_webView != null && !_webView.IsDisposed) _webView.Dispose(); } catch { }
             try
             {
                 _trayIcon.Visible = false;
@@ -1784,20 +1996,24 @@ namespace PromptMythmakerHost
             }
             catch { }
             try { _sharedMenu.Dispose(); } catch { }
-            try
+            lock (_backendLock)
             {
-                if (_backendProc != null)
+                TryGracefulShutdownBackend();
+                try
                 {
-                    TryGracefulShutdownBackend();
-                    if (!_backendProc.HasExited && !_backendProc.WaitForExit(700))
+                    if (_backendProc != null)
                     {
-                        _backendProc.Kill();
+                        if (!_backendProc.HasExited && !_backendProc.WaitForExit(2000))
+                        {
+                            _backendProc.Kill();
+                        }
+                        _backendProc.Dispose();
+                        _backendProc = null;
                     }
-                    _backendProc.Dispose();
-                    _backendProc = null;
                 }
+                catch { }
+                KillOrphanAppBackends();
             }
-            catch { }
             try
             {
                 if (_ownsCustomIcon && Icon != null) Icon.Dispose();
@@ -1812,9 +2028,20 @@ namespace PromptMythmakerHost
         public static void Main()
         {
             bool createdNew;
-            using (var mutex = new Mutex(true, "Global\\PromptMythmakerWinSingleInstanceV60", out createdNew))
+            using (var mutex = new Mutex(true, "Local\\PromptMythmakerWinSingleInstanceV60", out createdNew))
             {
-                if (!createdNew) return;
+                if (!createdNew)
+                {
+                    try
+                    {
+                        using (var wake = EventWaitHandle.OpenExisting("Local\\PromptMythmakerWinWakeEvent"))
+                        {
+                            wake.Set();
+                        }
+                    }
+                    catch { }
+                    return;
+                }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.Run(new FloatingForm(AppDomain.CurrentDomain.BaseDirectory));

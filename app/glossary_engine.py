@@ -14,9 +14,11 @@
 """
 
 import json
+import math
 import os
 import re
 import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -493,7 +495,9 @@ class GlossaryManager:
         self.load()
 
     def _normalize_entry(self, raw: dict) -> dict:
-        canonical = _sanitize_text_token((raw or {}).get("canonical"), 48)
+        if not isinstance(raw, dict):
+            return None
+        canonical = _sanitize_text_token(raw.get("canonical"), 48)
         if not canonical:
             return None
         eid = _sanitize_text_token(raw.get("id"), 40) or ("term_" + uuid.uuid4().hex[:8])
@@ -513,6 +517,16 @@ class GlossaryManager:
             "hitCount": hit_cnt
         }
 
+    @staticmethod
+    def _safe_float(val, default: float, lo: float, hi: float) -> float:
+        try:
+            f = float(val)
+            if not math.isfinite(f):
+                return default
+            return max(lo, min(hi, round(f, 2)))
+        except (ValueError, TypeError):
+            return default
+
     def load(self) -> dict:
         with self.lock:
             if self.file.exists():
@@ -521,7 +535,10 @@ class GlossaryManager:
                     if isinstance(raw, dict):
                         entries = []
                         seen_ids = set()
-                        for it in (raw.get("entries") or []):
+                        raw_entries = raw.get("entries")
+                        if not isinstance(raw_entries, list):
+                            raw_entries = []
+                        for it in raw_entries:
                             norm = self._normalize_entry(it)
                             if norm and norm["id"] not in seen_ids:
                                 seen_ids.add(norm["id"])
@@ -530,18 +547,23 @@ class GlossaryManager:
                             "version": 3,
                             "enabled": bool(raw.get("enabled", True)),
                             "autoInjectHotwords": bool(raw.get("autoInjectHotwords", True)),
-                            "fuzzyThreshold": max(0.55, min(0.95, float(raw.get("fuzzyThreshold", 0.78)))),
-                            "contextBoost": max(0.0, min(0.35, float(raw.get("contextBoost", 0.18)))),
+                            "fuzzyThreshold": self._safe_float(raw.get("fuzzyThreshold", 0.78), 0.78, 0.55, 0.95),
+                            "contextBoost": self._safe_float(raw.get("contextBoost", 0.18), 0.18, 0.0, 0.35),
                             "entries": entries
                         }
-                        # v6.0.2 增量合并（version < 3）：补齐新增词条、防误伤黑名单、上下文门禁与上下文触发词，并持久化为 version 3
-                        orig_ver = int(raw.get("version", 1) or 1)
+                        try:
+                            orig_ver = int(raw.get("version", 1) or 1)
+                        except (ValueError, TypeError):
+                            orig_ver = 1
                         if orig_ver < 3:
                             self._merge_v3_defaults_unlocked()
                         return self.snapshot()
                 except Exception:
-                    pass
-            # 首次初始化写入默认高价值术语库
+                    try:
+                        bak = self.file.with_name(f"{self.file.name}.corrupt.{int(time.time())}.bak")
+                        bak.write_bytes(self.file.read_bytes())
+                    except Exception:
+                        pass
             self._data = json.loads(json.dumps(DEFAULT_GLOSSARY_DATA, ensure_ascii=False))
             self._data["version"] = 3
             self._persist_unlocked()
@@ -589,20 +611,15 @@ class GlossaryManager:
         if not isinstance(patch, dict):
             raise ValueError("术语库配置格式无效。")
         with self.lock:
+            candidate = json.loads(json.dumps(self._data, ensure_ascii=False))
             if "enabled" in patch:
-                self._data["enabled"] = bool(patch["enabled"])
+                candidate["enabled"] = bool(patch["enabled"])
             if "autoInjectHotwords" in patch:
-                self._data["autoInjectHotwords"] = bool(patch["autoInjectHotwords"])
+                candidate["autoInjectHotwords"] = bool(patch["autoInjectHotwords"])
             if "fuzzyThreshold" in patch:
-                try:
-                    self._data["fuzzyThreshold"] = max(0.55, min(0.95, round(float(patch["fuzzyThreshold"]), 2)))
-                except (ValueError, TypeError):
-                    pass
+                candidate["fuzzyThreshold"] = self._safe_float(patch["fuzzyThreshold"], candidate.get("fuzzyThreshold", 0.78), 0.55, 0.95)
             if "contextBoost" in patch:
-                try:
-                    self._data["contextBoost"] = max(0.0, min(0.35, round(float(patch["contextBoost"]), 2)))
-                except (ValueError, TypeError):
-                    pass
+                candidate["contextBoost"] = self._safe_float(patch["contextBoost"], candidate.get("contextBoost", 0.18), 0.0, 0.35)
             if "entries" in patch:
                 if not isinstance(patch["entries"], list):
                     raise ValueError("entries 必须为数组。")
@@ -615,7 +632,8 @@ class GlossaryManager:
                     if norm and norm["id"] not in seen_ids:
                         seen_ids.add(norm["id"])
                         entries.append(norm)
-                self._data["entries"] = entries
+                candidate["entries"] = entries
+            self._data = candidate
             self._persist_unlocked()
             return self.snapshot()
 
@@ -631,7 +649,7 @@ class GlossaryManager:
         - action == 'undo_blacklist': 将误替换词加入黑名单，并从 aliases 中剔除（防再次误换）
         - action == 'remember_alias': 将模糊命中的错词沉淀为显式别名（以后 100% 确定性秒换）
         """
-        w = str(word or "").strip()[:40]
+        w = _sanitize_text_token(word, 40)
         if not term_id or not w:
             return {"ok": False, "message": "缺少词条 ID 或反馈词。"}
         with self.lock:
@@ -644,14 +662,20 @@ class GlossaryManager:
                 return {"ok": False, "message": "未找到对应术语词条。"}
             wl = w.lower()
             if action == "undo_blacklist":
+                if wl == target["canonical"].lower():
+                    return {"ok": False, "message": "不能将规范词本身加入防误伤黑名单。"}
                 target["aliases"] = [a for a in target["aliases"] if a.lower() != wl]
                 if not any(b.lower() == wl for b in target["blacklist"]):
+                    if len(target["blacklist"]) >= 30:
+                        target["blacklist"] = target["blacklist"][-29:]
                     target["blacklist"].append(w)
                 self._persist_unlocked()
                 return {"ok": True, "message": f"已将「{w}」加入 {target['canonical']} 的防误伤黑名单。", "glossary": self.snapshot()}
             if action == "remember_alias":
                 target["blacklist"] = [b for b in target["blacklist"] if b.lower() != wl]
                 if wl != target["canonical"].lower() and not any(a.lower() == wl for a in target["aliases"]):
+                    if len(target["aliases"]) >= 30:
+                        target["aliases"] = target["aliases"][-29:]
                     target["aliases"].append(w)
                 self._persist_unlocked()
                 return {"ok": True, "message": f"已记住别名「{w} → {target['canonical']}」，下次将精准替换。", "glossary": self.snapshot()}
@@ -868,8 +892,8 @@ class GlossaryManager:
         # ---------- Level 2 + Level 3：英文模糊音素 + 编辑距离 + 上下文共现加权 ----------
         ascii_entries = [e for e in entries if _is_ascii_term(e["canonical"])]
         if ascii_entries:
-            # 双保险：显式跳过所有保护令牌区间 \uE000...\uE001，绝不扫描令牌内部或跨令牌拼 2-gram
-            tok_ranges = [(m.start(), m.end()) for m in re.finditer(r"\uE000[^\uE001]*\uE001", out)]
+            # 双保险：显式跳过本次 nonce 绑定的保护令牌区间，防孤立 \uE000 误吞后续文本
+            tok_ranges = [(m.start(), m.end()) for m in re.finditer(rf"\uE000{nonce}_\d+\uE001", out)]
             tokens = [
                 m for m in _RE_ASCII_WORD.finditer(out)
                 if not any(m.start() < te and m.end() > ts for ts, te in tok_ranges)
