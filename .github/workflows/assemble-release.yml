@@ -1,0 +1,44 @@
+name: Assemble Windows Release Installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v6.0.0)'
+        required: true
+        default: 'v6.0.0'
+      expected_sha256:
+        description: 'Expected uppercase SHA-256 of PromptMythmaker-Setup-v6.0-win64.exe'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download parts, verify SHA-256, upload single installer & publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          EXPECTED: ${{ inputs.expected_sha256 }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/assemble && cd /tmp/assemble
+          gh release download "$TAG" -R "${{ github.repository }}" -p "installer.part*"
+          ls -lh installer.part*
+          cat installer.part* > PromptMythmaker-Setup-v6.0-win64.exe
+          ACTUAL=$(sha256sum PromptMythmaker-Setup-v6.0-win64.exe | awk '{print toupper($1)}')
+          echo "EXPECTED=$EXPECTED"
+          echo "ACTUAL=$ACTUAL"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "SHA-256 mismatch!" >&2
+            exit 1
+          fi
+          gh release upload "$TAG" PromptMythmaker-Setup-v6.0-win64.exe -R "${{ github.repository }}" --clobber
+          for f in installer.part*; do
+            gh release delete-asset "$TAG" "$f" -R "${{ github.repository }}" --yes
+          done
+          gh release edit "$TAG" -R "${{ github.repository }}" --draft=false --latest
+          gh release view "$TAG" -R "${{ github.repository }}" --json tagName,isDraft,url,assets
