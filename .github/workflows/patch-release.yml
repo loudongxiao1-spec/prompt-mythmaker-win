@@ -51,33 +51,20 @@ jobs:
           $baseExe = Join-Path $work $env:SOURCE_ASSET
           if (-not (Test-Path $baseExe)) { throw "Base installer missing: $baseExe" }
 
-          $proc = Start-Process -FilePath $baseExe `
-            -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=`"$unpacked`"" -Wait -PassThru
+          $proc = Start-Process -FilePath $baseExe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=`"$unpacked`"" -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "Silent unpack failed with exit $($proc.ExitCode)" }
 
-          # 清理 Inno Setup 安装时生成的卸载程序文件与过期旧资源
           Remove-Item (Join-Path $unpacked 'unins*.exe') -Force -ErrorAction SilentlyContinue
           Remove-Item (Join-Path $unpacked 'unins*.dat') -Force -ErrorAction SilentlyContinue
           Remove-Item (Join-Path $unpacked 'assets\Avatar_legacy_v2.png') -Force -ErrorAction SilentlyContinue
 
-          # 现场使用 csc.exe 嵌入 app.manifest 编译最新 PromptMythmaker.exe
           $repoApp = Join-Path $env:GITHUB_WORKSPACE 'app'
           $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
           if (-not (Test-Path $csc)) { throw "csc.exe not found at $csc" }
 
-          & $csc `
-            /nologo /target:winexe /optimize+ /utf8output `
-            "/out:$unpacked\PromptMythmaker.exe" `
-            "/win32icon:$unpacked\assets\app.ico" `
-            "/win32manifest:$repoApp\host\app.manifest" `
-            /r:System.dll /r:System.Core.dll /r:System.Drawing.dll `
-            /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll `
-            "/r:$unpacked\Microsoft.Web.WebView2.Core.dll" `
-            "/r:$unpacked\Microsoft.Web.WebView2.WinForms.dll" `
-            "$repoApp\host\FloatingHost.cs"
+          & $csc /nologo /target:winexe /optimize+ /utf8output "/out:$unpacked\PromptMythmaker.exe" "/win32icon:$unpacked\assets\app.ico" "/win32manifest:$repoApp\host\app.manifest" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll "/r:$unpacked\Microsoft.Web.WebView2.Core.dll" "/r:$unpacked\Microsoft.Web.WebView2.WinForms.dll" "$repoApp\host\FloatingHost.cs"
           if ($LASTEXITCODE -ne 0) { throw "C# host compilation failed ($LASTEXITCODE)" }
 
-          # 验证 Win10/11 清单与 PerMonitorV2 DPI 已真实嵌入 EXE
           $exeBytes = [System.IO.File]::ReadAllBytes((Join-Path $unpacked 'PromptMythmaker.exe'))
           $exeText = [System.Text.Encoding]::ASCII.GetString($exeBytes)
           if (-not ($exeText.Contains('8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a') -and $exeText.Contains('PerMonitorV2'))) {
@@ -85,7 +72,6 @@ jobs:
           }
           Write-Host "HOST_COMPILED_OK: Win10/11 + PerMonitorV2 manifest verified."
 
-          # 覆盖注入仓库全部最新源码（含新增 updater.py，0 个人数据泄露）
           Copy-Item (Join-Path $repoApp 'updater.py') (Join-Path $unpacked 'updater.py') -Force
           Copy-Item (Join-Path $repoApp 'backend.py') (Join-Path $unpacked 'backend.py') -Force
           Copy-Item (Join-Path $repoApp 'glossary_engine.py') (Join-Path $unpacked 'glossary_engine.py') -Force
@@ -96,14 +82,8 @@ jobs:
             Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'README.md') (Join-Path $unpacked 'README.md') -Force
           }
 
-          # 写入无 BOM UTF-8 installed.flag
-          [System.IO.File]::WriteAllText(
-            (Join-Path $unpacked 'installed.flag'),
-            "installed=$env:VERSION-win`n",
-            [System.Text.UTF8Encoding]::new($false)
-          )
+          [System.IO.File]::WriteAllText((Join-Path $unpacked 'installed.flag'), "installed=$env:VERSION-win`n", [System.Text.UTF8Encoding]::new($false))
 
-          # Python 语法与隐私强检
           $py = Join-Path $unpacked 'runtime\python\python.exe'
           & $py -m py_compile (Join-Path $unpacked 'updater.py') (Join-Path $unpacked 'glossary_engine.py') (Join-Path $unpacked 'backend.py')
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed" }
@@ -152,30 +132,29 @@ jobs:
           [System.IO.File]::WriteAllText($shaFile, "$sha  $exeName`n", [System.Text.UTF8Encoding]::new($false))
 
           $notesPath = Join-Path $work 'release_notes.md'
-          $notes = @"
-## 提示词翻译器（土豆姐版）v$($env:VERSION) · Windows 10 / 11 正式版
+          $notesLines = @(
+            "## 提示词翻译器（土豆姐版）v$($env:VERSION) · Windows 10 / 11 正式版",
+            "",
+            "### 本次 v$($env:VERSION) 核心升级与全量加固",
+            "1. **全新 GitHub 一键检测更新与无损自动升级**：",
+            "   - 设置页新增「软件更新」面板，托盘右键新增「检查软件更新」，主窗支持启动静默检测更新提示胶囊；",
+            "   - 支持 GitHub Releases 双通道检测、官方域名白名单防 SSRF（兼容 Clash/Sakura CAT 虚拟网卡 Fake-IP）、HTTP Range 断点续传、实时进度/速度/ETA、双源 SHA-256 + PE MZ 魔数强校验、安装前防 TOCTOU 二次校验与自动静默覆盖重启新版；",
+            "   - 升级过程 **100% 保留** %LOCALAPPDATA%\PromptMythmaker 下的个人 API Key、皮肤、3D 形象、历史记录与术语记忆库。",
+            "2. **全 8 大模型服务商协议级深度加固**：",
+            "   - 修复 OpenAI / 中转站 401 误填与 Responses 403 自动回退 Chat Completions、智谱 GLM /api/paas/v4 与非 /v1 兼容、Gemini /v1beta 去重与中转适配、DeepSeek 中转自动剥离 thinking、Claude 中转 404 回退、本机 Ollama 免 Key 绕过代理直连；",
+            "   - 401 / 404 返回清晰中文排查提示；修复跨域重定向泄露授权头、502 HTML 错页误报 JSON 错、JSON 代码块截断抢救与 DPAPI 64 位密钥安全落盘。",
+            "3. **语音、并发与 Win10/11 原生桌面宿主全面加固**：",
+            "   - 修复 ASR 线程 AB-BA 死锁与 PortAudio 回调磁盘 IO、SSE 连接上限保护与优雅退出、净化器保留普通话与编程符号；",
+            "   - 嵌入 Win10/11 supportedOS + PerMonitorV2 高分屏 DPI 清单、WebView2 崩溃自动恢复、双击图标唤醒已有实例、副屏断开自动拉回主屏，以及主窗/历史/设置三窗全链路交互修复。",
+            "",
+            "### 下载与校验",
+            "- 安装包：$exeName（$mb MB · 免管理员权限 · 内置精简 Python 运行时与双离线中英语音模型）",
+            "- SHA-256：$sha",
+            "- 公网双端宣传页：https://loudongxiao1-spec.github.io/prompt-mythmaker-win/",
+            "- 🍎 苹果电脑（macOS）原版仓库（原作者 do同学）：https://github.com/do-tongxue/prompt-mythmaker"
+          )
+          [System.IO.File]::WriteAllText($notesPath, ($notesLines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
 
-### 本次 v$($env:VERSION) 核心升级与全量加固
-1. **全新 GitHub 一键检测更新与无损自动升级**：
-   - 设置页新增「软件更新」面板，托盘右键新增「检查软件更新」，主窗支持启动静默检测更新提示胶囊；
-   - 支持 GitHub Releases 双通道检测、官方域名白名单防 SSRF（兼容 Clash/Sakura CAT 虚拟网卡 Fake-IP）、HTTP Range 断点续传、实时进度/速度/ETA、双源 SHA-256 + PE ``MZ`` 魔数强校验、安装前防 TOCTOU 二次校验与自动静默覆盖重启新版；
-   - 升级过程 **100% 保留** ``%LOCALAPPDATA%\PromptMythmaker`` 下的个人 API Key、皮肤、3D 形象、历史记录与术语记忆库。
-2. **全 8 大模型服务商协议级深度加固**：
-   - 修复 OpenAI / 中转站 401 误填与 Responses 403 自动回退 Chat Completions、智谱 GLM ``/api/paas/v4`` 与非 ``/v1`` 兼容、Gemini ``/v1beta`` 去重与中转适配、DeepSeek 中转自动剥离 ``thinking``、Claude 中转 404 回退、本机 Ollama 免 Key 绕过代理直连；
-   - 401 / 404 返回清晰中文排查提示；修复跨域重定向泄露授权头、502 HTML 错页误报 JSON 错、JSON 代码块截断抢救与 DPAPI 64 位密钥安全落盘。
-3. **语音、并发与 Win10/11 原生桌面宿主全面加固**：
-   - 修复 ASR 线程 AB-BA 死锁与 PortAudio 回调磁盘 IO、SSE 连接上限保护与优雅退出、净化器保留普通话与编程符号；
-   - 嵌入 Win10/11 ``supportedOS`` + ``PerMonitorV2`` 高分屏 DPI 清单、WebView2 崩溃自动恢复、双击图标唤醒已有实例、副屏断开自动拉回主屏，以及主窗/历史/设置三窗全链路交互修复。
-
-### 下载与校验
-- 安装包：``$exeName``（$mb MB · 免管理员权限 · 内置精简 Python 运行时与双离线中英语音模型）
-- SHA-256：``$sha``
-- 公网双端宣传页：https://loudongxiao1-spec.github.io/prompt-mythmaker-win/
-- 🍎 苹果电脑（macOS）原版仓库（原作者 do同学）：https://github.com/do-tongxue/prompt-mythmaker
-"@
-          [System.IO.File]::WriteAllText($notesPath, $notes, [System.Text.UTF8Encoding]::new($false))
-
-          # 创建或覆盖发布目标 Release 并设为 latest
           $ErrorActionPreference = 'Continue'
           gh release view $env:TARGET_TAG -R "${{ github.repository }}" *> $null
           $exists = ($LASTEXITCODE -eq 0)
@@ -189,7 +168,6 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { throw "Release publish failed" }
 
-          # 回写最新 SHA-256 至 GitHub Pages 宣传页、README 与 docs/SHA256.txt
           Set-Location $env:GITHUB_WORKSPACE
           foreach ($fp in @('index.html', 'README.md')) {
             if (Test-Path $fp) {
