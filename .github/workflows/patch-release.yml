@@ -1,0 +1,105 @@
+name: Fast Cloud Patch & Republish Windows v6.0 Installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to update'
+        required: true
+        default: 'v6.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  patch-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout latest repo source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download current Release installer & unpack verified runtime + models
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'pm_patch'
+          $unpacked = Join-Path $work 'build_staging'
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          Set-Location $work
+
+          gh release download $env:TAG -R "${{ github.repository }}" -p "PromptMythmaker-Setup-v6.0-win64.exe"
+          $proc = Start-Process -FilePath (Join-Path $work 'PromptMythmaker-Setup-v6.0-win64.exe') `
+            -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=`"$unpacked`"" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Silent unpack failed with exit $($proc.ExitCode)" }
+
+          # 清理 Inno Setup 安装时生成的卸载程序文件，避免被二次打进包里
+          Remove-Item (Join-Path $unpacked 'unins*.exe') -Force -ErrorAction SilentlyContinue
+          Remove-Item (Join-Path $unpacked 'unins*.dat') -Force -ErrorAction SilentlyContinue
+
+          # 覆盖注入仓库最新修复后的源码文件（0 个人数据泄露）
+          $repoApp = Join-Path $env:GITHUB_WORKSPACE 'app'
+          Copy-Item (Join-Path $repoApp 'backend.py') (Join-Path $unpacked 'backend.py') -Force
+          Copy-Item (Join-Path $repoApp 'glossary_engine.py') (Join-Path $unpacked 'glossary_engine.py') -Force
+          Copy-Item (Join-Path $repoApp 'index.html') (Join-Path $unpacked 'index.html') -Force
+          Copy-Item (Join-Path $repoApp 'css\style.css') (Join-Path $unpacked 'css\style.css') -Force
+          Copy-Item (Join-Path $repoApp 'js\*') (Join-Path $unpacked 'js\') -Force
+
+          # 语法与隐私强检
+          $py = Join-Path $unpacked 'runtime\python\python.exe'
+          & $py -m py_compile (Join-Path $unpacked 'backend.py')
+          if ($LASTEXITCODE -ne 0) { throw "backend.py syntax check failed" }
+          if (Test-Path (Join-Path $unpacked 'data')) { throw "Unexpected data dir!" }
+
+      - name: Recompile full Win64 installer with Inno Setup 6 & republish Release + Pages SHA-256
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'pm_patch'
+          $staging = Join-Path $work 'build_staging'
+          $dist = Join-Path $work 'dist'
+          New-Item -ItemType Directory -Path $dist -Force | Out-Null
+
+          $issPath = Join-Path $work 'installer.iss'
+          $iss = Get-Content -Path (Join-Path $env:GITHUB_WORKSPACE 'app\installer.iss') -Raw -Encoding UTF8
+          $iss = $iss -replace '#define StagingDir .*', ('#define StagingDir "' + $staging + '"')
+          $iss = $iss -replace '#define DistDir .*', ('#define DistDir "' + $dist + '"')
+          Set-Content -Path $issPath -Value $iss -Encoding UTF8
+
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc $issPath
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+          $exe = Join-Path $dist 'PromptMythmaker-Setup-v6.0-win64.exe'
+          $fi = Get-Item $exe
+          $sha = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToUpper()
+          $mb = [math]::Round($fi.Length / 1MB, 2)
+          Write-Host "REBUILT_INSTALLER: $mb MB | SHA256=$sha"
+          if ($mb -lt 580) { throw "Installer size too small: $mb MB" }
+
+          $shaFile = Join-Path $dist 'SHA256.txt'
+          Set-Content -Path $shaFile -Value "$sha  PromptMythmaker-Setup-v6.0-win64.exe" -Encoding UTF8
+
+          gh release upload $env:TAG $exe $shaFile -R "${{ github.repository }}" --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Upload failed" }
+
+          foreach ($fp in @('index.html', 'README.md')) {
+            if (Test-Path $fp) {
+              $txt = Get-Content -Path $fp -Raw -Encoding UTF8
+              $txt = [regex]::Replace($txt, '[0-9A-F]{64}', $sha)
+              Set-Content -Path $fp -Value $txt -Encoding UTF8
+            }
+          }
+          Set-Content -Path 'docs/SHA256.txt' -Value "$sha  PromptMythmaker-Setup-v6.0-win64.exe" -Encoding UTF8
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html README.md docs/SHA256.txt
+          git diff --cached --quiet || (git commit -m "Sync v6.0.0 multi-provider fixed installer SHA-256 ($sha)" && git push)

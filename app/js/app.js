@@ -263,7 +263,7 @@
     openai: {
       label: 'OpenAI / Codex', keyLabel: 'OpenAI API Key',
       keyField: 'openaiApiKey', urlField: 'openaiBaseUrl', modelField: 'openaiModel', hasKeyField: 'hasOpenAIKey',
-      defaultUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4.1',
+      defaultUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-5-mini',
       dotId: 'provDotOpenai', subId: 'provSubOpenai'
     },
     gemini: {
@@ -293,7 +293,7 @@
     glm: {
       label: '智谱 BigModel GLM', keyLabel: '智谱 API Key',
       keyField: 'glmApiKey', urlField: 'glmBaseUrl', modelField: 'glmModel', hasKeyField: 'hasGlmKey',
-      defaultUrl: 'https://open.bigmodel.cn/api/paas/v4', defaultModel: 'glm-5',
+      defaultUrl: 'https://open.bigmodel.cn/api/paas/v4', defaultModel: 'glm-5.3-flash',
       dotId: 'provDotGlm', subId: 'provSubGlm'
     },
     custom: {
@@ -1951,6 +1951,7 @@
 
       MK.setButtonState(saveSettingsBtn, 'done');
       saveSettingsText.textContent = '已保存同步';
+      settingsSaveMsg.style.color = '';
       settingsSaveMsg.textContent = '所有更改已即时同步至主浮窗';
       setTimeout(() => {
         MK.setButtonState(saveSettingsBtn, 'idle');
@@ -1958,9 +1959,15 @@
         settingsSaveMsg.textContent = '';
       }, 2000);
     } catch (err) {
+      const msg = (err && err.message) ? err.message : '保存失败，请确认本地后端在线';
       MK.setButtonState(saveSettingsBtn, 'idle');
       saveSettingsText.textContent = '保存并同步';
-      settingsSaveMsg.textContent = (err && err.message) ? err.message : '保存失败，请确认本地后端在线';
+      settingsSaveMsg.style.color = '#ff6b6b';
+      settingsSaveMsg.textContent = '⚠ ' + msg;
+      if (apiTestMsg) {
+        apiTestMsg.textContent = '⚠ ' + msg;
+        apiTestMsg.className = 'api-test-msg err';
+      }
     }
   }
 
@@ -3356,6 +3363,14 @@
   });
 
   setApiKey.addEventListener('input', () => updateActiveModelBanner());
+
+  setApiBaseUrl.addEventListener('change', () => {
+    const val = (setApiKey.value || '').trim();
+    if (val.includes('••••') && apiTestMsg) {
+      apiTestMsg.textContent = '提示：若切换了新的中转域名，为防止旧密钥外泄，请顺手重新粘贴该域名对应的 API Key 后再测试或保存。';
+      apiTestMsg.className = 'api-test-msg';
+    }
+  });
 
   // 外观与形象：实时预览并即时保存同步至全部窗口与桌宠
   if (skinPickerGrid) {

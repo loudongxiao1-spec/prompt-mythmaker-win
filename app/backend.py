@@ -173,15 +173,17 @@ PRESET_MODELS = {
     "deepseek": [
         {"id": "deepseek-flash", "label": "DeepSeek-V4.1-Flash (deepseek-flash · 极速推荐)"},
         {"id": "deepseek-v4-pro", "label": "DeepSeek-V4-Pro (deepseek-v4-pro · 深度推理)"},
-        {"id": "deepseek-v4-flash", "label": "DeepSeek-V4-Flash (deepseek-v4-flash · 兼容路由)"}
+        {"id": "deepseek-v4-flash", "label": "DeepSeek-V4-Flash (deepseek-v4-flash · 兼容路由)"},
+        {"id": "deepseek-chat", "label": "DeepSeek Chat (deepseek-chat · 通用兼容)"},
+        {"id": "deepseek-reasoner", "label": "DeepSeek Reasoner (deepseek-reasoner · 兼容推理)"}
     ],
     "openai": [
-        {"id": "gpt-4.1", "label": "GPT-4.1 (gpt-4.1 · 稳定通用推荐)"},
+        {"id": "gpt-5-mini", "label": "GPT-5 Mini (gpt-5-mini · 极速性价比推荐)"},
         {"id": "gpt-5", "label": "GPT-5 (gpt-5 · 旗舰推理)"},
-        {"id": "gpt-5-mini", "label": "GPT-5 Mini (gpt-5-mini · 高性价比极速)"},
         {"id": "gpt-5.3-codex", "label": "GPT-5.3 Codex (gpt-5.3-codex · 编码专精)"},
-        {"id": "gpt-6-luna", "label": "GPT-6 Luna (gpt-6-luna · 极速响应)"},
+        {"id": "gpt-6-luna", "label": "GPT-6 Luna (gpt-6-luna · 新一代极速)"},
         {"id": "gpt-6.3-astra", "label": "GPT-6.3 Astra (gpt-6.3-astra · 旗舰编码/推理)"},
+        {"id": "gpt-4.1", "label": "GPT-4.1 (gpt-4.1 · 兼容旧中转)"},
         {"id": "gpt-4o-mini", "label": "GPT-4o Mini (gpt-4o-mini · 轻量兼容)"}
     ],
     "gemini": [
@@ -189,8 +191,7 @@ PRESET_MODELS = {
         {"id": "gemini-pro-latest", "label": "Gemini Pro 最新版 (gemini-pro-latest · 强推理)"},
         {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash (gemini-3.8-flash · 推荐)"},
         {"id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash Lite (gemini-3.5-flash-lite · 超轻)"},
-        {"id": "gemini-4-carbon", "label": "Gemini 4 Carbon (gemini-4-carbon · 深度推理)"},
-        {"id": "gemini-4-neon", "label": "Gemini 4 Neon (gemini-4-neon · 旗舰)"}
+        {"id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash (gemini-2.5-flash · 兼容中转)"}
     ],
     "claude": [
         {"id": "claude-sonnet-5-6", "label": "Claude Sonnet 5.6 (claude-sonnet-5-6 · 平衡主力)"},
@@ -198,32 +199,33 @@ PRESET_MODELS = {
         {"id": "claude-haiku-5-5", "label": "Claude Haiku 5.5 (claude-haiku-5-5 · 极速轻量)"}
     ],
     "qwen": [
-        {"id": "qwen-max", "label": "通义千问 Max (qwen-max · 旗舰)"},
         {"id": "qwen-plus", "label": "通义千问 Plus (qwen-plus · 均衡推荐)"},
+        {"id": "qwen-max", "label": "通义千问 Max (qwen-max · 旗舰)"},
         {"id": "qwen-flash", "label": "通义千问 Flash (qwen-flash · 极速)"},
         {"id": "qwen-coder-plus", "label": "通义千问 Coder Plus (qwen-coder-plus · 代码)"}
     ],
     "kimi": [
         {"id": "kimi-k3", "label": "Kimi K3 (kimi-k3 · 主力旗舰)"},
-        {"id": "kimi-k2.6", "label": "Kimi K2.6 (kimi-k2.6 · 长文)"},
-        {"id": "kimi-k2.5", "label": "Kimi K2.5 (kimi-k2.5 · 稳定)"}
+        {"id": "kimi-k3.1-pro", "label": "Kimi K3.1 Pro (kimi-k3.1-pro · 深度推理)"},
+        {"id": "kimi-k2.5", "label": "Kimi K2.5 (kimi-k2.5 · 稳定兼容)"}
     ],
     "glm": [
-        {"id": "glm-5", "label": "智谱 GLM-5 (glm-5 · 主力旗舰)"},
-        {"id": "glm-5.3", "label": "智谱 GLM-5.3 (glm-5.3 · 强推理)"},
-        {"id": "glm-5.3-flash", "label": "智谱 GLM-5.3 Flash (glm-5.3-flash · 极速)"}
+        {"id": "glm-5.3", "label": "智谱 GLM-5.3 (glm-5.3 · 主力强推理)"},
+        {"id": "glm-5.3-flash", "label": "智谱 GLM-5.3 Flash (glm-5.3-flash · 极速推荐)"},
+        {"id": "glm-5", "label": "智谱 GLM-5 (glm-5 · 旗舰)"},
+        {"id": "glm-4.7-flashx", "label": "智谱 GLM-4.7 FlashX (glm-4.7-flashx · 兼容轻量)"}
     ],
     "custom": []
 }
 
 PROVIDER_SPEC = {
     "deepseek": ("deepseekApiKey", "deepseekBaseUrl", "deepseekModel", "https://api.deepseek.com", "deepseek-flash", "DeepSeek 官方"),
-    "openai":   ("openaiApiKey",   "openaiBaseUrl",   "openaiModel",   "https://api.openai.com/v1", "gpt-4.1", "OpenAI / Codex"),
+    "openai":   ("openaiApiKey",   "openaiBaseUrl",   "openaiModel",   "https://api.openai.com/v1", "gpt-5-mini", "OpenAI / Codex"),
     "gemini":   ("geminiApiKey",   "geminiBaseUrl",   "geminiModel",   "https://generativelanguage.googleapis.com", "gemini-flash-latest", "Google Gemini"),
     "claude":   ("claudeApiKey",   "claudeBaseUrl",   "claudeModel",   "https://api.anthropic.com", "claude-sonnet-5-6", "Anthropic Claude"),
     "qwen":     ("qwenApiKey",     "qwenBaseUrl",     "qwenModel",     "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus", "阿里云百炼 (Qwen)"),
     "kimi":     ("kimiApiKey",     "kimiBaseUrl",     "kimiModel",     "https://api.moonshot.cn/v1", "kimi-k3", "月之暗面 (Kimi)"),
-    "glm":      ("glmApiKey",      "glmBaseUrl",      "glmModel",      "https://open.bigmodel.cn/api/paas/v4", "glm-5", "智谱 BigModel (GLM)"),
+    "glm":      ("glmApiKey",      "glmBaseUrl",      "glmModel",      "https://open.bigmodel.cn/api/paas/v4", "glm-5.3-flash", "智谱 BigModel (GLM)"),
     "custom":   ("customApiKey",   "customBaseUrl",   "customModel",   "https://api.openai.com/v1", "", "自定义接口")
 }
 
@@ -785,7 +787,7 @@ def _build_user_payload_text(user_input: str, is_retranslate: bool = False, retr
 
 def _is_openai_reasoning_or_new_model(prov: str, model: str) -> bool:
     m = (model or "").strip().lower()
-    if prov != "openai":
+    if prov not in ("openai", "custom"):
         return False
     return (
         m.startswith("gpt-5")
@@ -797,10 +799,87 @@ def _is_openai_reasoning_or_new_model(prov: str, model: str) -> bool:
     )
 
 
+def _is_local_base_url(base_url: str) -> bool:
+    try:
+        host = (urllib.parse.urlparse((base_url or "").strip()).hostname or "").lower()
+        return host in ("127.0.0.1", "localhost")
+    except Exception:
+        return False
+
+
+def _join_api_endpoint(base_url: str, suffix: str) -> str:
+    """统一兼容 /v1、智谱 /api/paas/v4、火山 /api/v3、/openai、完整 endpoint 等各类官方与中转地址，绝不拼出 /v4/v1 导致 404"""
+    u = (base_url or "").strip().rstrip("/")
+    suf = "/" + suffix.lstrip("/")
+    if u.lower().endswith(suf.lower()):
+        return u
+    # 若用户误填了同类端点（例如填了 /chat/completions 但现在要拉 /models），先回退到版本根路径
+    for known in ("/chat/completions", "/responses", "/messages", "/models"):
+        if u.lower().endswith(known):
+            u = u[:-len(known)].rstrip("/")
+            break
+    if re.search(r"/(?:v\d+[a-z0-9._-]*|openai|compatible-mode/v\d+)$", u, re.I):
+        return u + suf
+    return u + "/v1" + suf
+
+
+def _is_openai_compat_gemini(base_url: str, api_key: str) -> bool:
+    u = (base_url or "").strip().rstrip("/").lower()
+    host = (urllib.parse.urlparse(u).hostname or "").lower()
+    if u.endswith("/chat/completions") or u.endswith("/openai") or u.endswith("/v1"):
+        return True
+    if host and "googleapis.com" not in host and (api_key or "").strip().startswith("sk-"):
+        return True
+    return False
+
+
+def _gemini_native_base(base_url: str) -> str:
+    """规范化原生 Gemini 地址，剥离重复的 /v1beta 或 /v1，避免拼出 /v1beta/v1beta"""
+    u = (base_url or "").strip().rstrip("/")
+    u = re.sub(r"/v1beta(?:/models.*)?$", "", u, flags=re.I)
+    u = re.sub(r"/v1(?:/models.*)?$", "", u, flags=re.I)
+    return u.rstrip("/")
+
+
+def _format_provider_http_error(prov: str, code: int, endpoint: str, model: str, err_body: str, api_key: str = "") -> str:
+    label = PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5]
+    host = (urllib.parse.urlparse(endpoint or "").hostname or "").lower()
+    brief = (err_body or "").strip()
+    if len(brief) > 180:
+        brief = brief[:180] + "…"
+    if code == 401:
+        hint = "请检查 API Key 是否有效、未多复制空格。"
+        if prov == "openai" and host == "api.openai.com":
+            k = (api_key or "").strip()
+            if k.startswith("sk-") and not k.startswith(("sk-proj-", "sk-svcacct-", "sk-admin-")):
+                hint = "若您使用的是第三方中转站 Key，请把「接口地址 (Base URL)」改为中转站地址；若为 DeepSeek 等其他厂商 Key，请先切换到对应服务商卡片。"
+            else:
+                hint = "OpenAI 官方拒绝了该密钥：若使用中转站 Key 请修改接口地址 (Base URL)，若为官网直连请核对 Key 是否被撤销或已失效。"
+        elif host in ("api.deepseek.com", "api.anthropic.com", "generativelanguage.googleapis.com", "dashscope.aliyuncs.com", "api.moonshot.cn", "open.bigmodel.cn"):
+            hint = f"{label} 拒绝了该密钥：若您使用的是第三方中转站 Key，请修改接口地址 (Base URL) 或改用「自定义接口」；否则请核对是否选对了服务商卡片与对应密钥。"
+        return f"{label} 鉴权失败 (HTTP 401)：{hint}（原始返回：{brief}）"
+    if code == 402:
+        return f"{label} 账户余额不足 (HTTP 402)：请检查对应平台余额或充值状态。（{brief}）"
+    if code == 403:
+        return f"{label} 权限或地区受限 (HTTP 403)：请检查该 Key 是否有权访问模型「{model}」或网络节点地区限制。（{brief}）"
+    if code == 404:
+        return f"{label} 模型或接口不存在 (HTTP 404)：请检查模型名「{model}」与接口地址「{endpoint}」是否匹配。（{brief}）"
+    if code == 429:
+        return f"{label} 触发限流或额度耗尽 (HTTP 429)：请稍后重试或检查平台配额。（{brief}）"
+    return f"{label} 接口请求失败 (HTTP {code})：{brief}"
+
+
 def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, timeout_sec: int = 75,
                     is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+    if _is_openai_compat_gemini(base_url, api_key):
+        return call_openai_compat_api(
+            user_input, "gemini", api_key, base_url, model,
+            thinking=False, timeout_sec=timeout_sec,
+            is_retranslate=is_retranslate, retranslate_count=retranslate_count, previous_body=previous_body
+        )
     clean_model = model.replace("models/", "").strip()
-    endpoint = f"{base_url}/v1beta/models/{urllib.parse.quote(clean_model)}:generateContent"
+    native_base = _gemini_native_base(base_url)
+    endpoint = f"{native_base}/v1beta/models/{urllib.parse.quote(clean_model)}:generateContent"
     user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
     use_mime_json = True
     t0 = time.time()
@@ -845,7 +924,7 @@ def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, ti
             if e.code in (429, 502, 503, 504) and attempt < 2:
                 time.sleep(1.0)
                 continue
-            raise RuntimeError(f"Gemini 接口失败 (HTTP {e.code})：{err_body}")
+            raise RuntimeError(_format_provider_http_error("gemini", e.code, endpoint, clean_model, err_body, api_key))
         except (urllib.error.URLError, TimeoutError) as e:
             last_err = e
             if attempt < 2:
@@ -885,13 +964,20 @@ def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, ti
 
 def call_claude_api(user_input: str, api_key: str, base_url: str, model: str, timeout_sec: int = 75,
                     is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
-    endpoint = base_url if base_url.endswith("/messages") else (
-        base_url + "/messages" if base_url.endswith("/v1") else base_url + "/v1/messages"
-    )
+    host = (urllib.parse.urlparse(base_url or "").hostname or "").lower()
+    is_official = host == "api.anthropic.com"
+    if (not is_official) and base_url.rstrip("/").lower().endswith("/chat/completions"):
+        return call_openai_compat_api(
+            user_input, "claude", api_key, base_url, model,
+            thinking=False, timeout_sec=timeout_sec,
+            is_retranslate=is_retranslate, retranslate_count=retranslate_count, previous_body=previous_body
+        )
+    endpoint = _join_api_endpoint(base_url, "/messages")
     user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
     t0 = time.time()
     parsed = None
     real_model = model
+    use_bearer_fallback = False
     for attempt in range(3):
         payload = {
             "model": model,
@@ -900,15 +986,18 @@ def call_claude_api(user_input: str, api_key: str, base_url: str, model: str, ti
             "system": POTATO_SYSTEM_PROMPT,
             "messages": [{"role": "user", "content": user_payload}]
         }
+        headers = {
+            "Content-Type": "application/json",
+            "x-api-key": api_key,
+            "anthropic-version": "2023-06-01",
+            "User-Agent": "PromptMythmaker-Win/6.0"
+        }
+        if use_bearer_fallback and not is_official:
+            headers["Authorization"] = f"Bearer {api_key}"
         req = urllib.request.Request(
             endpoint,
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "x-api-key": api_key,
-                "anthropic-version": "2023-06-01",
-                "User-Agent": "PromptMythmaker-Win/6.0"
-            },
+            headers=headers,
             method="POST"
         )
         try:
@@ -920,10 +1009,19 @@ def call_claude_api(user_input: str, api_key: str, base_url: str, model: str, ti
                 err_body = e.read().decode("utf-8", errors="replace")[:260]
             except Exception:
                 pass
+            if (not is_official) and e.code in (404, 405):
+                return call_openai_compat_api(
+                    user_input, "claude", api_key, base_url, model,
+                    thinking=False, timeout_sec=timeout_sec,
+                    is_retranslate=is_retranslate, retranslate_count=retranslate_count, previous_body=previous_body
+                )
+            if (not is_official) and e.code == 401 and not use_bearer_fallback and attempt < 2:
+                use_bearer_fallback = True
+                continue
             if e.code in (429, 502, 503, 504) and attempt < 2:
                 time.sleep(1.0)
                 continue
-            raise RuntimeError(f"Claude 接口失败 (HTTP {e.code})：{err_body}")
+            raise RuntimeError(_format_provider_http_error("claude", e.code, endpoint, model, err_body, api_key))
         except (urllib.error.URLError, TimeoutError) as e:
             if attempt < 2:
                 time.sleep(1.0)
@@ -968,9 +1066,7 @@ def _extract_responses_api_text(resp_obj: dict) -> str:
 
 def call_openai_responses_api(user_input: str, api_key: str, base_url: str, model: str, timeout_sec: int = 75,
                               is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
-    endpoint = base_url if base_url.endswith("/responses") else (
-        base_url + "/responses" if base_url.endswith("/v1") else base_url + "/v1/responses"
-    )
+    endpoint = _join_api_endpoint(base_url, "/responses")
     user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
     use_json_fmt = True
     t0 = time.time()
@@ -1037,20 +1133,19 @@ def call_openai_responses_api(user_input: str, api_key: str, base_url: str, mode
 def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: str, model: str,
                            thinking: bool = False, timeout_sec: int = 75,
                            is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
-    endpoint = base_url if base_url.endswith("/chat/completions") else (
-        base_url + "/chat/completions" if base_url.endswith("/v1") else base_url + "/v1/chat/completions"
-    )
+    endpoint = _join_api_endpoint(base_url, "/chat/completions")
     user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
     is_new_openai = _is_openai_reasoning_or_new_model(prov, model)
     use_json_format = True
     use_max_completion = is_new_openai
     use_temperature = (not is_new_openai)
     cur_thinking = bool(thinking) if prov == "deepseek" else False
+    send_thinking_field = (prov == "deepseek")
     t0 = time.time()
     parsed = None
     real_model = model
 
-    for attempt in range(4):
+    for attempt in range(5):
         token_budget = 8192 if (cur_thinking or is_new_openai) else 3584
         payload = {
             "model": model,
@@ -1067,17 +1162,20 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
             payload["response_format"] = {"type": "json_object"}
         if use_temperature and not cur_thinking:
             payload["temperature"] = 0.55 if is_retranslate else 0.35
-        if prov == "deepseek":
+        if send_thinking_field:
             payload["thinking"] = {"type": "enabled" if cur_thinking else "disabled"}
+
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": "PromptMythmaker-Win/6.0"
+        }
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
 
         req = urllib.request.Request(
             endpoint,
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {api_key}",
-                "User-Agent": "PromptMythmaker-Win/6.0"
-            },
+            headers=headers,
             method="POST"
         )
         try:
@@ -1090,8 +1188,8 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
             except Exception:
                 pass
             low_err = err_body.lower()
-            # HTTP 400 多维自适应参数降级（统一根治 OpenAI 新模型 max_completion_tokens / temperature / response_format / 中转差异）
-            if e.code == 400 and attempt < 3:
+            # HTTP 400 多维自适应参数降级（兼容 OpenAI 新模型 / Kimi / 智谱 / DeepSeek 中转 / Ollama 各类参数差异）
+            if e.code == 400 and attempt < 4:
                 mutated = False
                 if ("max_tokens" in low_err or "max_completion_tokens" in low_err) and not use_max_completion:
                     use_max_completion = True
@@ -1105,23 +1203,29 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
                 if ("response_format" in low_err or "json_object" in low_err or "json" in low_err) and use_json_format:
                     use_json_format = False
                     mutated = True
-                if "thinking" in low_err and cur_thinking:
+                if "thinking" in low_err and send_thinking_field:
                     cur_thinking = False
+                    send_thinking_field = False
                     mutated = True
+                if not mutated:
+                    if send_thinking_field:
+                        cur_thinking = False
+                        send_thinking_field = False
+                        mutated = True
+                    elif use_json_format:
+                        use_json_format = False
+                        mutated = True
+                    elif use_temperature:
+                        use_temperature = False
+                        mutated = True
                 if mutated:
                     continue
-            if e.code in (429, 502, 503, 504) and attempt < 3:
+            if e.code in (429, 502, 503, 504) and attempt < 4:
                 time.sleep(1.2)
                 continue
-            if e.code == 401:
-                raise RuntimeError(f"API Key 鉴权失败 (HTTP 401)：请检查密钥是否正确。{err_body}")
-            if e.code == 402:
-                raise RuntimeError(f"账号余额不足 (HTTP 402)：请检查开放平台余额。{err_body}")
-            if e.code == 404:
-                raise RuntimeError(f"模型或接口不存在 (HTTP 404)：请检查模型名「{model}」。{err_body}")
-            raise RuntimeError(f"接口请求失败 (HTTP {e.code})：{err_body}")
+            raise RuntimeError(_format_provider_http_error(prov, e.code, endpoint, model, err_body, api_key))
         except (urllib.error.URLError, TimeoutError) as e:
-            if attempt < 3:
+            if attempt < 4:
                 time.sleep(1.0)
                 continue
             raise RuntimeError(f"连接 {base_url} 超时或网络波动（已自动重试）：{e}")
@@ -1130,8 +1234,9 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
         real_model = resp_obj.get("model") or model
         choices = resp_obj.get("choices") or []
         if not choices:
-            if attempt < 3:
+            if attempt < 4:
                 cur_thinking = False
+                send_thinking_field = False
                 use_json_format = False
                 continue
             raise RuntimeError("模型未返回 choices 内容。")
@@ -1141,8 +1246,7 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
             parsed = extract_json_object(content)
             break
         except Exception as parse_err:
-            # 思考链耗尽 token 或 response_format 导致空内容/截断时：自动关闭思考并降级重试
-            if attempt < 3:
+            if attempt < 4:
                 if cur_thinking or finish_reason == "length":
                     cur_thinking = False
                 elif use_json_format:
@@ -1163,10 +1267,11 @@ def call_online_llm(user_input: str, settings: dict, timeout_sec: int = 75,
                     is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
     prov, api_key, base_url, model = get_active_credentials(settings)
     label = PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5]
-    if not api_key:
+    allow_empty_key = (prov == "custom" and _is_local_base_url(base_url))
+    if not api_key and not allow_empty_key:
         raise ValueError(f"尚未填写 {label} 的 API Key，请先在独立设置窗口中填入密钥。")
     if not base_url:
-        raise ValueError("请先在设置中填写合法的 https:// 接口地址。")
+        raise ValueError("请先在设置中填写合法的 https:// 接口地址（本机 Ollama 可填 http://127.0.0.1:11434/v1）。")
     if not model:
         raise ValueError("请先在设置中选择或填写在线模型名称。")
     if prov == "gemini":
@@ -1174,17 +1279,18 @@ def call_online_llm(user_input: str, settings: dict, timeout_sec: int = 75,
     if prov == "claude":
         return call_claude_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
     if prov == "openai" and ("codex" in model.lower() or model.lower().startswith("gpt-6") or model.lower().startswith("gpt-5")):
-        # OpenAI Codex / GPT-5 / GPT-6 系列优先走官方 Responses API；鉴权/余额错误直抛，其余平滑回退 Chat Completions
+        # OpenAI Codex / GPT-5 / GPT-6 优先走官方 Responses API；仅 401/402 直抛，中转站禁用 Responses 返回 403/404/405 等平滑回退 Chat Completions
         try:
             return call_openai_responses_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
         except urllib.error.HTTPError as e:
-            if e.code in (401, 402, 403):
+            if e.code in (401, 402):
                 err_b = ""
                 try:
                     err_b = e.read().decode("utf-8", errors="replace")[:260]
                 except Exception:
                     pass
-                raise RuntimeError(f"OpenAI 鉴权或账户额度异常 (HTTP {e.code})：{err_b}")
+                ep = _join_api_endpoint(base_url, "/responses")
+                raise RuntimeError(_format_provider_http_error("openai", e.code, ep, model, err_b, api_key))
         except Exception:
             pass
     return call_openai_compat_api(
@@ -1199,14 +1305,17 @@ def fetch_remote_models(patch: dict):
         prov, api_key, base_url, _ = merge_test_credentials(patch or {})
     except ValueError as e:
         return {"ok": False, "message": str(e), "models": []}
-    if not api_key:
+    allow_empty_key = (prov == "custom" and _is_local_base_url(base_url))
+    if not api_key and not allow_empty_key:
         return {"ok": False, "message": "请先填入 API Key 再拉取实时可用模型列表。", "models": PRESET_MODELS.get(prov, [])}
     if not base_url:
         return {"ok": False, "message": "请先填写合法的 https:// 接口地址。", "models": PRESET_MODELS.get(prov, [])}
 
+    url = ""
     try:
-        if prov == "gemini":
-            url = f"{base_url}/v1beta/models?pageSize=100"
+        if prov == "gemini" and not _is_openai_compat_gemini(base_url, api_key):
+            native_base = _gemini_native_base(base_url)
+            url = f"{native_base}/v1beta/models?pageSize=100"
             req = urllib.request.Request(url, headers={
                 "x-goog-api-key": api_key,
                 "User-Agent": "PromptMythmaker-Win/6.0"
@@ -1221,7 +1330,7 @@ def fetch_remote_models(patch: dict):
                 mid = str(m.get("name") or "").replace("models/", "")
                 if not mid.startswith("gemini-"):
                     continue
-                if any(x in mid for x in ("embedding", "imagen", "veo", "tts", "aqa", "1.0", "1.5", "2.0")):
+                if any(x in mid for x in ("embedding", "imagen", "veo", "tts", "aqa", "1.0", "1.5")):
                     continue
                 disp = m.get("displayName") or mid
                 models.append({"id": mid, "label": f"{disp} ({mid})"})
@@ -1230,12 +1339,16 @@ def fetch_remote_models(patch: dict):
             return {"ok": True, "models": models, "message": f"已实时拉取到 {len(models)} 个可用 Gemini 模型。"}
 
         if prov == "claude":
-            url = base_url + ("/models" if base_url.endswith("/v1") else "/v1/models")
-            req = urllib.request.Request(url, headers={
+            url = _join_api_endpoint(base_url, "/models")
+            headers = {
                 "x-api-key": api_key,
                 "anthropic-version": "2023-06-01",
                 "User-Agent": "PromptMythmaker-Win/6.0"
-            })
+            }
+            host = (urllib.parse.urlparse(base_url).hostname or "").lower()
+            if host != "api.anthropic.com" and api_key:
+                headers["Authorization"] = f"Bearer {api_key}"
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=18) as resp:
                 data = json.loads(resp.read().decode("utf-8", errors="replace"))
             models = [{"id": str(m.get("id") or "").strip(), "label": str(m.get("display_name") or m.get("id") or "").strip()}
@@ -1244,11 +1357,11 @@ def fetch_remote_models(patch: dict):
                 models = PRESET_MODELS["claude"]
             return {"ok": True, "models": models, "message": f"已实时拉取到 {len(models)} 个 Claude 模型。"}
 
-        url = base_url + ("/models" if base_url.endswith("/v1") else "/v1/models")
-        req = urllib.request.Request(url, headers={
-            "Authorization": f"Bearer {api_key}",
-            "User-Agent": "PromptMythmaker-Win/6.0"
-        })
+        url = _join_api_endpoint(base_url, "/models")
+        headers = {"User-Agent": "PromptMythmaker-Win/6.0"}
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req, timeout=18) as resp:
             data = json.loads(resp.read().decode("utf-8", errors="replace"))
         models = [{"id": str(m.get("id") or "").strip(), "label": str(m.get("id") or "").strip()}
@@ -1267,7 +1380,7 @@ def fetch_remote_models(patch: dict):
             err = e.read().decode("utf-8", errors="replace")[:180]
         except Exception:
             pass
-        return {"ok": False, "message": f"拉取模型列表失败 (HTTP {e.code})：{err}", "models": PRESET_MODELS.get(prov, [])}
+        return {"ok": False, "message": _format_provider_http_error(prov, e.code, url or base_url, "models", err, api_key), "models": PRESET_MODELS.get(prov, [])}
     except Exception as e:
         return {"ok": False, "message": f"拉取模型列表失败：{e}", "models": PRESET_MODELS.get(prov, [])}
 
@@ -1277,7 +1390,8 @@ def test_online_connection(patch: dict):
         prov, api_key, base_url, model = merge_test_credentials(patch or {})
     except ValueError as e:
         return {"ok": False, "message": str(e)}
-    if not api_key:
+    allow_empty_key = (prov == "custom" and _is_local_base_url(base_url))
+    if not api_key and not allow_empty_key:
         return {"ok": False, "message": "请先填入 API Key 再测试连接。"}
     if not base_url:
         return {"ok": False, "message": "请先填写合法的 https:// 接口地址。"}
@@ -1285,10 +1399,12 @@ def test_online_connection(patch: dict):
         return {"ok": False, "message": "请先选择或填写模型名称。"}
 
     t0 = time.time()
+    endpoint = base_url
     try:
-        if prov == "gemini":
+        if prov == "gemini" and not _is_openai_compat_gemini(base_url, api_key):
             clean_model = model.replace("models/", "").strip()
-            endpoint = f"{base_url}/v1beta/models/{urllib.parse.quote(clean_model)}:generateContent"
+            native_base = _gemini_native_base(base_url)
+            endpoint = f"{native_base}/v1beta/models/{urllib.parse.quote(clean_model)}:generateContent"
             payload = {
                 "contents": [{"role": "user", "parts": [{"text": "Reply JSON: {\"ok\": true}"}]}],
                 "generationConfig": {"maxOutputTokens": 256, "temperature": 0, "responseMimeType": "application/json"}
@@ -1306,31 +1422,37 @@ def test_online_connection(patch: dict):
             return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"Gemini 链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
 
         if prov == "claude":
-            endpoint = base_url if base_url.endswith("/messages") else (
-                base_url + "/messages" if base_url.endswith("/v1") else base_url + "/v1/messages"
-            )
-            payload = {
-                "model": model,
-                "max_tokens": 64,
-                "messages": [{"role": "user", "content": "Reply JSON: {\"ok\": true}"}]
-            }
-            req = urllib.request.Request(
-                endpoint,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json", "x-api-key": api_key, "anthropic-version": "2023-06-01"},
-                method="POST"
-            )
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                body = json.loads(resp.read().decode("utf-8", errors="replace"))
-            ms = int((time.time() - t0) * 1000)
-            real_model = body.get("model") or model
-            return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"Claude 链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
+            host = (urllib.parse.urlparse(base_url).hostname or "").lower()
+            is_official = host == "api.anthropic.com"
+            if is_official or not base_url.rstrip("/").lower().endswith("/chat/completions"):
+                endpoint = _join_api_endpoint(base_url, "/messages")
+                payload = {
+                    "model": model,
+                    "max_tokens": 64,
+                    "messages": [{"role": "user", "content": "Reply JSON: {\"ok\": true}"}]
+                }
+                headers = {"Content-Type": "application/json", "x-api-key": api_key, "anthropic-version": "2023-06-01"}
+                if not is_official and api_key:
+                    headers["Authorization"] = f"Bearer {api_key}"
+                try:
+                    req = urllib.request.Request(
+                        endpoint,
+                        data=json.dumps(payload).encode("utf-8"),
+                        headers=headers,
+                        method="POST"
+                    )
+                    with urllib.request.urlopen(req, timeout=20) as resp:
+                        body = json.loads(resp.read().decode("utf-8", errors="replace"))
+                    ms = int((time.time() - t0) * 1000)
+                    real_model = body.get("model") or model
+                    return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"Claude 链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
+                except urllib.error.HTTPError as ce:
+                    if is_official or ce.code not in (404, 405):
+                        raise
 
         if prov == "openai" and ("codex" in model.lower() or model.lower().startswith("gpt-6") or model.lower().startswith("gpt-5")):
             try:
-                endpoint = base_url if base_url.endswith("/responses") else (
-                    base_url + "/responses" if base_url.endswith("/v1") else base_url + "/v1/responses"
-                )
+                endpoint = _join_api_endpoint(base_url, "/responses")
                 payload = {"model": model, "input": "ping", "max_output_tokens": 64}
                 req = urllib.request.Request(
                     endpoint,
@@ -1344,20 +1466,19 @@ def test_online_connection(patch: dict):
                 real_model = body.get("model") or model
                 return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"OpenAI Responses 链路可用！模型：{real_model}，耗时 {ms} ms。"}
             except urllib.error.HTTPError as e:
-                if e.code in (401, 402, 403):
+                if e.code in (401, 402):
                     raise
             except Exception:
                 pass
 
-        endpoint = base_url if base_url.endswith("/chat/completions") else (
-            base_url + "/chat/completions" if base_url.endswith("/v1") else base_url + "/v1/chat/completions"
-        )
+        endpoint = _join_api_endpoint(base_url, "/chat/completions")
         is_new_openai = _is_openai_reasoning_or_new_model(prov, model)
         use_json_fmt = True
         use_max_completion = is_new_openai
         use_temp = not is_new_openai
+        send_thinking = (prov == "deepseek")
         body = {}
-        for attempt in range(4):
+        for attempt in range(5):
             payload = {
                 "model": model,
                 "messages": [
@@ -1373,12 +1494,15 @@ def test_online_connection(patch: dict):
                 payload["temperature"] = 0
             if use_json_fmt:
                 payload["response_format"] = {"type": "json_object"}
-            if prov == "deepseek":
+            if send_thinking:
                 payload["thinking"] = {"type": "disabled"}
+            headers = {"Content-Type": "application/json"}
+            if api_key:
+                headers["Authorization"] = f"Bearer {api_key}"
             req = urllib.request.Request(
                 endpoint,
                 data=json.dumps(payload).encode("utf-8"),
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                headers=headers,
                 method="POST"
             )
             try:
@@ -1386,7 +1510,7 @@ def test_online_connection(patch: dict):
                     body = json.loads(resp.read().decode("utf-8", errors="replace"))
                 break
             except urllib.error.HTTPError as e:
-                if e.code == 400 and attempt < 3:
+                if e.code == 400 and attempt < 4:
                     eb = ""
                     try:
                         eb = e.read().decode("utf-8", errors="replace").lower()
@@ -1402,9 +1526,22 @@ def test_online_connection(patch: dict):
                     if "temperature" in eb and use_temp:
                         use_temp = False
                         mutated = True
-                    if use_json_fmt and ("response_format" in eb or "json" in eb or not mutated):
+                    if "thinking" in eb and send_thinking:
+                        send_thinking = False
+                        mutated = True
+                    if use_json_fmt and ("response_format" in eb or "json" in eb):
                         use_json_fmt = False
                         mutated = True
+                    if not mutated:
+                        if send_thinking:
+                            send_thinking = False
+                            mutated = True
+                        elif use_json_fmt:
+                            use_json_fmt = False
+                            mutated = True
+                        elif use_temp:
+                            use_temp = False
+                            mutated = True
                     if mutated:
                         continue
                 raise
@@ -1414,10 +1551,10 @@ def test_online_connection(patch: dict):
     except urllib.error.HTTPError as e:
         err_text = ""
         try:
-            err_text = e.read().decode("utf-8", errors="replace")[:220]
+            err_text = e.read().decode("utf-8", errors="replace")[:260]
         except Exception:
             pass
-        return {"ok": False, "message": f"连接失败 (HTTP {e.code})：{err_text}"}
+        return {"ok": False, "message": _format_provider_http_error(prov, e.code, endpoint, model, err_text, api_key)}
     except Exception as e:
         return {"ok": False, "message": f"连接失败：{e}"}
 
