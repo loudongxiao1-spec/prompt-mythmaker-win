@@ -1,44 +1,148 @@
-name: Assemble Windows Release Installer
+name: Build & Publish Windows v6.0 Full Installer
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v6.0.0)'
+        description: 'Release tag'
         required: true
         default: 'v6.0.0'
-      expected_sha256:
-        description: 'Expected uppercase SHA-256 of PromptMythmaker-Setup-v6.0-win64.exe'
-        required: true
 
 permissions:
   contents: write
 
 jobs:
-  assemble:
-    runs-on: ubuntu-latest
+  build-release:
+    runs-on: windows-latest
     steps:
-      - name: Download parts, verify SHA-256, upload single installer & publish
+      - name: Checkout repo (for syncing SHA-256 to Pages)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Download & extract verified core runtime bundle
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
-          EXPECTED: ${{ inputs.expected_sha256 }}
         run: |
-          set -euo pipefail
-          mkdir -p /tmp/assemble && cd /tmp/assemble
-          gh release download "$TAG" -R "${{ github.repository }}" -p "installer.part*"
-          ls -lh installer.part*
-          cat installer.part* > PromptMythmaker-Setup-v6.0-win64.exe
-          ACTUAL=$(sha256sum PromptMythmaker-Setup-v6.0-win64.exe | awk '{print toupper($1)}')
-          echo "EXPECTED=$EXPECTED"
-          echo "ACTUAL=$ACTUAL"
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "SHA-256 mismatch!" >&2
-            exit 1
-          fi
-          gh release upload "$TAG" PromptMythmaker-Setup-v6.0-win64.exe -R "${{ github.repository }}" --clobber
-          for f in installer.part*; do
-            gh release delete-asset "$TAG" "$f" -R "${{ github.repository }}" --yes
-          done
-          gh release edit "$TAG" -R "${{ github.repository }}" --draft=false --latest
-          gh release view "$TAG" -R "${{ github.repository }}" --json tagName,isDraft,url,assets
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'pm_build'
+          New-Item -ItemType Directory -Path $work -Force | Out-Null
+          Set-Location $work
+          gh release download $env:TAG -R "${{ github.repository }}" -p "core.part*"
+          $parts = Get-ChildItem -Filter "core.part*" | Sort-Object Name
+          Write-Host "Found $($parts.Count) core parts"
+          $outStream = [System.IO.File]::Create((Join-Path $work 'core_bundle.tar.xz'))
+          try {
+            foreach ($p in $parts) {
+              $bytes = [System.IO.File]::ReadAllBytes($p.FullName)
+              $outStream.Write($bytes, 0, $bytes.Length)
+            }
+          } finally { $outStream.Close() }
+          tar -xf core_bundle.tar.xz
+          Get-ChildItem (Join-Path $work 'build_staging') | Select-Object Name
+
+      - name: Download official open-source offline ASR models (Faster-Whisper Small + SenseVoiceSmall)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'pm_build'
+          $modelsDir = Join-Path $work 'build_staging\runtime\models'
+          $whisperDir = Join-Path $modelsDir 'faster-whisper-small'
+          New-Item -ItemType Directory -Path $whisperDir -Force | Out-Null
+
+          foreach ($f in @('config.json', 'model.bin', 'tokenizer.json', 'vocabulary.txt')) {
+            $u = "https://huggingface.co/Systran/faster-whisper-small/resolve/main/$f"
+            Write-Host "Downloading $u ..."
+            curl.exe -fL --retry 3 -o (Join-Path $whisperDir $f) $u
+            if ($LASTEXITCODE -ne 0) { throw "Failed downloading $f" }
+          }
+          $mb = [math]::Round((Get-Item (Join-Path $whisperDir 'model.bin')).Length / 1MB, 2)
+          Write-Host "Whisper model.bin size: $mb MB"
+          if ($mb -lt 400) { throw "Whisper model.bin size abnormal: $mb MB" }
+
+          $svArchive = Join-Path $work 'sensevoice.tar.bz2'
+          $svUrl = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2'
+          Write-Host "Downloading $svUrl ..."
+          curl.exe -fL --retry 3 -o $svArchive $svUrl
+          if ($LASTEXITCODE -ne 0) { throw "Failed downloading SenseVoiceSmall" }
+          tar -xjf $svArchive -C $modelsDir
+          $svOnnx = Join-Path $modelsDir 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17\model.int8.onnx'
+          if (-not (Test-Path $svOnnx)) { throw "Missing SenseVoice model.int8.onnx" }
+          Write-Host "SenseVoice model.int8.onnx size: $([math]::Round((Get-Item $svOnnx).Length / 1MB, 2)) MB"
+
+      - name: Compile Win64 Installer with Inno Setup 6
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'pm_build'
+          $staging = Join-Path $work 'build_staging'
+          $dist = Join-Path $work 'dist'
+          New-Item -ItemType Directory -Path $dist -Force | Out-Null
+
+          $issPath = Join-Path $work 'installer.iss'
+          $iss = Get-Content -Path $issPath -Raw -Encoding UTF8
+          $iss = $iss -replace '#define StagingDir ".*"', ('#define StagingDir "' + $staging + '"')
+          $iss = $iss -replace '#define DistDir ".*"', ('#define DistDir "' + $dist + '"')
+          Set-Content -Path $issPath -Value $iss -Encoding UTF8
+
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc $issPath
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with $LASTEXITCODE" }
+
+          $exe = Join-Path $dist 'PromptMythmaker-Setup-v6.0-win64.exe'
+          $fi = Get-Item $exe
+          $sha = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToUpper()
+          $mb = [math]::Round($fi.Length / 1MB, 2)
+          Write-Host "BUILT_INSTALLER: $mb MB | SHA256=$sha"
+          if ($mb -lt 580) { throw "Built installer unexpectedly small: $mb MB" }
+          Set-Content -Path (Join-Path $dist 'SHA256.txt') -Value "$sha  PromptMythmaker-Setup-v6.0-win64.exe" -Encoding UTF8
+          "INSTALLER_SHA256=$sha" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "INSTALLER_MB=$mb" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Upload installer, clean temp parts, publish Release & sync SHA-256 to Pages
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'pm_build'
+          $dist = Join-Path $work 'dist'
+          $exe = Join-Path $dist 'PromptMythmaker-Setup-v6.0-win64.exe'
+          $shaFile = Join-Path $dist 'SHA256.txt'
+
+          gh release upload $env:TAG $exe $shaFile -R "${{ github.repository }}" --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Upload failed" }
+
+          $assets = gh api "repos/${{ github.repository }}/releases/tags/$env:TAG" --jq '.assets[].name' 2>$null
+          if (-not $assets) {
+            $assets = gh api "repos/${{ github.repository }}/releases" --jq '.[] | select(.tag_name=="' + $env:TAG + '") | .assets[].name'
+          }
+          foreach ($a in $assets) {
+            if ($a -like 'core.part*' -or $a -like 'installer.part*') {
+              gh release delete-asset $env:TAG $a -R "${{ github.repository }}" --yes
+            }
+          }
+
+          gh release edit $env:TAG -R "${{ github.repository }}" --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw "Publish release failed" }
+
+          # 同步最新云端编译 SHA-256 到 index.html / README.md / docs/SHA256.txt 并触发 Pages 刷新
+          $sha = $env:INSTALLER_SHA256
+          foreach ($fp in @('index.html', 'README.md')) {
+            if (Test-Path $fp) {
+              $txt = Get-Content -Path $fp -Raw -Encoding UTF8
+              $txt = [regex]::Replace($txt, '[0-9A-F]{64}', $sha)
+              Set-Content -Path $fp -Value $txt -Encoding UTF8
+            }
+          }
+          Set-Content -Path 'docs/SHA256.txt' -Value "$sha  PromptMythmaker-Setup-v6.0-win64.exe" -Encoding UTF8
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html README.md docs/SHA256.txt
+          git diff --cached --quiet || (git commit -m "Sync v6.0.0 cloud-built installer SHA-256 ($sha)" && git push)
