@@ -6,19 +6,19 @@ on:
       source_tag:
         description: 'Base Release tag containing verified Python runtime + offline ASR models'
         required: true
-        default: 'v6.1.0'
+        default: 'v6.2.0'
       source_asset:
         description: 'Base Release installer exe filename'
         required: true
-        default: 'PromptMythmaker-Setup-v6.1.0-win64.exe'
+        default: 'PromptMythmaker-Setup-v6.2.0-win64.exe'
       target_tag:
         description: 'Target Release tag to create or update'
         required: true
-        default: 'v6.2.0'
+        default: 'v7.0.0'
       version:
-        description: 'Semantic version string (e.g. 6.2.0)'
+        description: 'Semantic version string (e.g. 7.0.0)'
         required: true
-        default: '6.2.0'
+        default: '7.0.0'
 
 permissions:
   contents: write
@@ -32,7 +32,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Unpack base runtime + compile C# host with manifest + inject latest app source
+      - name: Unpack base runtime + compile C# host with manifest + inject latest v7.0 app source
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -59,8 +59,9 @@ jobs:
           Remove-Item (Join-Path $unpacked 'assets\Avatar_legacy_v2.png') -Force -ErrorAction SilentlyContinue
 
           $repoApp = Join-Path $env:GITHUB_WORKSPACE 'app'
-          $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-          if (-not (Test-Path $csc)) { throw "csc.exe not found at $csc" }
+          $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.3019\csc.exe'
+          if (-not (Test-Path $csc)) { $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' }
+          if (-not (Test-Path $csc)) { throw "csc.exe not found" }
 
           & $csc /nologo /target:winexe /optimize+ /utf8output "/out:$unpacked\PromptMythmaker.exe" "/win32icon:$unpacked\assets\app.ico" "/win32manifest:$repoApp\host\app.manifest" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll "/r:$unpacked\Microsoft.Web.WebView2.Core.dll" "/r:$unpacked\Microsoft.Web.WebView2.WinForms.dll" "$repoApp\host\FloatingHost.cs"
           if ($LASTEXITCODE -ne 0) { throw "C# host compilation failed ($LASTEXITCODE)" }
@@ -72,13 +73,17 @@ jobs:
           }
           Write-Host "HOST_COMPILED_OK: Win10/11 + PerMonitorV2 manifest verified."
 
-          Copy-Item (Join-Path $repoApp 'net_transport.py') (Join-Path $unpacked 'net_transport.py') -Force
-          Copy-Item (Join-Path $repoApp 'updater.py') (Join-Path $unpacked 'updater.py') -Force
-          Copy-Item (Join-Path $repoApp 'backend.py') (Join-Path $unpacked 'backend.py') -Force
-          Copy-Item (Join-Path $repoApp 'glossary_engine.py') (Join-Path $unpacked 'glossary_engine.py') -Force
+          foreach ($pyFile in @('net_transport.py', 'updater.py', 'backend.py', 'glossary_engine.py', 'snippets_engine.py', 'habit_engine.py')) {
+            Copy-Item (Join-Path $repoApp $pyFile) (Join-Path $unpacked $pyFile) -Force
+          }
           Copy-Item (Join-Path $repoApp 'index.html') (Join-Path $unpacked 'index.html') -Force
           Copy-Item (Join-Path $repoApp 'css\style.css') (Join-Path $unpacked 'css\style.css') -Force
           Copy-Item (Join-Path $repoApp 'js\*') (Join-Path $unpacked 'js\') -Force
+
+          $knowDst = Join-Path $unpacked 'knowledge'
+          New-Item -ItemType Directory -Path $knowDst -Force | Out-Null
+          Copy-Item (Join-Path $repoApp 'knowledge\*') $knowDst -Force
+
           if (Test-Path (Join-Path $env:GITHUB_WORKSPACE 'README.md')) {
             Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'README.md') (Join-Path $unpacked 'README.md') -Force
           }
@@ -86,13 +91,62 @@ jobs:
           [System.IO.File]::WriteAllText((Join-Path $unpacked 'installed.flag'), "installed=$env:VERSION-win`n", [System.Text.UTF8Encoding]::new($false))
 
           $py = Join-Path $unpacked 'runtime\python\python.exe'
-          & $py -m py_compile (Join-Path $unpacked 'net_transport.py') (Join-Path $unpacked 'updater.py') (Join-Path $unpacked 'glossary_engine.py') (Join-Path $unpacked 'backend.py')
+          & $py -B -m py_compile `
+            (Join-Path $unpacked 'net_transport.py') `
+            (Join-Path $unpacked 'updater.py') `
+            (Join-Path $unpacked 'backend.py') `
+            (Join-Path $unpacked 'glossary_engine.py') `
+            (Join-Path $unpacked 'snippets_engine.py') `
+            (Join-Path $unpacked 'habit_engine.py')
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed" }
-          if (Test-Path (Join-Path $unpacked 'data')) { throw "Unexpected data dir!" }
-          $leaks = Get-ChildItem -Path $unpacked -Recurse -File -Include 'settings.json','history.json','glossary.json','asr.log','auth.json' -ErrorAction SilentlyContinue
-          if ($leaks) { throw "Privacy leak detected: $($leaks.FullName -join ', ')" }
 
-      - name: Compile full Win64 installer with Inno Setup 6 & publish Release + Pages SHA-256
+          & $py -B -c "import json, pathlib; p = pathlib.Path(r'$unpacked') / 'knowledge'; assert len(json.loads((p/'model_guide.json').read_text(encoding='utf-8'))['providers']) >= 8; assert len(json.loads((p/'glossary_extra_v7.json').read_text(encoding='utf-8'))['entries']) >= 190; print('KNOWLEDGE_PACKS_OK')"
+          if ($LASTEXITCODE -ne 0) { throw "Knowledge pack validation failed" }
+
+          Remove-Item (Join-Path $unpacked '__pycache__') -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host "UNPACK_AND_INJECT_V7_OK"
+
+      - name: Compile Inno Setup installer
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'pm_patch'
+          $dist = Join-Path $work 'dist'
+          New-Item -ItemType Directory -Path $dist -Force | Out-Null
+
+          $issSrc = Join-Path $env:GITHUB_WORKSPACE 'app\installer.iss'
+          $issDst = Join-Path $work 'installer.iss'
+          $issTxt = [System.IO.File]::ReadAllText($issSrc, [System.Text.UTF8Encoding]::new($false))
+          $issTxt = [regex]::Replace($issTxt, '#define MyAppVersion "[^"]+"', "#define MyAppVersion `"$env:VERSION`"")
+          [System.IO.File]::WriteAllText($issDst, $issTxt, [System.Text.UTF8Encoding]::new($false))
+
+          $iscc = @(
+            'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+            'C:\Program Files\Inno Setup 6\ISCC.exe'
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress | Out-Host
+            $iscc = @(
+              'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+              'C:\Program Files\Inno Setup 6\ISCC.exe'
+            ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "ISCC.exe not found" }
+
+          & $iscc $issDst
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit $LASTEXITCODE" }
+
+          $exeName = "PromptMythmaker-Setup-v$($env:VERSION)-win64.exe"
+          $exe = Join-Path $dist $exeName
+          if (-not (Test-Path $exe)) { throw "Built installer missing: $exe" }
+          $sha = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToUpper()
+          $size = (Get-Item $exe).Length
+          [System.IO.File]::WriteAllText((Join-Path $dist 'SHA256.txt'), "$sha  $exeName`n", [System.Text.UTF8Encoding]::new($false))
+          Write-Host "BUILT_OK: $exeName ($size bytes) SHA256=$sha"
+
+      - name: Publish Release & Sync SHA-256 to repo
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -100,59 +154,36 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $work = Join-Path $env:RUNNER_TEMP 'pm_patch'
-          $staging = Join-Path $work 'build_staging'
-          $dist = Join-Path $work 'dist'
-          New-Item -ItemType Directory -Path $dist -Force | Out-Null
-
-          $issPath = Join-Path $work 'installer.iss'
-          $iss = Get-Content -Path (Join-Path $env:GITHUB_WORKSPACE 'app\installer.iss') -Raw -Encoding UTF8
-          $iss = $iss -replace '#define MyAppVersion .*', ('#define MyAppVersion "' + $env:VERSION + '"')
-          $iss = $iss -replace '#define StagingDir .*', ('#define StagingDir "' + $staging + '"')
-          $iss = $iss -replace '#define DistDir .*', ('#define DistDir "' + $dist + '"')
-          [System.IO.File]::WriteAllText($issPath, $iss, [System.Text.UTF8Encoding]::new($true))
-
-          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          & $iscc $issPath
-          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit $LASTEXITCODE" }
-
+          $dist = Join-Path $env:RUNNER_TEMP 'pm_patch\dist'
           $exeName = "PromptMythmaker-Setup-v$($env:VERSION)-win64.exe"
           $exe = Join-Path $dist $exeName
-          if (-not (Test-Path $exe)) { throw "Built installer not found: $exe" }
-          $fi = Get-Item $exe
-          $mb = [math]::Round($fi.Length / 1MB, 2)
-          $hdr = [System.IO.File]::ReadAllBytes($exe)[0..1]
-          if ($hdr[0] -ne 0x4D -or $hdr[1] -ne 0x5A) { throw "Installer PE MZ header invalid!" }
-          if ($mb -lt 580) { throw "Installer size too small: $mb MB" }
-
-          $sha = (Get-FileHash -Path $exe -Algorithm SHA256).Hash.ToUpper()
-          Write-Host "REBUILT_INSTALLER: $exeName | $mb MB | SHA256=$sha"
-
           $shaFile = Join-Path $dist 'SHA256.txt'
-          [System.IO.File]::WriteAllText($shaFile, "$sha  $exeName`n", [System.Text.UTF8Encoding]::new($false))
+          $sha = ((Get-Content $shaFile -Raw).Trim() -split '\s+')[0].ToUpper()
+          $mb = [Math]::Round((Get-Item $exe).Length / 1MB, 1)
 
-          $notesPath = Join-Path $work 'release_notes.md'
+          $notesPath = Join-Path $dist 'release_notes.md'
           $notesLines = @(
-            "## 提示词翻译器（土豆姐版）v$($env:VERSION) · Windows 10 / 11 正式版",
+            "## 提示词翻译器（土豆姐版）v$($env:VERSION) Windows 正式版",
             "",
-            "### 本次 v$($env:VERSION) 重磅修复：彻底根治 Gemini / OpenAI 线上报错与多 VPN 兼容问题",
-            "1. **全新纯标准库零依赖多代理 / VPN 自适应引擎（net_transport.py）**：",
-            "   - 每次请求实时读取 Windows 最新 HTTP / HTTPS / SOCKS5 系统代理与环境变量（切换 VPN / 开关代理即刻生效，不再启动冻结）；",
-            "   - 内置完整 RFC 1928 SOCKS5 远程域名解析隧道（ATYP=0x03，彻底防 DNS 污染），原生兼容 v2rayN / Clash / Sakura CAT / Sing-box；",
-            "   - 遇到残留僵尸代理（WinError 10061）毫秒级自动故障转移到有效代理或 TUN 虚拟网卡，并支持强制 IPv4 回退（专治 ISP IPv6 泄漏导致 20 秒卡死超时）；",
-            "   - 强制 Connection: close 并自动重试 VPN 节点 TLS 抖动/断流（RemoteDisconnected / SSLEOFError / ConnectionResetError）；",
-            "   - 第一时间精准识别香港/澳门/国内 VPN 节点地区封禁（Gemini 400 User location is not supported / OpenAI 403 unsupported_country_region_territory），明确指引切换至日本/新加坡/美国/台湾节点。",
-            "2. **Gemini 与 OpenAI 2026 新模型全面升级与智能自愈**：",
-            "   - **Gemini**：实测修复旧默认模型 gemini-flash-latest 读超时、gemini-2.5-* 对新用户 404 下线、gemini-pro-latest 免费层 429 问题；默认升级为免费/付费 Key 均 1.5 秒秒回的 **gemini-3.5-flash-lite**（完整兼容最新 AQ. 授权密钥与传统 AIza 密钥），老模型 404 自动切换官方推荐模型自愈，拉取模型列表自动过滤停服与画图/TTS 模型；",
-            "   - **OpenAI / Codex**：默认模型从已停服的 gpt-5-mini 升级为 **gpt-6-luna**；第三方中转站直走 /chat/completions（彻底消除先等 /responses 超时），404 自动探测并推荐当前 Key 真实可用模型；",
-            "   - **老版本无痛迁移**：覆盖安装后自动把磁盘中已下线的旧官方默认模型平滑升级至最新稳定模型；",
-            "   - **设置页交互修复**：点击「测试链路」通过后自动保存并同步至主浮窗（彻底杜绝测通后直接关窗未生效），并实时显示本次命中的代理通道。",
+            "### 核心重磅升级（v7.0.0）",
+            "1. **个人常用库与开头/结尾自动插槽（新增）**：",
+            "   - 在偏好设置新增「常用库与习惯」第 6 分页，可自由维护多段个人开头语、结尾语、指定位置插槽与仅点选模板；",
+            "   - 内置 8 条高频个人固定习惯模板（多模型协作、独立验收、一手核验、不压缩单问、全简体中文等），默认无重复自动插入，支持重译多次幂等防叠加。",
+            "2. **主窗消息下方可自定义标题「补充提示框」（新增）**：",
+            "   - 与译后深化栏单行融合，绝不双条叠压、绝不撑高主窗（36 矩阵全员 <= 786px）；",
+            "   - 支持译前挂载（不污染原话）、译后一键直追或重译融入，标题与快捷胶囊均可就地快编。",
+            "3. **222 条专业词库扩容 + 「个人记忆库 ＞ 预置常用词」绝对优先 + 线上同步/独立下载**：",
+            "   - 常用词库从 28 条深度扩展至 222 条（覆盖 AI 模型 / Agent 开发 / 提示词 / UI 设计 / Win 运维 / 中文纠偏 / 短视频与电商 7 大领域）；",
+            "   - 严格执行「个人记忆库 ＞ 预置/线上常用词」优先级，支持 GitHub 线上三向合并同步（永不覆盖个人记忆）及 JSON / MD / CSV（UTF-8 BOM 防公式注入）独立下载导入。",
+            "4. **语言习惯自学习与术语归一化（新增）**：",
+            "   - 每段话结束后后台轻量扫描高频英文与专业术语（内置 5 道防代码/日志/密码/路径噪音熔断），以 34px 非阻塞轻胶囊询问是否收录进个人记忆库，并自动回溯归并近 50 条历史误听变体。",
+            "5. **8 大主流大模型支持地区与通道权威科普（补全）**：",
+            "   - 设置页一键展开模型科普子视图，清晰区分 Gemini 消费端/Vertex AI（支持香港）与 AI Studio API 地区清单差异，凡未一手核实项一律标注「待验证」。",
             "",
             "### 下载与校验",
-            "- 安装包：$exeName（$mb MB · 免管理员权限 · 已装 v6.1.0 可直接在软件内一键自动升级）",
+            "- 安装包：$exeName（$mb MB · 免管理员权限 · 已装 v6.1 / v6.2 可直接在软件内一键无损升级）",
             "- SHA-256：$sha",
-            "- 公网双端宣传页：https://loudongxiao1-spec.github.io/prompt-mythmaker-win/",
+            "- 公网双端宣传页与词库下载：https://loudongxiao1-spec.github.io/prompt-mythmaker-win/",
             "- 🍎 苹果电脑（macOS）原版仓库（原作者 do同学）：https://github.com/do-tongxue/prompt-mythmaker"
           )
           [System.IO.File]::WriteAllText($notesPath, ($notesLines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))

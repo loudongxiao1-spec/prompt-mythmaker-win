@@ -33,7 +33,9 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from glossary_engine import GlossaryManager
-from net_transport import RETRYABLE_NET_ERRORS, get_network_summary, safe_http_json
+from habit_engine import HabitManager
+from net_transport import RETRYABLE_NET_ERRORS, get_network_summary, open_with_smart_routes, safe_http_json
+from snippets_engine import SnippetsManager
 from updater import APP_VERSION, UpdateManager
 
 
@@ -68,6 +70,10 @@ MODELS_DIR = ROOT_DIR / "runtime" / "models"
 SETTINGS_FILE = DATA_DIR / "settings.json"
 HISTORY_FILE = DATA_DIR / "history.json"
 GLOSSARY_FILE = DATA_DIR / "glossary.json"
+SNIPPETS_FILE = DATA_DIR / "snippets.json"
+HABIT_STATS_FILE = DATA_DIR / "habit_stats.json"
+MODEL_GUIDE_FILE = ROOT_DIR / "knowledge" / "model_guide.json"
+REMOTE_PACKS_BASE = "https://raw.githubusercontent.com/loudongxiao1-spec/prompt-mythmaker-win/main/packs"
 ASR_LOG_FILE = DATA_DIR / "asr.log"
 RUN_REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_REG_NAME = "PromptMythmakerWin"
@@ -119,7 +125,133 @@ def _backup_corrupt_file(path: Path):
 
 
 glossary_manager = GlossaryManager(GLOSSARY_FILE, atomic_write_text)
+snippets_manager = SnippetsManager(SNIPPETS_FILE, atomic_write_text, corrupt_backup=_backup_corrupt_file)
 update_manager = UpdateManager(ROOT_DIR, DATA_DIR, APP_VERSION)
+
+
+def load_model_guide() -> dict:
+    """读取单一事实源科普文档 knowledge/model_guide.json（支持热更新缓存覆盖）"""
+    cached = DATA_DIR / "model_guide.cache.json"
+    for fp in (cached, MODEL_GUIDE_FILE):
+        if fp.is_file():
+            try:
+                obj = json.loads(fp.read_text(encoding="utf-8-sig"))
+                if isinstance(obj, dict) and isinstance(obj.get("providers"), list):
+                    return obj
+            except Exception:
+                pass
+    return {"schemaVersion": 1, "lastUpdated": "2026-12-31", "providers": []}
+
+
+_PACK_ALLOWED_HOSTS = frozenset({"raw.githubusercontent.com", "api.github.com", "loudongxiao1-spec.github.io"})
+_SAFE_PACK_FILENAME_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+
+
+def _validate_pack_url(url: str) -> str:
+    parsed = urllib.parse.urlparse((url or "").strip())
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme.lower() != "https" or host not in _PACK_ALLOWED_HOSTS:
+        raise ValueError(f"远端词库包不在官方 HTTPS 白名单内：{host}")
+    if parsed.username or parsed.password:
+        raise ValueError("远端词库包 URL 非法。")
+    return url
+
+
+def _fetch_verified_remote_pack_bytes(url: str, expected_sha256: str = "", max_bytes: int = 512 * 1024, require_sha256: bool = False) -> bytes:
+    _validate_pack_url(url)
+    exp = str(expected_sha256 or "").strip()
+    if require_sha256 and not re.fullmatch(r"[A-Fa-f0-9]{64}", exp):
+        raise ValueError("远端词库包缺少有效的 SHA-256 校验值。")
+    req = urllib.request.Request(url, headers={"User-Agent": f"PromptMythmaker-Win/{APP_VERSION}"})
+    resp, _route = open_with_smart_routes(req, timeout_sec=5.0, app_version=APP_VERSION, url_validator=_validate_pack_url)
+    with resp:
+        raw = resp.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise ValueError("远端词库包体积超过 512KB 安全上限。")
+    if exp:
+        import hashlib, hmac
+        actual = hashlib.sha256(raw).hexdigest().upper()
+        if not hmac.compare_digest(actual, exp.upper()):
+            raise ValueError("远端词库包 SHA-256 完整性校验失败。")
+    return raw
+
+
+def check_remote_packs() -> dict:
+    try:
+        raw = _fetch_verified_remote_pack_bytes(f"{REMOTE_PACKS_BASE}/manifest.json", max_bytes=128 * 1024)
+        manifest = json.loads(raw.decode("utf-8-sig"))
+        if not isinstance(manifest, dict):
+            raise ValueError("manifest 格式无效")
+        gl_local_ver = str(glossary_manager.snapshot().get("remoteBaseVersion") or "")
+        sn_local_ver = str(snippets_manager.snapshot().get("remoteBaseVersion") or "")
+        remote_ver = str(manifest.get("version") or "")
+        return {
+            "ok": True,
+            "remoteVersion": remote_ver,
+            "localGlossaryVersion": gl_local_ver,
+            "localSnippetsVersion": sn_local_ver,
+            "hasUpdate": bool(remote_ver and (remote_ver != gl_local_ver or remote_ver != sn_local_ver)),
+            "manifest": manifest,
+        }
+    except Exception as e:
+        return {"ok": False, "message": f"检查线上词库失败（已保留本地可用状态）：{e}"}
+
+
+def sync_remote_packs() -> dict:
+    chk = check_remote_packs()
+    if not chk.get("ok"):
+        return chk
+    manifest = chk.get("manifest") or {}
+    rver = str(manifest.get("version") or "")
+    files = manifest.get("files") or {}
+    summary = {"ok": True, "remoteVersion": rver}
+    try:
+        def _safe_rel_pack_path(finfo: dict, default_name: str) -> str:
+            rel = str(finfo.get("path") or default_name).strip()
+            if not _SAFE_PACK_FILENAME_RE.fullmatch(rel) or ".." in rel:
+                raise ValueError(f"远端词库包文件名非法：{rel}")
+            return rel
+
+        if "glossary" in files and isinstance(files["glossary"], dict):
+            finfo = files["glossary"]
+            raw = _fetch_verified_remote_pack_bytes(
+                f"{REMOTE_PACKS_BASE}/{_safe_rel_pack_path(finfo, 'glossary-pack.json')}",
+                expected_sha256=str(finfo.get("sha256") or ""),
+                require_sha256=True,
+            )
+            obj = json.loads(raw.decode("utf-8-sig"))
+            entries = obj.get("entries") if isinstance(obj, dict) else (obj if isinstance(obj, list) else [])
+            summary["glossary"] = glossary_manager.merge_remote_pack(entries, remote_version=rver)
+        if "snippets" in files and isinstance(files["snippets"], dict):
+            finfo = files["snippets"]
+            raw = _fetch_verified_remote_pack_bytes(
+                f"{REMOTE_PACKS_BASE}/{_safe_rel_pack_path(finfo, 'snippets-pack.json')}",
+                expected_sha256=str(finfo.get("sha256") or ""),
+                require_sha256=True,
+            )
+            obj = json.loads(raw.decode("utf-8-sig"))
+            entries = obj.get("entries") if isinstance(obj, dict) else (obj if isinstance(obj, list) else [])
+            summary["snippets"] = snippets_manager.merge_remote_pack(entries, remote_version=rver)
+        if "model_guide" in files and isinstance(files["model_guide"], dict):
+            finfo = files["model_guide"]
+            raw = _fetch_verified_remote_pack_bytes(
+                f"{REMOTE_PACKS_BASE}/{_safe_rel_pack_path(finfo, 'model_guide.json')}",
+                expected_sha256=str(finfo.get("sha256") or ""),
+                require_sha256=True,
+            )
+            obj = json.loads(raw.decode("utf-8-sig"))
+            if isinstance(obj, dict) and isinstance(obj.get("providers"), list):
+                atomic_write_text(DATA_DIR / "model_guide.cache.json", json.dumps(obj, ensure_ascii=False, indent=2))
+                summary["modelGuideUpdated"] = True
+        gl_s = summary.get("glossary") or {}
+        sn_s = summary.get("snippets") or {}
+        summary["message"] = (
+            f"线上同步完成（{rver}）：词库新增 {gl_s.get('added', 0)} / 更新 {gl_s.get('updated', 0)} / 保留个人记忆 {gl_s.get('keptUser', 0)} 条；"
+            f"常用库新增 {sn_s.get('added', 0)} / 保留个人习惯 {sn_s.get('keptUser', 0)} 条。"
+        )
+        return summary
+    except Exception as e:
+        return {"ok": False, "message": f"线上词库同步中止（本地数据未受影响）：{e}"}
 
 
 def append_asr_log(msg: str):
@@ -646,6 +778,8 @@ def add_history_entry(entry):
             "model": entry.get("model") or "本机规则引擎",
             "source": entry.get("source") or "",
             "title": entry.get("title") or "",
+            "coreBody": entry.get("coreBody") or entry.get("body") or "",
+            "appliedSnippetIds": entry.get("appliedSnippetIds") or [],
             "body": entry.get("body") or "",
             "disposition": entry.get("disposition") or "rewritten",
             "referenceIDs": entry.get("referenceIDs") or [],
@@ -656,6 +790,17 @@ def add_history_entry(entry):
         }
         items.insert(0, record)
         save_history(items)
+        if not entry.get("isRetranslate"):
+            try:
+                habit_manager.enqueue(
+                    record["source"],
+                    raw_text=record["source"],
+                    source_kind="manual",
+                    is_bulk_paste=bool(entry.get("isBulkPaste", False)),
+                    session_id=str(entry.get("sessionId") or time.strftime("%Y%m%d%H%M")),
+                )
+            except Exception:
+                pass
         return record
 
 
@@ -926,9 +1071,11 @@ def extract_json_object(text: str):
     raise ValueError("模型未返回合法 JSON 对象。")
 
 
-def _build_user_payload_text(user_input: str, is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = "") -> str:
+def _build_user_payload_text(user_input: str, is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = "", user_habits=None) -> str:
     # 显式包含 outputFormat: "json"，满足 OpenAI / 兼容网关开启 json_object 时强制要求消息含 "json" 关键字的硬性规范
     obj = {"input": user_input, "outputFormat": "json"}
+    if user_habits and isinstance(user_habits, list):
+        obj["userHabits"] = [str(h.get("content") or "")[:240] for h in user_habits[:6] if isinstance(h, dict) and h.get("content")]
     if is_retranslate:
         obj["retranslate"] = True
         obj["attempt"] = max(1, int(retranslate_count or 1))
@@ -1032,7 +1179,9 @@ def _format_provider_http_error(prov: str, code: int, endpoint: str, model: str,
     if len(brief) > 200:
         brief = brief[:200] + "…"
     if _is_geo_blocked_error(err_body):
-        return f"{label} 拒绝了当前 VPN 节点地区 (HTTP {code})：常见于香港/澳门/国内节点，请把 VPN 切换至日本、新加坡、美国或台湾节点后重试。（{brief}）"
+        if prov == "gemini":
+            return f"Google AI Studio 开发者 API 拒绝了当前节点地区 (HTTP {code})：注——香港网络可使用 Gemini 网页与 Google Cloud Vertex AI，但直连 AI Studio API 不在支持列表内，请切换日本、新加坡、美国或台湾节点后重试。（{brief}）"
+        return f"{label} 拒绝了当前节点地区 (HTTP {code})：该服务商官方 API 地区清单不含香港/澳门/中国大陆，请切换日本、新加坡、美国或台湾节点，或改用合规企业网关。（{brief}）"
     if code == 401:
         hint = "请检查 API Key 是否有效、未多复制空格。"
         if prov == "openai" and host == "api.openai.com":
@@ -1061,17 +1210,17 @@ def _format_provider_http_error(prov: str, code: int, endpoint: str, model: str,
 
 
 def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, timeout_sec: int = 75,
-                    is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+                    is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = "", user_habits=None):
     if _is_openai_compat_gemini(base_url, api_key):
         return call_openai_compat_api(
             user_input, "gemini", api_key, base_url, model,
             thinking=False, timeout_sec=timeout_sec,
-            is_retranslate=is_retranslate, retranslate_count=retranslate_count, previous_body=previous_body
+            is_retranslate=is_retranslate, retranslate_count=retranslate_count, previous_body=previous_body, user_habits=user_habits
         )
     clean_model = model.replace("models/", "").strip()
     native_base = _gemini_native_base(base_url)
     is_official = "googleapis.com" in (urllib.parse.urlparse(native_base).hostname or "").lower()
-    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
+    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body, user_habits=user_habits)
     use_mime_json = True
     t0 = time.time()
     last_err = None
@@ -1163,17 +1312,17 @@ def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, ti
 
 
 def call_claude_api(user_input: str, api_key: str, base_url: str, model: str, timeout_sec: int = 75,
-                    is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+                    is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = "", user_habits=None):
     host = (urllib.parse.urlparse(base_url or "").hostname or "").lower()
     is_official = host == "api.anthropic.com"
     if (not is_official) and base_url.rstrip("/").lower().endswith("/chat/completions"):
         return call_openai_compat_api(
             user_input, "claude", api_key, base_url, model,
             thinking=False, timeout_sec=timeout_sec,
-            is_retranslate=is_retranslate, retranslate_count=retranslate_count, previous_body=previous_body
+            is_retranslate=is_retranslate, retranslate_count=retranslate_count, previous_body=previous_body, user_habits=user_habits
         )
     endpoint = _join_api_endpoint(base_url, "/messages")
-    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
+    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body, user_habits=user_habits)
     t0 = time.time()
     parsed = None
     real_model = model
@@ -1263,9 +1412,9 @@ def _extract_responses_api_text(resp_obj: dict) -> str:
 
 
 def call_openai_responses_api(user_input: str, api_key: str, base_url: str, model: str, timeout_sec: int = 75,
-                              is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+                              is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = "", user_habits=None):
     endpoint = _join_api_endpoint(base_url, "/responses")
-    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
+    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body, user_habits=user_habits)
     use_json_fmt = True
     t0 = time.time()
     parsed = None
@@ -1328,9 +1477,9 @@ def call_openai_responses_api(user_input: str, api_key: str, base_url: str, mode
 
 def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: str, model: str,
                            thinking: bool = False, timeout_sec: int = 75,
-                           is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+                           is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = "", user_habits=None):
     endpoint = _join_api_endpoint(base_url, "/chat/completions")
-    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
+    user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body, user_habits=user_habits)
     is_new_openai = _is_openai_reasoning_or_new_model(prov, model)
     use_json_format = True
     token_mode = "max_completion" if is_new_openai else "max_tokens"  # 三态：max_completion / max_tokens / none 防乒乓震荡
@@ -1470,7 +1619,7 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
 
 
 def call_online_llm(user_input: str, settings: dict, timeout_sec: int = 75,
-                    is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = ""):
+                    is_retranslate: bool = False, retranslate_count: int = 0, previous_body: str = "", user_habits=None):
     prov, api_key, base_url, model = get_active_credentials(settings)
     label = PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5]
     allow_empty_key = (prov == "custom" and _is_local_base_url(base_url))
@@ -1481,16 +1630,16 @@ def call_online_llm(user_input: str, settings: dict, timeout_sec: int = 75,
     if not model:
         raise ValueError("请先在设置中选择或填写在线模型名称。")
     if prov == "gemini":
-        return call_gemini_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
+        return call_gemini_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body, user_habits=user_habits)
     if prov == "claude":
-        return call_claude_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
+        return call_claude_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body, user_habits=user_habits)
     if prov == "openai":
         oai_host = (urllib.parse.urlparse(base_url).hostname or "").lower()
         prefer_responses = ("codex" in model.lower()) or (oai_host == "api.openai.com" and (model.lower().startswith("gpt-6") or model.lower().startswith("gpt-5")))
         if prefer_responses:
             # 官方 GPT-5/GPT-6 或 Codex 优先走 Responses API；中转站直走 Chat Completions，避免先白等 25s
             try:
-                return call_openai_responses_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
+                return call_openai_responses_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body, user_habits=user_habits)
             except urllib.error.HTTPError as e:
                 if e.code in (401, 402, 403):
                     err_b = ""
@@ -1506,7 +1655,7 @@ def call_online_llm(user_input: str, settings: dict, timeout_sec: int = 75,
     return call_openai_compat_api(
         user_input, prov, api_key, base_url, model,
         bool(settings.get("deepseekThinking")), timeout_sec,
-        is_retranslate, retranslate_count, previous_body
+        is_retranslate, retranslate_count, previous_body, user_habits=user_habits
     )
 
 
@@ -2273,6 +2422,10 @@ class LocalRealtimeASR:
                 if should_broadcast_final:
                     if corrections:
                         glossary_manager.bump_hit_counts([c["termId"] for c in corrections if c.get("termId")])
+                    try:
+                        habit_manager.enqueue(text, raw_text=raw_text, source_kind="voice", session_id=f"asr_{sid}")
+                    except Exception:
+                        pass
                     self.broadcast("final", {
                         "text": text,
                         "rawText": raw_text,
@@ -2610,6 +2763,14 @@ class LocalRealtimeASR:
 
 
 asr_engine = LocalRealtimeASR()
+habit_manager = HabitManager(
+    HABIT_STATS_FILE,
+    atomic_write_text,
+    glossary_manager,
+    snippets_manager,
+    history_loader=load_history,
+    corrupt_backup=_backup_corrupt_file,
+)
 
 MIME_MAP = {
     ".html": "text/html; charset=utf-8",
@@ -2720,8 +2881,46 @@ class Handler(BaseHTTPRequestHandler):
                 "lowMemoryMode": bool(s.get("lowMemoryMode", True)),
                 "glossaryEnabled": bool(gl_snap.get("enabled", True)),
                 "glossaryCount": len(gl_snap.get("entries") or []),
+                "snippetsCount": len(snippets_manager.snapshot().get("entries") or []),
+                "pendingHabitsCount": int(habit_manager.get_suggestions(False).get("pendingCount") or 0),
                 "dataDir": str(DATA_DIR)
             })
+            return
+
+        if path == "/api/guide/models":
+            self.send_json(200, {"ok": True, **load_model_guide()})
+            return
+
+        if path == "/api/snippets":
+            self.send_json(200, {"ok": True, **snippets_manager.snapshot()})
+            return
+
+        if path == "/api/habits/suggestions":
+            qs = urllib.parse.parse_qs(parsed.query)
+            proactive = (qs.get("proactive") or ["1"])[0] != "0"
+            self.send_json(200, habit_manager.get_suggestions(include_proactive_flag=proactive))
+            return
+
+        if path == "/api/packs/check":
+            res = check_remote_packs()
+            self.send_json(200 if res.get("ok") else 502, res)
+            return
+
+        if path == "/api/packs/export":
+            qs = urllib.parse.parse_qs(parsed.query)
+            target = (qs.get("target") or ["glossary"])[0].lower()
+            fmt = (qs.get("format") or ["json"])[0].lower()
+            if target == "snippets":
+                ctype, fname, raw_b = snippets_manager.export_pack(fmt)
+            else:
+                ctype, fname, raw_b = glossary_manager.export_pack(fmt)
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+            self.send_header("Content-Length", str(len(raw_b)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw_b)
             return
 
         if path == "/api/update/status":
@@ -2815,8 +3014,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         norm_rel = full.relative_to(root_resolved).as_posix()
         allowed_top = (
-            "index.html", "css/", "js/", "assets/", "tests/", "showcase/",
-            "dist/PromptMythmaker-Setup-v6.0-win64.exe", "dist/SHA256.txt", "dist/安装与使用说明.md"
+            "index.html", "css/", "js/", "assets/", "tests/", "showcase/", "knowledge/", "packs/",
+            "dist/PromptMythmaker-Setup-v7.0.0-win64.exe", "dist/SHA256.txt", "dist/安装与使用说明.md"
         )
         if not any(norm_rel == p or norm_rel.startswith(p) for p in allowed_top):
             self.send_response(403)
@@ -2863,6 +3062,13 @@ class Handler(BaseHTTPRequestHandler):
                 if srv:
                     srv.shutdown()
             threading.Thread(target=_stop_later, daemon=True).start()
+            return
+
+        if path == "/api/packs/sync":
+            if not self._check_security(is_write=True, require_json=False):
+                return
+            res = sync_remote_packs()
+            self.send_json(200 if res.get("ok") else 502, res)
             return
 
         if path in ("/api/asr/stop", "/api/asr/discard", "/api/history/clear", "/api/update/download", "/api/update/cancel", "/api/update/install"):
@@ -2933,17 +3139,89 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, TypeError):
                 retranslate_count = 0
             previous_body = str(body.get("previousBody") or "")[:400]
+            selected_snippets = body.get("selectedSnippetIds") if isinstance(body.get("selectedSnippetIds"), list) else []
+            user_habits = snippets_manager.get_pre_translate_habits(selected_snippets)
             settings = load_settings(include_secrets=True)
             try:
                 out = call_online_llm(
                     user_input, settings, timeout_sec=75,
                     is_retranslate=is_retranslate,
                     retranslate_count=retranslate_count,
-                    previous_body=previous_body
+                    previous_body=previous_body,
+                    user_habits=user_habits,
                 )
                 self.send_json(200, {"ok": True, **out})
             except Exception as e:
                 self.send_json(502, {"ok": False, "message": str(e)})
+            return
+
+        if path == "/api/snippets":
+            try:
+                self.send_json(200, {"ok": True, **snippets_manager.save(body)})
+            except (ValueError, TypeError) as e:
+                self.send_json(400, {"ok": False, "message": str(e)})
+            except Exception as e:
+                self.send_json(500, {"ok": False, "message": f"保存常用库失败：{e}"})
+            return
+
+        if path == "/api/snippets/compose":
+            try:
+                res = snippets_manager.compose_final_prompt(
+                    str(body.get("coreBody") or ""),
+                    selected_ids=body.get("selectedIds") if isinstance(body.get("selectedIds"), list) else [],
+                    excluded_ids=body.get("excludedIds") if isinstance(body.get("excludedIds"), list) else [],
+                    disposition=str(body.get("disposition") or "rewritten"),
+                    include_auto=bool(body.get("includeAuto", True)),
+                    bump_usage=bool(body.get("bumpUsage", False)),
+                )
+                self.send_json(200, {"ok": True, **res})
+            except Exception as e:
+                self.send_json(400, {"ok": False, "message": f"常用库拼装失败：{e}"})
+            return
+
+        if path == "/api/packs/import":
+            target = str(body.get("target") or "glossary").lower()
+            fmt = str(body.get("format") or "json").lower()
+            mode = str(body.get("mode") or "merge").lower()
+            raw_text = str(body.get("content") or "")
+            if not raw_text.strip():
+                self.send_json(400, {"ok": False, "message": "导入内容为空。"})
+                return
+            try:
+                if target == "snippets":
+                    stat = snippets_manager.import_pack(raw_text, fmt=fmt, mode=mode)
+                    self.send_json(200, {"ok": True, "stat": stat, "snippets": snippets_manager.snapshot()})
+                else:
+                    stat = glossary_manager.import_pack(raw_text, fmt=fmt, mode=mode)
+                    self.send_json(200, {"ok": True, "stat": stat, "glossary": glossary_manager.snapshot()})
+            except Exception as e:
+                self.send_json(400, {"ok": False, "message": f"导入失败：{e}"})
+            return
+
+        if path == "/api/habits/action":
+            try:
+                res = habit_manager.handle_action(body)
+                self.send_json(200 if res.get("ok") else 400, res)
+            except (ValueError, TypeError) as e:
+                self.send_json(400, {"ok": False, "message": str(e)})
+            except Exception as e:
+                self.send_json(500, {"ok": False, "message": f"处理习惯建议失败：{e}"})
+            return
+
+        if path == "/api/habits/shown":
+            try:
+                habit_manager.mark_proactive_shown(str(body.get("id") or ""))
+                self.send_json(200, {"ok": True})
+            except Exception as e:
+                self.send_json(400, {"ok": False, "message": str(e)})
+            return
+
+        if path == "/api/habits/settings":
+            try:
+                res = habit_manager.update_settings(body)
+                self.send_json(200, res)
+            except Exception as e:
+                self.send_json(400, {"ok": False, "message": str(e)})
             return
 
         if path == "/api/asr/start":

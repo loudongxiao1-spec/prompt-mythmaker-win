@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "version": "2026.12.31-v7.0",
+  "appMinVersion": "7.0.0",
+  "updatedAt": "2026-12-31",
+  "files": {
+    "glossary": {
+      "path": "glossary-pack.json",
+      "count": 222,
+      "size": 160687,
+      "sha256": "2e158fa6f326f64f96ba360e5b8ad27b0f08c597fe508630609ad8c0a43efe0e"
+    },
+    "snippets": {
+      "path": "snippets-pack.json",
+      "count": 8,
+      "size": 6980,
+      "sha256": "0f927d59ebd6425908d85dc68a899d5b413ff2b072e6d69dda0aaa59e8319b8f"
+    },
+    "model_guide": {
+      "path": "model_guide.json",
+      "size": 15766,
+      "sha256": "a411b60d10082968a907a6cd30491b08ffaff730076d3ae89f9b784814748027"
+    }
+  },
+  "downloads": {
+    "glossary": {
+      "json": {
+        "path": "glossary-pack.json",
+        "sha256": "2e158fa6f326f64f96ba360e5b8ad27b0f08c597fe508630609ad8c0a43efe0e",
+        "size": 160687
+      },
+      "md": {
+        "path": "glossary-pack.md",
+        "sha256": "000c67ead20a9e2a188c001d020acc3e5aba100a95e1a6a79161c7a02913ceea",
+        "size": 30313
+      },
+      "csv": {
+        "path": "glossary-pack.csv",
+        "sha256": "93f7630aa7e0432116b2b6eb8edc03c9a5b8afea53649be744d997e3f526830b",
+        "size": 47377
+      }
+    },
+    "snippets": {
+      "json": {
+        "path": "snippets-pack.json",
+        "sha256": "0f927d59ebd6425908d85dc68a899d5b413ff2b072e6d69dda0aaa59e8319b8f",
+        "size": 6980
+      },
+      "md": {
+        "path": "snippets-pack.md",
+        "sha256": "acedcab5f22fd8d2e7c93e1f119b70727d42ecf060ea6faf91934e3b750ca1ac",
+        "size": 2112
+      },
+      "csv": {
+        "path": "snippets-pack.csv",
+        "sha256": "c45af1bf376b141b3c8f79e547ced963129bedde05a441be3284a7387e6b57eb",
+        "size": 2145
+      }
+    }
+  }
+}

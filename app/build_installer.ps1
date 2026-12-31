@@ -1,15 +1,11 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 # （土豆姐版）提示词翻译器 v6.0 · 自动化精简打包构建脚本（含隐私零泄露强检）
 $ErrorActionPreference = 'Stop'
 
-$root    = $PSScriptRoot
+$root    = '$PSScriptRoot'
 $staging = Join-Path $root 'build_staging'
 $dist    = Join-Path $root 'dist'
-$iscc    = @(
-  (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'),
-  'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
-  'C:\Program Files\Inno Setup 6\ISCC.exe'
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
+$iscc    = '$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe Setup 6\ISCC.exe'
 
 if (-not (Test-Path $iscc)) {
   throw "未找到 Inno Setup 6 编译器：$iscc"
@@ -28,6 +24,8 @@ $topFiles = @(
   'WebView2Loader.dll',
   'backend.py',
   'glossary_engine.py',
+  'snippets_engine.py',
+  'habit_engine.py',
   'net_transport.py',
   'updater.py',
   'index.html',
@@ -39,13 +37,13 @@ foreach ($f in $topFiles) {
   Copy-Item -Path $src -Destination (Join-Path $staging $f) -Force
 }
 
-foreach ($d in @('assets', 'css', 'js')) {
+foreach ($d in @('assets', 'css', 'js', 'knowledge')) {
   Copy-Item -Path (Join-Path $root $d) -Destination (Join-Path $staging $d) -Recurse -Force
 }
 Remove-Item (Join-Path $staging 'assets\Avatar_legacy_v2.png') -Force -ErrorAction SilentlyContinue
 
 # 写入无 BOM UTF-8 安装版标志
-[System.IO.File]::WriteAllText((Join-Path $staging 'installed.flag'), "installed=6.2.0-win`n", [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText((Join-Path $staging 'installed.flag'), "installed=7.0.0-win`n", [System.Text.UTF8Encoding]::new($false))
 
 Write-Host '=== 2. 复制精简便携 Python 运行时（剥离非运行冗余包） ==='
 $pySrc = Join-Path $root 'runtime\python'
@@ -115,10 +113,10 @@ Write-Host '=== 5. 调用 Inno Setup 6.7.3 编译单文件安装包 ==='
 & $iscc (Join-Path $root 'installer.iss')
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup 编译失败 (code=$LASTEXITCODE)" }
 
-$exePath = Join-Path $dist 'PromptMythmaker-Setup-v6.2.0-win64.exe'
+$exePath = Join-Path $dist 'PromptMythmaker-Setup-v7.0.0-win64.exe'
 $fi = Get-Item $exePath
 $hash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash.ToUpper()
 Write-Host "INSTALLER_OK: $($fi.FullName)"
 Write-Host "INSTALLER_MB: $([math]::Round($fi.Length / 1MB, 2)) MB"
 Write-Host "INSTALLER_SHA256: $hash"
-[System.IO.File]::WriteAllText((Join-Path $dist 'SHA256.txt'), "$hash  PromptMythmaker-Setup-v6.2.0-win64.exe`n", [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText((Join-Path $dist 'SHA256.txt'), "$hash  PromptMythmaker-Setup-v7.0.0-win64.exe`n", [System.Text.UTF8Encoding]::new($false))

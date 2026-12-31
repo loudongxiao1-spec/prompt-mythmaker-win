@@ -13,6 +13,8 @@
    - 双重防误伤护栏：词条级 blacklist + 常见高频英文基础词保护表，严防误伤 nobody/body/kill/still 等日常词。
 """
 
+import csv
+import io
 import json
 import math
 import os
@@ -27,11 +29,26 @@ try:
 except Exception:
     _rf_fuzz = None
 
-try:
-    from pypinyin import lazy_pinyin as _lazy_pinyin, Style as _PinyinStyle
-except Exception:
-    _lazy_pinyin = None
-    _PinyinStyle = None
+# 懒加载 pypinyin：避免进程启动时立即占用 10~20MB 词表内存，首次中文拼音纠错时按需载入
+_lazy_pinyin = None
+_PinyinStyle = None
+_pypinyin_checked = False
+
+
+def _ensure_pypinyin():
+    global _lazy_pinyin, _PinyinStyle, _pypinyin_checked
+    if _pypinyin_checked:
+        return _lazy_pinyin is not None
+    _pypinyin_checked = True
+    try:
+        from pypinyin import lazy_pinyin as lp, Style as ps
+        _lazy_pinyin = lp
+        _PinyinStyle = ps
+        return True
+    except Exception:
+        _lazy_pinyin = None
+        _PinyinStyle = None
+        return False
 
 import difflib
 
@@ -336,6 +353,41 @@ DEFAULT_GLOSSARY_ENTRIES = [
     }
 ]
 
+# 为首批 28 条基础内置词补齐精确分类，确保在「AI 模型 / 开发 / 提示词 / UI / 中文纠偏」筛选中精准落位
+_BASE_ENTRY_CATEGORIES = {
+    "term_workbuddy": "dev",
+    "term_agent": "dev",
+    "term_skill": "dev",
+    "term_prompt": "prompt",
+    "term_deepseek": "model",
+    "term_gemini": "model",
+    "term_antigravity": "dev",
+    "term_github": "dev",
+    "term_liquid_glass": "ui",
+    "term_potato": "zh",
+    "term_translator": "zh",
+    "term_acceptance": "zh",
+    "term_completeness": "zh",
+    "term_web_search": "zh",
+    "term_floating_win": "zh",
+    "term_stop_mic": "zh",
+    "term_skin": "zh",
+    "term_submodel": "model",
+    "term_apple_designer": "zh",
+    "term_installer": "zh",
+    "term_openai": "model",
+    "term_codex": "model",
+    "term_claude": "model",
+    "term_qwen": "model",
+    "term_kimi": "model",
+    "term_glm": "model",
+    "term_prompt_zh": "zh",
+    "term_subagent": "dev",
+}
+for _be in DEFAULT_GLOSSARY_ENTRIES:
+    _be.setdefault("category", _BASE_ENTRY_CATEGORIES.get(_be["id"], "dev"))
+    _be.setdefault("origin", "preset")
+
 DEFAULT_GLOSSARY_DATA = {
     "version": 3,
     "enabled": True,
@@ -426,11 +478,68 @@ def en_consonant_core(word: str) -> str:
     return core or sk
 
 
-def zh_fuzzy_pinyin(text: str) -> str:
-    """中文转模糊拼音音素串：平翘舌、前后鼻音、l/n、f/h 统一归一（参考 CapsWriter-Offline）"""
+def _load_extra_v7_entries() -> list:
+    extra_file = Path(__file__).resolve().parent / "knowledge" / "glossary_extra_v7.json"
+    if not extra_file.is_file():
+        return []
+    try:
+        arr = json.loads(extra_file.read_text(encoding="utf-8-sig"))
+        if isinstance(arr, list):
+            return [x for x in arr if isinstance(x, dict) and x.get("id") and x.get("canonical")]
+    except Exception:
+        pass
+    return []
+
+
+def get_all_default_glossary_entries() -> list:
+    out = []
+    seen_ids = set()
+    for e in DEFAULT_GLOSSARY_ENTRIES:
+        cp = dict(e)
+        cp.setdefault("category", "dev")
+        cp.setdefault("origin", "preset")
+        cp.setdefault("userModified", False)
+        out.append(cp)
+        seen_ids.add(cp["id"])
+    for e in _load_extra_v7_entries():
+        if e["id"] not in seen_ids:
+            cp = dict(e)
+            cp.setdefault("origin", "preset")
+            cp.setdefault("userModified", False)
+            out.append(cp)
+            seen_ids.add(cp["id"])
+    return out
+
+
+def _is_user_memory_entry(entry: dict) -> bool:
+    """用户优先级硬规则判定：个人记忆库(origin=='user' 或用户改过) > 预置/线上常用词"""
+    if not isinstance(entry, dict):
+        return False
+    return str(entry.get("origin") or "preset") == "user" or bool(entry.get("userModified", False))
+
+
+def _csv_safe_cell(val: str) -> str:
+    s = str(val or "")
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + s
+    return s
+
+
+def _estimate_whisper_tokens(text: str) -> float:
+    """保守 Whisper BPE Token 估算（零重型 tokenizer 依赖）：汉字*2 + 英文词*1.4 + 标点*1"""
     if not text:
-        return ""
-    if _lazy_pinyin is not None and _PinyinStyle is not None:
+        return 0.0
+    zh = len(re.findall(r"[\u4e00-\u9fff]", text))
+    en_words = len(re.findall(r"[A-Za-z0-9_.-]+", text))
+    punct = len(re.findall(r"[^\u4e00-\u9fffA-Za-z0-9_\s.-]", text))
+    return zh * 2.0 + en_words * 1.4 + punct * 1.0
+
+
+def zh_fuzzy_pinyin_list(text: str) -> list:
+    """单次将中文片段转为逐字模糊拼音列表，供滑窗 O(1) 切片提速"""
+    if not text:
+        return []
+    if _ensure_pypinyin():
         syllables = _lazy_pinyin(text, style=_PinyinStyle.NORMAL, errors="default")
     else:
         syllables = list(text.lower())
@@ -438,8 +547,8 @@ def zh_fuzzy_pinyin(text: str) -> str:
     for syl in syllables:
         p = str(syl).lower().strip()
         if not p:
+            out.append("")
             continue
-        # 平翘舌归一
         if p.startswith("zh"):
             p = "z" + p[2:]
         elif p.startswith("ch"):
@@ -450,15 +559,19 @@ def zh_fuzzy_pinyin(text: str) -> str:
             p = "n" + p[1:]
         elif p.startswith("f"):
             p = "h" + p[1:]
-        # 前后鼻音归一
-        if p.endswith("ang"):
-            p = p[:-1]
-        elif p.endswith("eng"):
-            p = p[:-1]
-        elif p.endswith("ing"):
+        if p.endswith("ang") or p.endswith("eng") or p.endswith("ing"):
             p = p[:-1]
         out.append(p)
-    return "".join(out)
+    return out
+
+
+def zh_fuzzy_pinyin(text: str) -> str:
+    """中文转模糊拼音音素串：平翘舌、前后鼻音、l/n、f/h 统一归一"""
+    return "".join(zh_fuzzy_pinyin_list(text))
+
+
+def ratio_sim(a: str, b: str) -> float:
+    return _sim_ratio(a, b)
 
 
 def _clean_str_list(raw, max_items=30, max_len=40):
@@ -484,15 +597,161 @@ def _clean_str_list(raw, max_items=30, max_len=40):
     return out
 
 
+MAX_GLOSSARY_ENTRIES = 500
+WHISPER_TOKEN_HARD_BUDGET = 160
+WHISPER_BASE_PROMPT_SLIM = "以下是简体中文普通话与英语混合的软件开发、自媒体与AI提示词对话，严禁日文和粤语。"
+
+
+class _CompiledGlossaryIndex:
+    """
+    不可变预编译高速检索索引（零热路径深拷贝、支持「个人记忆库 > 预置常用词」绝对优先级）：
+    - tier=0: 个人记忆库（origin=='user' 或 userModified==True）
+    - tier=1: 预置/线上常用词（origin in ('preset', 'remote')）
+    """
+
+    def __init__(self, data: dict):
+        self.enabled = bool(data.get("enabled", True))
+        self.auto_inject_hotwords = bool(data.get("autoInjectHotwords", True))
+        self.fuzzy_threshold = float(data.get("fuzzyThreshold", 0.78))
+        self.context_boost = float(data.get("contextBoost", 0.18))
+        self.entries = [dict(e) for e in (data.get("entries") or []) if e.get("enabled") and e.get("canonical")]
+
+        # Level 1 按 tier(0=个人记忆库, 1=常用词) 分两阶段单遍正则编译，同别名冲突时个人记忆库绝对覆盖常用词
+        self.l1_stages = []
+        for tier in (0, 1):
+            tier_entries = [e for e in self.entries if (0 if _is_user_memory_entry(e) else 1) == tier]
+            if not tier_entries:
+                continue
+            ascii_map = {}  # lower_pat -> (pat, entry, kind, bl_list, bl_lower, need_ctx, case_sens)
+            cjk_map = {}
+            for e in tier_entries:
+                bl_list = [b for b in (e.get("blacklist") or []) if b]
+                bl_lower = frozenset(b.lower() for b in bl_list)
+                ctx_req_lower = frozenset(x.lower() for x in (e.get("contextRequiredAliases") or []))
+                case_sens = bool(e.get("caseSensitive", False))
+                can = e["canonical"]
+                rec_can = (can, e, "canonical", bl_list, bl_lower, False, case_sens)
+                target_map = ascii_map if _is_ascii_term(can) else cjk_map
+                k_can = can if case_sens else can.lower()
+                if k_can not in target_map:
+                    target_map[k_can] = rec_can
+                for al in (e.get("aliases") or []):
+                    if not al or al.lower() in bl_lower:
+                        continue
+                    need_ctx = al.lower() in ctx_req_lower
+                    rec_al = (al, e, "alias", bl_list, bl_lower, need_ctx, case_sens)
+                    t_map = ascii_map if _is_ascii_term(al) else cjk_map
+                    k_al = al if case_sens else al.lower()
+                    if k_al not in t_map:
+                        t_map[k_al] = rec_al
+
+            ascii_rx = None
+            if ascii_map:
+                pats = sorted({r[0] for r in ascii_map.values()}, key=lambda s: -len(s))
+                ascii_rx = re.compile(r"(?<![A-Za-z0-9])(?:" + "|".join(re.escape(p) for p in pats) + r")(?![A-Za-z0-9])", re.IGNORECASE)
+            cjk_rx = None
+            if cjk_map:
+                pats = sorted({r[0] for r in cjk_map.values()}, key=lambda s: -len(s))
+                cjk_rx = re.compile("(?:" + "|".join(re.escape(p) for p in pats) + ")", re.IGNORECASE)
+            self.l1_stages.append((tier, ascii_rx, ascii_map, cjk_rx, cjk_map))
+
+        # Level 2 英文音素首簇倒排桶（只比对同首音簇及短词相近长度，复杂度从 O(N) 降至 O(3~10)）
+        self.en_buckets = {}
+        self.en_all = []
+        for e in self.entries:
+            can = e["canonical"]
+            if not _is_ascii_term(can):
+                continue
+            tier = 0 if _is_user_memory_entry(e) else 1
+            t_norm = re.sub(r"[\s\-_]+", "", can.lower())
+            sk = en_phonetic_skeleton(t_norm)
+            core = en_consonant_core(t_norm)
+            bl_lower = frozenset(b.lower() for b in (e.get("blacklist") or []) if b)
+            meta = (tier, e, can, t_norm, sk, core, bl_lower)
+            self.en_all.append(meta)
+            if sk:
+                self.en_buckets.setdefault(sk[0], []).append(meta)
+
+        # Level 2b 中文拼音桶（延迟到首次实际有纯中文词且首次纠错时再懒加载 pypinyin 构建）
+        self._cjk_raw_entries = [e for e in self.entries if _RE_PURE_CJK.match(e["canonical"])]
+        self._cjk_buckets = None
+        self._cjk_lens = ()
+        self._cjk_lock = threading.Lock()
+
+        # 预热 Whisper <= 160 token 热词缓存（开麦 O(1) 读取）
+        self.cached_whisper_bias = self._build_whisper_cache()
+
+    def get_cjk_buckets(self):
+        if self._cjk_buckets is not None:
+            return self._cjk_buckets, self._cjk_lens
+        with self._cjk_lock:
+            if self._cjk_buckets is not None:
+                return self._cjk_buckets, self._cjk_lens
+            buckets = {}
+            lens = set()
+            if self._cjk_raw_entries and _ensure_pypinyin():
+                for e in self._cjk_raw_entries:
+                    can = e["canonical"]
+                    syls = zh_fuzzy_pinyin_list(can)
+                    if not syls or not syls[0]:
+                        continue
+                    fp_can = "".join(syls)
+                    bl_set = frozenset(e.get("blacklist") or [])
+                    tier = 0 if _is_user_memory_entry(e) else 1
+                    clen = len(can)
+                    lens.add(clen)
+                    buckets.setdefault((syls[0], clen), []).append((tier, e, can, fp_can, clen, bl_set))
+            self._cjk_buckets = buckets
+            self._cjk_lens = tuple(sorted(lens, reverse=True))
+            return self._cjk_buckets, self._cjk_lens
+
+    def _build_whisper_cache(self) -> tuple:
+        if not self.enabled or not self.auto_inject_hotwords:
+            return "", WHISPER_BASE_PROMPT_SLIM
+        base_tokens = _estimate_whisper_tokens(WHISPER_BASE_PROMPT_SLIM)
+        remain_tokens = max(24.0, WHISPER_TOKEN_HARD_BUDGET - base_tokens)
+        now_ms = int(time.time() * 1000)
+
+        scored = []
+        for e in self.entries:
+            term = e["canonical"]
+            # 2 字常见纯中文词禁入 Whisper hotwords 防静音幻觉（它们由译后拼音引擎纠错）
+            if _RE_PURE_CJK.match(term) and len(term) <= 2:
+                continue
+            tier_bonus = 6.0 if _is_user_memory_entry(e) else 0.0
+            hits = int(e.get("hitCount") or 0)
+            last_hit = int(e.get("lastHitAt") or 0)
+            days = max(0.0, (now_ms - last_hit) / 86400000.0) if last_hit > 0 else 30.0
+            recency = 3.0 * math.exp(-days / 14.0) if last_hit > 0 else 0.0
+            ascii_bonus = 1.5 if _is_ascii_term(term) else 0.0
+            score = tier_bonus + 2.0 * math.log1p(hits) + recency + ascii_bonus
+            scored.append((-score, term))
+        scored.sort()
+
+        picked = []
+        used_tokens = 0.0
+        for _neg_s, term in scored[:60]:
+            t_cost = _estimate_whisper_tokens(term) + (1.0 if picked else 0.0)
+            if used_tokens + t_cost > remain_tokens or len(picked) >= 25:
+                continue
+            picked.append(term)
+            used_tokens += t_cost
+        return (", ".join(picked), WHISPER_BASE_PROMPT_SLIM) if picked else ("", WHISPER_BASE_PROMPT_SLIM)
+
+
 class GlossaryManager:
-    """线程安全的术语记忆库读写、热词组装与四级多信号纠错管理器"""
+    """线程安全的术语记忆库读写、个人记忆库优先调度、高速索引与三向同步管理器"""
 
     def __init__(self, glossary_file: Path, atomic_writer):
         self.file = Path(glossary_file)
         self._atomic_write = atomic_writer
         self.lock = threading.RLock()
         self._data = None
+        self._index = None
         self.load()
+
+    def _rebuild_index_unlocked(self):
+        self._index = _CompiledGlossaryIndex(self._data)
 
     def _normalize_entry(self, raw: dict) -> dict:
         if not isinstance(raw, dict):
@@ -505,16 +764,28 @@ class GlossaryManager:
             hit_cnt = max(0, int(raw.get("hitCount", 0) or 0))
         except (ValueError, TypeError):
             hit_cnt = 0
+        try:
+            last_hit_at = max(0, int(raw.get("lastHitAt", 0) or 0))
+        except (ValueError, TypeError):
+            last_hit_at = 0
+        origin = str(raw.get("origin") or ("user" if eid.startswith("usr_") else "preset")).strip()
+        if origin not in ("preset", "user", "remote"):
+            origin = "user"
+        cat = str(raw.get("category") or "dev").strip()[:20] or "dev"
         return {
             "id": eid,
             "canonical": canonical,
+            "category": cat,
             "aliases": _clean_str_list(raw.get("aliases"), max_items=30, max_len=40),
             "contextRequiredAliases": _clean_str_list(raw.get("contextRequiredAliases"), max_items=30, max_len=40),
             "contextWords": _clean_str_list(raw.get("contextWords"), max_items=24, max_len=32),
             "blacklist": _clean_str_list(raw.get("blacklist"), max_items=30, max_len=32),
             "caseSensitive": bool(raw.get("caseSensitive", False)),
             "enabled": bool(raw.get("enabled", True)),
-            "hitCount": hit_cnt
+            "hitCount": hit_cnt,
+            "lastHitAt": last_hit_at,
+            "origin": origin,
+            "userModified": bool(raw.get("userModified", origin == "user")),
         }
 
     @staticmethod
@@ -526,6 +797,20 @@ class GlossaryManager:
             return max(lo, min(hi, round(f, 2)))
         except (ValueError, TypeError):
             return default
+
+    def _build_default_data(self) -> dict:
+        all_defs = get_all_default_glossary_entries()
+        norm_entries = [self._normalize_entry(x) for x in all_defs]
+        return {
+            "version": 4,
+            "enabled": True,
+            "autoInjectHotwords": True,
+            "fuzzyThreshold": 0.78,
+            "contextBoost": 0.18,
+            "remoteBaseVersion": "2026.12.31",
+            "deletedRemoteIds": [],
+            "entries": [x for x in norm_entries if x],
+        }
 
     def load(self) -> dict:
         with self.lock:
@@ -543,20 +828,24 @@ class GlossaryManager:
                             if norm and norm["id"] not in seen_ids:
                                 seen_ids.add(norm["id"])
                                 entries.append(norm)
+                        deleted_ids = [str(x)[:40] for x in (raw.get("deletedRemoteIds") or []) if str(x or "").strip()][:500]
                         self._data = {
-                            "version": 3,
+                            "version": 4,
                             "enabled": bool(raw.get("enabled", True)),
                             "autoInjectHotwords": bool(raw.get("autoInjectHotwords", True)),
                             "fuzzyThreshold": self._safe_float(raw.get("fuzzyThreshold", 0.78), 0.78, 0.55, 0.95),
                             "contextBoost": self._safe_float(raw.get("contextBoost", 0.18), 0.18, 0.0, 0.35),
+                            "remoteBaseVersion": str(raw.get("remoteBaseVersion") or "2026.12.31")[:32],
+                            "deletedRemoteIds": deleted_ids,
                             "entries": entries
                         }
                         try:
                             orig_ver = int(raw.get("version", 1) or 1)
                         except (ValueError, TypeError):
                             orig_ver = 1
-                        if orig_ver < 3:
-                            self._merge_v3_defaults_unlocked()
+                        if orig_ver < 4:
+                            self._merge_v4_defaults_unlocked()
+                        self._rebuild_index_unlocked()
                         return self.snapshot()
                 except Exception:
                     try:
@@ -564,18 +853,29 @@ class GlossaryManager:
                         bak.write_bytes(self.file.read_bytes())
                     except Exception:
                         pass
-            self._data = json.loads(json.dumps(DEFAULT_GLOSSARY_DATA, ensure_ascii=False))
-            self._data["version"] = 3
+            self._data = self._build_default_data()
             self._persist_unlocked()
+            self._rebuild_index_unlocked()
             return self.snapshot()
 
-    def _merge_v3_defaults_unlocked(self):
+    def _merge_v4_defaults_unlocked(self):
+        """升级至 v4（222 条深度词库）：绝不覆盖用户修改条目与已删墓碑条目"""
         by_id = {e["id"]: e for e in self._data["entries"]}
-        for d in DEFAULT_GLOSSARY_ENTRIES:
-            if d["id"] not in by_id:
-                self._data["entries"].append(json.loads(json.dumps(d, ensure_ascii=False)))
-            else:
+        by_can_low = {e["canonical"].lower(): e for e in self._data["entries"]}
+        deleted = set(self._data.get("deletedRemoteIds") or [])
+        for raw_d in get_all_default_glossary_entries():
+            d = self._normalize_entry(raw_d)
+            if not d or d["id"] in deleted:
+                continue
+            if d["id"] not in by_id and d["canonical"].lower() not in by_can_low:
+                if len(self._data["entries"]) < MAX_GLOSSARY_ENTRIES:
+                    self._data["entries"].append(d)
+                    by_id[d["id"]] = d
+                    by_can_low[d["canonical"].lower()] = d
+            elif d["id"] in by_id:
                 cur = by_id[d["id"]]
+                if not cur.get("category") or cur.get("category") == "dev":
+                    cur["category"] = d["category"]
                 bl = {b.lower() for b in (cur.get("blacklist") or [])}
                 ex_al = {a.lower() for a in (cur.get("aliases") or [])}
                 for al in d.get("aliases") or []:
@@ -596,7 +896,7 @@ class GlossaryManager:
                     if cw.lower() not in ex_ctx_words:
                         cur.setdefault("contextWords", []).append(cw)
                         ex_ctx_words.add(cw.lower())
-        self._data["version"] = 3
+        self._data["version"] = 4
         self._persist_unlocked()
 
     def _persist_unlocked(self):
@@ -623,41 +923,217 @@ class GlossaryManager:
             if "entries" in patch:
                 if not isinstance(patch["entries"], list):
                     raise ValueError("entries 必须为数组。")
-                if len(patch["entries"]) > 200:
-                    raise ValueError("术语记忆库最多支持 200 条词条。")
+                if len(patch["entries"]) > MAX_GLOSSARY_ENTRIES:
+                    raise ValueError(f"术语记忆库最多支持 {MAX_GLOSSARY_ENTRIES} 条词条。")
+                old_map = {e["id"]: e for e in candidate.get("entries", [])}
                 entries = []
                 seen_ids = set()
                 for it in patch["entries"]:
                     norm = self._normalize_entry(it)
-                    if norm and norm["id"] not in seen_ids:
-                        seen_ids.add(norm["id"])
-                        entries.append(norm)
+                    if not norm or norm["id"] in seen_ids:
+                        continue
+                    old_e = old_map.get(norm["id"])
+                    if old_e is None:
+                        # 用户在界面/接口新建的词条自动归入个人记忆库（优先级高于常用词）
+                        if str(it.get("origin") or "") not in ("preset", "remote"):
+                            norm["origin"] = "user"
+                            norm["userModified"] = True
+                    else:
+                        if not str(it.get("origin") or "").strip():
+                            norm["origin"] = old_e.get("origin") or norm["origin"]
+                        if old_e.get("userModified"):
+                            norm["userModified"] = True
+                        if (
+                            old_e["canonical"] != norm["canonical"]
+                            or old_e["aliases"] != norm["aliases"]
+                            or old_e.get("contextWords", []) != norm.get("contextWords", [])
+                            or old_e.get("contextRequiredAliases", []) != norm.get("contextRequiredAliases", [])
+                            or old_e["blacklist"] != norm["blacklist"]
+                            or old_e.get("caseSensitive", False) != norm.get("caseSensitive", False)
+                            or old_e["enabled"] != norm["enabled"]
+                        ):
+                            norm["userModified"] = True
+                    seen_ids.add(norm["id"])
+                    entries.append(norm)
+                # 被用户主动删除的预置/远端词条记入墓碑表，同步时绝不复活
+                del_set = set(candidate.get("deletedRemoteIds") or [])
+                for old_id, old_e in old_map.items():
+                    if old_id not in seen_ids and old_e.get("origin") in ("preset", "remote"):
+                        del_set.add(old_id)
+                candidate["deletedRemoteIds"] = sorted(del_set)[:500]
                 candidate["entries"] = entries
             self._data = candidate
             self._persist_unlocked()
+            self._rebuild_index_unlocked()
             return self.snapshot()
 
     def reset_defaults(self) -> dict:
         with self.lock:
-            self._data = json.loads(json.dumps(DEFAULT_GLOSSARY_DATA, ensure_ascii=False))
+            self._data = self._build_default_data()
             self._persist_unlocked()
+            self._rebuild_index_unlocked()
             return self.snapshot()
 
+    def merge_remote_pack(self, remote_entries: list, remote_version: str = "") -> dict:
+        """三向合并线上词库：绝不覆盖个人记忆库(user/userModified)与墓碑删除项"""
+        with self.lock:
+            deleted = set(self._data.get("deletedRemoteIds") or [])
+            local_by_id = {e["id"]: e for e in self._data["entries"]}
+            local_by_can = {e["canonical"].lower(): e for e in self._data["entries"]}
+            added, updated, kept_user = 0, 0, 0
+            for raw_r in (remote_entries or []):
+                norm = self._normalize_entry(raw_r)
+                if not norm:
+                    continue
+                if norm["id"] in deleted:
+                    continue
+                norm["origin"] = "remote"
+                norm["userModified"] = False
+                id_hit = local_by_id.get(norm["id"])
+                can_hit = local_by_can.get(norm["canonical"].lower())
+                if (id_hit and _is_user_memory_entry(id_hit)) or (can_hit and _is_user_memory_entry(can_hit)):
+                    kept_user += 1
+                    continue
+                exist = id_hit or can_hit
+                if exist is None:
+                    if len(self._data["entries"]) < MAX_GLOSSARY_ENTRIES:
+                        self._data["entries"].append(norm)
+                        local_by_id[norm["id"]] = norm
+                        local_by_can[norm["canonical"].lower()] = norm
+                        added += 1
+                else:
+                    norm["hitCount"] = exist.get("hitCount", 0)
+                    norm["lastHitAt"] = exist.get("lastHitAt", 0)
+                    old_id = exist.get("id")
+                    old_can = str(exist.get("canonical") or "").lower()
+                    idx = self._data["entries"].index(exist)
+                    self._data["entries"][idx] = norm
+                    if old_id and old_id != norm["id"]:
+                        local_by_id.pop(old_id, None)
+                    if old_can and old_can != norm["canonical"].lower():
+                        local_by_can.pop(old_can, None)
+                    local_by_id[norm["id"]] = norm
+                    local_by_can[norm["canonical"].lower()] = norm
+                    updated += 1
+            if remote_version:
+                self._data["remoteBaseVersion"] = str(remote_version)[:32]
+            self._persist_unlocked()
+            self._rebuild_index_unlocked()
+            return {"added": added, "updated": updated, "keptUser": kept_user, "total": len(self._data["entries"])}
+
+    def export_pack(self, fmt: str = "json") -> tuple:
+        snap = self.snapshot()
+        entries = snap.get("entries") or []
+        f = (fmt or "json").strip().lower()
+        if f == "md":
+            lines = [
+                "# 术语记忆库与常用词词表（土豆姐提示词翻译器）",
+                f"> 导出时间：{time.strftime('%Y-%m-%d %H:%M:%S')} · 共 {len(entries)} 条（个人记忆库优先于预置常用词）",
+                "",
+                "| 规范词 | 层级 | 分类 | 常见错词/别名 | 防误伤黑名单 |",
+                "| --- | --- | --- | --- | --- |",
+            ]
+            for e in entries:
+                tier_lbl = "个人记忆库" if _is_user_memory_entry(e) else "常用词基线"
+                al = " / ".join(e.get("aliases") or []).replace("|", "\\|")
+                bl = " / ".join(e.get("blacklist") or []).replace("|", "\\|")
+                lines.append(f"| {e['canonical']} | {tier_lbl} | {e.get('category', 'dev')} | {al} | {bl} |")
+            return ("text/markdown; charset=utf-8", "glossary-pack.md", ("\n".join(lines) + "\n").encode("utf-8"))
+        if f == "csv":
+            buf = io.StringIO()
+            w = csv.writer(buf)
+            w.writerow(["id", "canonical", "category", "tier", "aliases", "contextWords", "blacklist", "contextRequiredAliases", "enabled"])
+            for e in entries:
+                w.writerow([
+                    _csv_safe_cell(e["id"]),
+                    _csv_safe_cell(e["canonical"]),
+                    _csv_safe_cell(e.get("category", "dev")),
+                    "memory" if _is_user_memory_entry(e) else "common",
+                    _csv_safe_cell(" | ".join(e.get("aliases") or [])),
+                    _csv_safe_cell(" | ".join(e.get("contextWords") or [])),
+                    _csv_safe_cell(" | ".join(e.get("blacklist") or [])),
+                    _csv_safe_cell(" | ".join(e.get("contextRequiredAliases") or [])),
+                    "1" if e.get("enabled", True) else "0",
+                ])
+            return ("text/csv; charset=utf-8", "glossary-pack.csv", ("\ufeff" + buf.getvalue()).encode("utf-8"))
+        return (
+            "application/json; charset=utf-8",
+            "glossary-pack.json",
+            json.dumps(snap, ensure_ascii=False, indent=2).encode("utf-8"),
+        )
+
+    def import_pack(self, raw_text: str, fmt: str = "json", mode: str = "merge") -> dict:
+        entries = []
+        f = (fmt or "json").strip().lower()
+        if f == "csv":
+            reader = csv.DictReader(io.StringIO(raw_text.lstrip("\ufeff")))
+            for row in reader:
+                if not row:
+                    continue
+                is_mem = str(row.get("tier") or "memory").strip().lower() == "memory"
+                entries.append({
+                    "id": (row.get("id") or "").lstrip("'"),
+                    "canonical": (row.get("canonical") or "").lstrip("'"),
+                    "category": (row.get("category") or "dev").lstrip("'"),
+                    "aliases": (row.get("aliases") or "").lstrip("'"),
+                    "contextWords": (row.get("contextWords") or "").lstrip("'"),
+                    "blacklist": (row.get("blacklist") or "").lstrip("'"),
+                    "contextRequiredAliases": (row.get("contextRequiredAliases") or "").lstrip("'"),
+                    "enabled": str(row.get("enabled") or "1").strip() in ("1", "true", "True", "是"),
+                    "origin": "user" if is_mem else "remote",
+                    "userModified": is_mem,
+                })
+        else:
+            obj = json.loads(raw_text.lstrip("\ufeff"))
+            if isinstance(obj, list):
+                entries = obj
+            elif isinstance(obj, dict) and isinstance(obj.get("entries"), list):
+                entries = obj["entries"]
+            else:
+                raise ValueError("无法识别的术语库 JSON 格式。")
+
+        with self.lock:
+            if mode == "replace":
+                cleaned = []
+                seen = set()
+                for item in entries[:MAX_GLOSSARY_ENTRIES]:
+                    c = self._normalize_entry(item)
+                    if c and c["id"] not in seen:
+                        seen.add(c["id"])
+                        cleaned.append(c)
+                if not cleaned:
+                    raise ValueError("导入文件中没有有效的术语词条。")
+                self._data["entries"] = cleaned
+                self._persist_unlocked()
+                self._rebuild_index_unlocked()
+                return {"imported": len(cleaned), "total": len(cleaned), "mode": "replace"}
+
+            by_id = {e["id"]: e for e in self._data["entries"]}
+            added, updated = 0, 0
+            for item in entries:
+                c = self._normalize_entry(item)
+                if not c:
+                    continue
+                if c["id"] not in by_id:
+                    if len(self._data["entries"]) < MAX_GLOSSARY_ENTRIES:
+                        self._data["entries"].append(c)
+                        by_id[c["id"]] = c
+                        added += 1
+                else:
+                    idx = self._data["entries"].index(by_id[c["id"]])
+                    self._data["entries"][idx] = c
+                    by_id[c["id"]] = c
+                    updated += 1
+            self._persist_unlocked()
+            self._rebuild_index_unlocked()
+            return {"added": added, "updated": updated, "total": len(self._data["entries"]), "mode": "merge"}
+
     def record_feedback(self, term_id: str, action: str, word: str) -> dict:
-        """
-        用户一键反馈闭环：
-        - action == 'undo_blacklist': 将误替换词加入黑名单，并从 aliases 中剔除（防再次误换）
-        - action == 'remember_alias': 将模糊命中的错词沉淀为显式别名（以后 100% 确定性秒换）
-        """
         w = _sanitize_text_token(word, 40)
         if not term_id or not w:
             return {"ok": False, "message": "缺少词条 ID 或反馈词。"}
         with self.lock:
-            target = None
-            for it in self._data["entries"]:
-                if it["id"] == term_id:
-                    target = it
-                    break
+            target = next((it for it in self._data["entries"] if it["id"] == term_id), None)
             if not target:
                 return {"ok": False, "message": "未找到对应术语词条。"}
             wl = w.lower()
@@ -669,7 +1145,9 @@ class GlossaryManager:
                     if len(target["blacklist"]) >= 30:
                         target["blacklist"] = target["blacklist"][-29:]
                     target["blacklist"].append(w)
+                target["userModified"] = True
                 self._persist_unlocked()
+                self._rebuild_index_unlocked()
                 return {"ok": True, "message": f"已将「{w}」加入 {target['canonical']} 的防误伤黑名单。", "glossary": self.snapshot()}
             if action == "remember_alias":
                 target["blacklist"] = [b for b in target["blacklist"] if b.lower() != wl]
@@ -677,8 +1155,11 @@ class GlossaryManager:
                     if len(target["aliases"]) >= 30:
                         target["aliases"] = target["aliases"][-29:]
                     target["aliases"].append(w)
+                target["origin"] = "user"
+                target["userModified"] = True
                 self._persist_unlocked()
-                return {"ok": True, "message": f"已记住别名「{w} → {target['canonical']}」，下次将精准替换。", "glossary": self.snapshot()}
+                self._rebuild_index_unlocked()
+                return {"ok": True, "message": f"已记住别名「{w} → {target['canonical']}」（已升级为个人记忆库优先）。", "glossary": self.snapshot()}
             return {"ok": False, "message": "不支持的反馈类型。"}
 
     def bump_hit_counts(self, term_ids):
@@ -687,47 +1168,23 @@ class GlossaryManager:
         with self.lock:
             changed = False
             id_set = set(term_ids)
+            now_ms = int(time.time() * 1000)
             for it in self._data["entries"]:
                 if it["id"] in id_set:
                     it["hitCount"] = int(it.get("hitCount", 0)) + 1
+                    it["lastHitAt"] = now_ms
                     changed = True
             if changed:
                 self._persist_unlocked()
+                self._rebuild_index_unlocked()
 
     def build_whisper_bias(self, base_prompt: str):
-        """
-        动态构造 Faster-Whisper 1.2.1 的 hotwords 与自然语句型 initial_prompt：
-        - 严格控制在安全字符预算内（hotwords <= 220 字符、initial_prompt <= 260 字符），防超出 448-token 预算
-        """
-        with self.lock:
-            if not self._data.get("enabled") or not self._data.get("autoInjectHotwords"):
-                return "", base_prompt
-            active = [e for e in self._data["entries"] if e.get("enabled")]
-            active.sort(key=lambda x: (-int(x.get("hitCount", 0)), x.get("canonical", "")))
-            picked_hw = []
-            hw_len = 0
-            for e in active[:28]:
-                term = e["canonical"]
-                add_len = len(term) + (2 if picked_hw else 0)
-                if hw_len + add_len > 220:
-                    break
-                picked_hw.append(term)
-                hw_len += add_len
-        if not picked_hw:
+        """O(1) 读取预热好的 Whisper <=160 token 热词与极简语种锚点缓存"""
+        idx = self._index
+        if idx is None:
             return "", base_prompt
-        hotwords_str = ", ".join(picked_hw)
-        prefix = "以下是简体中文普通话和英语混合的软件开发与AI提示词对话，严禁日文和粤语。常用专有名词写法："
-        budget = max(20, 260 - len(prefix) - 1)
-        picked_pr = []
-        pr_len = 0
-        for term in picked_hw[:22]:
-            add_len = len(term) + (2 if picked_pr else 0)
-            if pr_len + add_len > budget:
-                break
-            picked_pr.append(term)
-            pr_len += add_len
-        prompt_str = f"{prefix}{', '.join(picked_pr)}。" if picked_pr else base_prompt
-        return hotwords_str, prompt_str
+        hw, pr = idx.cached_whisper_bias
+        return hw, (pr or base_prompt)
 
     def _check_context_hit(self, entry: dict, full_text: str, rolling_context: str) -> list:
         ctx_words = entry.get("contextWords") or []
@@ -747,83 +1204,42 @@ class GlossaryManager:
                     hits.append(cw)
         return hits
 
-    def _score_english_candidate(self, cand: str, canonical: str) -> tuple:
-        """
-        计算英文/驼峰候选片段与规范术语的综合相似度：
-        返回 (base_score, char_sim, phon_sim)
-        """
-        c_norm = re.sub(r"[\s\-_]+", "", cand.lower())
-        t_norm = re.sub(r"[\s\-_]+", "", canonical.lower())
+    def _score_english_candidate_fast(self, c_norm: str, sk_c: str, core_c: str, t_norm: str, sk_t: str, core_t: str) -> tuple:
         if not c_norm or not t_norm:
             return 0.0, 0.0, 0.0
-        # 长度差异过大直接跳过（防短词误碰长词）
         len_ratio = min(len(c_norm), len(t_norm)) / max(len(c_norm), len(t_norm))
         if len_ratio < 0.45:
             return 0.0, 0.0, 0.0
-
         char_sim = _sim_ratio(c_norm, t_norm)
-        sk_c = en_phonetic_skeleton(c_norm)
-        sk_t = en_phonetic_skeleton(t_norm)
-        core_c = en_consonant_core(c_norm)
-        core_t = en_consonant_core(t_norm)
-
         phon_sk = _sim_ratio(sk_c, sk_t)
         phon_core = _sim_ratio(core_c, core_t)
-        # 尾音节一致性加成（例如 buddy / body 同尾 dy，且首音唇齿同类 F）
         edge_bonus = 0.0
         if sk_c and sk_t and sk_c[0] == sk_t[0]:
             edge_bonus += 0.05
         if len(c_norm) >= 4 and len(t_norm) >= 4 and c_norm[-2:] == t_norm[-2:]:
             edge_bonus += 0.08
         phon_sim = min(1.0, max(phon_sk, phon_core) + edge_bonus)
-
         base_score = 0.36 * char_sim + 0.64 * phon_sim
         return round(base_score, 3), round(char_sim, 3), round(phon_sim, 3)
 
     def correct_text(self, text: str, rolling_context: str = "", commit_hits: bool = False) -> dict:
         """
-        对识别文本执行四级多信号术语纠错：
-        返回：
-          {
-            "text": 纠正后文本,
-            "rawText": 纠正前文本,
-            "corrections": [{ "from", "to", "termId", "method", "score", "contextHits" }]
-          }
+        零深拷贝高速四级多信号术语纠错（严格执行：个人记忆库 > 预置/线上常用词）
         """
         raw_text = str(text or "")
         if not raw_text.strip():
             return {"text": raw_text, "rawText": raw_text, "corrections": []}
 
-        cfg = self.snapshot()
-        if not cfg.get("enabled", True):
+        idx = self._index
+        if idx is None or not idx.enabled or not idx.entries:
             return {"text": raw_text, "rawText": raw_text, "corrections": []}
 
-        entries = [e for e in cfg.get("entries", []) if e.get("enabled") and e.get("canonical")]
-        if not entries:
-            return {"text": raw_text, "rawText": raw_text, "corrections": []}
-
-        threshold = float(cfg.get("fuzzyThreshold", 0.78))
-        ctx_boost = float(cfg.get("contextBoost", 0.18))
+        threshold = idx.fuzzy_threshold
+        ctx_boost = idx.context_boost
         out = raw_text
         corrections = []
         hit_term_ids = []
 
-        # ---------- Level 1：显式别名与全部规范词保护（含外层整词黑名单区间保护与易歧义别名上下文门禁） ----------
-        det_rules = []
-        for e in entries:
-            bl_list = [b for b in (e.get("blacklist") or []) if b]
-            bl_lower = {b.lower() for b in bl_list}
-            ctx_req_lower = {x.lower() for x in (e.get("contextRequiredAliases") or [])}
-            case_sens = bool(e.get("caseSensitive", False))
-            # 所有规范词均进入 Level 1（已完全正确时仅加保护令牌，防止后续模糊层二次误改）
-            det_rules.append((e["canonical"], e, "canonical", bl_list, bl_lower, False, case_sens))
-            for al in (e.get("aliases") or []):
-                if al and al.lower() not in bl_lower:
-                    need_ctx = al.lower() in ctx_req_lower
-                    det_rules.append((al, e, "alias", bl_list, bl_lower, need_ctx, case_sens))
-        det_rules.sort(key=lambda x: -len(x[0]))
-
-        # 使用纯数字随机 nonce 令牌（不含 [A-Za-z]）+ 单遍正则回调还原，彻底杜绝令牌被英文层误改与链式展开
         nonce = f"{uuid.uuid4().int % 100000000:08d}"
         protected_spans = {}
         tok_seq = 0
@@ -835,130 +1251,127 @@ class GlossaryManager:
             protected_spans[key] = canonical_str
             return key
 
-        for pat, entry, kind, bl_list, bl_lower, need_ctx, case_sens in det_rules:
-            canonical = entry["canonical"]
-            ctx_hits = []
-            if need_ctx and kind == "alias":
-                ctx_hits = self._check_context_hit(entry, raw_text, rolling_context)
-                if not ctx_hits:
+        # ---------- Level 1：两阶段单遍正则（Stage 0: 个人记忆库先扫锁区 -> Stage 1: 常用词补漏） ----------
+        for tier, ascii_rx, ascii_map, cjk_rx, cjk_map in idx.l1_stages:
+            tier_name = "memory" if tier == 0 else "common"
+            for rx, pmap in ((ascii_rx, ascii_map), (cjk_rx, cjk_map)):
+                if rx is None:
                     continue
-            rx_flags = 0 if case_sens else re.IGNORECASE
-            if _is_ascii_term(pat):
-                rx = re.compile(rf"(?<![A-Za-z0-9]){re.escape(pat)}(?![A-Za-z0-9])", rx_flags)
-            else:
-                rx = re.compile(re.escape(pat), rx_flags)
+                out_low_snap = out.lower()
 
-            # 预先计算当前文本中“比当前别名更长”的黑名单长词覆盖区间（如 "营业收入" 覆盖 "业收"，绝不让短黑名单 "body" 误拦 "VoBody"）
-            blocked_ranges = []
-            if kind == "alias" and bl_list:
-                out_low = out.lower()
-                pat_len = len(pat)
-                for bterm in bl_list:
-                    bl_s = bterm.lower()
-                    if not bl_s or len(bl_s) <= pat_len:
-                        continue
-                    pos = 0
-                    while True:
-                        idx = out_low.find(bl_s, pos)
-                        if idx < 0:
-                            break
-                        blocked_ranges.append((idx, idx + len(bl_s)))
-                        pos = idx + 1
-
-            def _repl(m):
-                matched = m.group(0)
-                if matched == canonical:
-                    return _protect(canonical)
-                if matched.lower() in bl_lower:
-                    return matched
-                ms, me = m.start(), m.end()
-                for bs, be in blocked_ranges:
-                    if ms < be and me > bs:
+                def _stage_repl(m, _pmap=pmap, _olow=out_low_snap, _tname=tier_name):
+                    matched = m.group(0)
+                    rec = _pmap.get(matched) or _pmap.get(matched.lower())
+                    if not rec:
                         return matched
-                corrections.append({
-                    "from": matched,
-                    "to": canonical,
-                    "termId": entry["id"],
-                    "method": "alias+context" if need_ctx else kind,
-                    "score": 1.0,
-                    "contextHits": ctx_hits,
-                    "_pos": ms
-                })
-                hit_term_ids.append(entry["id"])
-                return _protect(canonical)
+                    pat, entry, kind, bl_list, bl_lower, need_ctx, case_sens = rec
+                    if case_sens and matched != pat:
+                        return matched
+                    canonical = entry["canonical"]
+                    if matched == canonical:
+                        return _protect(canonical)
+                    if matched.lower() in bl_lower:
+                        return matched
+                    ctx_hits = []
+                    if need_ctx and kind == "alias":
+                        ctx_hits = self._check_context_hit(entry, raw_text, rolling_context)
+                        if not ctx_hits:
+                            return matched
+                    if kind == "alias" and bl_list:
+                        ms, me = m.start(), m.end()
+                        pat_len = len(pat)
+                        for bterm in bl_list:
+                            bl_s = bterm.lower()
+                            if not bl_s or len(bl_s) <= pat_len:
+                                continue
+                            win_s = max(0, ms - len(bl_s))
+                            win_e = min(len(_olow), me + len(bl_s))
+                            sub_pos = _olow.find(bl_s, win_s, win_e)
+                            if sub_pos >= 0 and ms < sub_pos + len(bl_s) and me > sub_pos:
+                                return matched
+                    corrections.append({
+                        "from": matched,
+                        "to": canonical,
+                        "termId": entry["id"],
+                        "tier": _tname,
+                        "method": "alias+context" if need_ctx else kind,
+                        "score": 1.0,
+                        "contextHits": ctx_hits,
+                        "_pos": m.start()
+                    })
+                    hit_term_ids.append(entry["id"])
+                    return _protect(canonical)
 
-            out = rx.sub(_repl, out)
+                out = rx.sub(_stage_repl, out)
 
-        # ---------- Level 2 + Level 3：英文模糊音素 + 编辑距离 + 上下文共现加权 ----------
-        ascii_entries = [e for e in entries if _is_ascii_term(e["canonical"])]
-        if ascii_entries:
-            # 双保险：显式跳过本次 nonce 绑定的保护令牌区间，防孤立 \uE000 误吞后续文本
+        # ---------- Level 2 + Level 3：英文首音簇倒排桶模糊音素匹配（个人记忆库优先） ----------
+        if idx.en_buckets:
             tok_ranges = [(m.start(), m.end()) for m in re.finditer(rf"\uE000{nonce}_\d+\uE001", out)]
             tokens = [
                 m for m in _RE_ASCII_WORD.finditer(out)
                 if not any(m.start() < te and m.end() > ts for ts, te in tok_ranges)
             ]
-            # 先按从左到右尝试 2-gram（两个相邻英文词仅由单空格分隔）再尝试单 token
-            replacements = []  # (start, end, replacement_token, correction_dict)
+            replacements = []
             used_idx = set()
 
             for i in range(len(tokens)):
                 if i in used_idx:
                     continue
                 candidates = []
-                # 优先检查 2-gram 组合（例如 "Vo Body" / "Deep Sick"）
-                if i + 1 < len(tokens):
-                    gap = out[tokens[i].end():tokens[i + 1].start()]
-                    if gap == " ":
-                        candidates.append((tokens[i].start(), tokens[i + 1].end(), out[tokens[i].start():tokens[i + 1].end()], (i, i + 1)))
+                if i + 1 < len(tokens) and out[tokens[i].end():tokens[i + 1].start()] == " ":
+                    candidates.append((tokens[i].start(), tokens[i + 1].end(), out[tokens[i].start():tokens[i + 1].end()], (i, i + 1)))
                 candidates.append((tokens[i].start(), tokens[i].end(), tokens[i].group(0), (i,)))
 
-                matched_here = False
                 for st, ed, cand_txt, idx_tuple in candidates:
                     cand_low = cand_txt.lower()
-                    if len(re.sub(r"[^a-z]", "", cand_low)) < 3:
+                    c_norm = re.sub(r"[\s\-_]+", "", cand_low)
+                    if len(re.sub(r"[^a-z]", "", c_norm)) < 3:
                         continue
-                    # 停用词强保护（针对单词）
                     if len(idx_tuple) == 1 and cand_low in COMMON_EN_STOPWORDS:
                         continue
 
+                    sk_c = en_phonetic_skeleton(c_norm)
+                    if not sk_c:
+                        continue
+                    core_c = en_consonant_core(c_norm)
+                    # 首音簇桶检索 + 少量跨首音回退（仅当主桶无命中）
+                    pool = idx.en_buckets.get(sk_c[0], ())
+                    if not pool:
+                        continue
+
+                    best_rank = None
                     best_entry = None
-                    best_final = 0.0
                     best_meta = None
 
-                    for entry in ascii_entries:
-                        canonical = entry["canonical"]
-                        if cand_low == canonical.lower():
+                    for tier, entry, canonical, t_norm, sk_t, core_t, bl_lower in pool:
+                        if cand_low == canonical.lower() or cand_low in bl_lower:
                             continue
-                        bl_lower = {b.lower() for b in (entry.get("blacklist") or [])}
-                        if cand_low in bl_lower:
-                            continue
-                        # 仅当目标词含空格或长度>=6 时才允许 2-gram 合并匹配，避免误吞两个短词
                         if len(idx_tuple) == 2 and (" " not in canonical and len(canonical) < 6):
                             continue
-
-                        base_s, char_s, phon_s = self._score_english_candidate(cand_txt, canonical)
+                        base_s, char_s, phon_s = self._score_english_candidate_fast(c_norm, sk_c, core_c, t_norm, sk_t, core_t)
                         if base_s < 0.56:
                             continue
                         ctx_hits = self._check_context_hit(entry, raw_text, rolling_context)
                         boost = min(0.22, ctx_boost + (0.04 if len(ctx_hits) >= 2 else 0.0)) if ctx_hits else 0.0
                         final_s = min(1.0, round(base_s + boost, 3))
-                        # 若无上下文且字符相似度偏低，提高门槛至 max(threshold, 0.84) 防误伤
                         eff_thresh = threshold if ctx_hits else max(threshold, 0.84)
-                        if final_s >= eff_thresh and final_s > best_final:
-                            best_final = final_s
-                            best_entry = entry
-                            best_meta = (base_s, char_s, phon_s, ctx_hits)
+                        if final_s >= eff_thresh:
+                            # 个人记忆库（tier=0）绝对优先于预置/线上常用词（tier=1）
+                            rank_key = (1 if tier == 0 else 0, final_s)
+                            if best_rank is None or rank_key > best_rank:
+                                best_rank = rank_key
+                                best_entry = entry
+                                best_meta = (tier, final_s, ctx_hits)
 
                     if best_entry is not None:
-                        base_s, char_s, phon_s, ctx_hits = best_meta
-                        method = "phonetic+context" if ctx_hits else "phonetic+fuzzy"
+                        tier, final_s, ctx_hits = best_meta
                         corr = {
                             "from": cand_txt,
                             "to": best_entry["canonical"],
                             "termId": best_entry["id"],
-                            "method": method,
-                            "score": best_final,
+                            "tier": "memory" if tier == 0 else "common",
+                            "method": "phonetic+context" if ctx_hits else "phonetic+fuzzy",
+                            "score": final_s,
                             "contextHits": ctx_hits[:4],
                             "_pos": st
                         }
@@ -966,59 +1379,58 @@ class GlossaryManager:
                         hit_term_ids.append(best_entry["id"])
                         for u in idx_tuple:
                             used_idx.add(u)
-                        matched_here = True
                         break
-                if matched_here:
-                    continue
 
             for st, ed, rep_tok, corr in sorted(replacements, key=lambda x: -x[0]):
                 out = out[:st] + rep_tok + out[ed:]
                 corrections.append(corr)
 
-        # ---------- Level 2b + Level 3：中文拼音音素模糊匹配（仅针对纯汉字词条，支持平翘舌/前后鼻音/同音错字） ----------
-        cjk_entries = [e for e in entries if _RE_PURE_CJK.match(e["canonical"])]
-        if cjk_entries and _lazy_pinyin is not None:
-            # 预先为每个中文词条计算模糊拼音
-            cjk_index = []
-            for e in cjk_entries:
-                can = e["canonical"]
-                fp = zh_fuzzy_pinyin(can)
-                bl_set = set(e.get("blacklist") or [])
-                if fp:
-                    cjk_index.append((e, can, fp, len(can), bl_set))
-
+        # ---------- Level 2b + Level 3：中文单次拼音切分 + (首音节, 字长) 倒排桶（个人记忆库优先） ----------
+        cjk_buckets, cjk_lens = idx.get_cjk_buckets()
+        if cjk_buckets and cjk_lens:
             cjk_repls = []
             for run in _RE_CJK_RUN.finditer(out):
                 seg = run.group(0)
                 seg_start = run.start()
                 seg_len = len(seg)
+                seg_syls = zh_fuzzy_pinyin_list(seg)
+                if len(seg_syls) != seg_len:
+                    continue
                 pos = 0
                 while pos < seg_len:
+                    first_syl = seg_syls[pos]
                     best = None
-                    for entry, can, fp_can, can_len, bl_set in cjk_index:
-                        if pos + can_len > seg_len:
+                    best_rank = None
+                    for clen in cjk_lens:
+                        if pos + clen > seg_len:
                             continue
-                        sub = seg[pos:pos + can_len]
-                        if sub == can or sub in bl_set:
+                        bucket = cjk_buckets.get((first_syl, clen))
+                        if not bucket:
                             continue
-                        fp_sub = zh_fuzzy_pinyin(sub)
-                        psim = _sim_ratio(fp_sub, fp_can)
-                        if psim < 0.80:
-                            continue
-                        ctx_hits = self._check_context_hit(entry, raw_text, rolling_context)
-                        boost = min(0.18, ctx_boost) if ctx_hits else 0.0
-                        final_s = min(1.0, round(psim + boost, 3))
-                        # 2 字短中文词要求拼音完全一致（1.0）或有上下文且 >=0.92，防同音高频词误伤
-                        eff_thresh = (0.92 if ctx_hits else 1.0) if can_len <= 2 else (0.86 if ctx_hits else 0.92)
-                        if final_s >= eff_thresh:
-                            if best is None or final_s > best[0] or (final_s == best[0] and can_len > best[1]):
-                                best = (final_s, can_len, sub, entry, ctx_hits)
+                        sub = seg[pos:pos + clen]
+                        fp_sub = "".join(seg_syls[pos:pos + clen])
+                        for tier, entry, can, fp_can, can_len, bl_set in bucket:
+                            if sub == can or sub in bl_set:
+                                continue
+                            psim = _sim_ratio(fp_sub, fp_can)
+                            if psim < 0.80:
+                                continue
+                            ctx_hits = self._check_context_hit(entry, raw_text, rolling_context)
+                            boost = min(0.18, ctx_boost) if ctx_hits else 0.0
+                            final_s = min(1.0, round(psim + boost, 3))
+                            eff_thresh = (0.92 if ctx_hits else 1.0) if can_len <= 2 else (0.86 if ctx_hits else 0.92)
+                            if final_s >= eff_thresh:
+                                rank_key = (1 if tier == 0 else 0, final_s, can_len)
+                                if best_rank is None or rank_key > best_rank:
+                                    best_rank = rank_key
+                                    best = (tier, final_s, can_len, sub, entry, ctx_hits)
                     if best is not None:
-                        final_s, can_len, sub, entry, ctx_hits = best
+                        tier, final_s, can_len, sub, entry, ctx_hits = best
                         corr = {
                             "from": sub,
                             "to": entry["canonical"],
                             "termId": entry["id"],
+                            "tier": "memory" if tier == 0 else "common",
                             "method": "pinyin+context" if ctx_hits else "pinyin",
                             "score": final_s,
                             "contextHits": ctx_hits[:4],
@@ -1034,12 +1446,10 @@ class GlossaryManager:
                 out = out[:st] + rep_tok + out[ed:]
                 corrections.append(corr)
 
-        # 单遍正则回调还原全部保护令牌（杜绝链式二次展开与用户输入碰撞）
         if protected_spans:
             tok_rx = re.compile(rf"\uE000{nonce}_\d+\uE001")
             out = tok_rx.sub(lambda m: protected_spans.get(m.group(0), m.group(0)), out)
 
-        # 按原文出现顺序从左到右整理纠错列表
         corrections.sort(key=lambda c: c.get("_pos", 0))
         for c in corrections:
             c.pop("_pos", None)

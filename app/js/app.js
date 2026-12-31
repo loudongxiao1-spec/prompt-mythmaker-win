@@ -239,7 +239,8 @@
   const PANE_META = {
     model: { title: '模型与 API', desc: '支持 8 大主流大模型与自定义接口，各自提供独立具体模型选择框与 Windows DPAPI 本地加密' },
     appearance: { title: '外观与形象', desc: '4 档苹果 HIG 液态玻璃皮肤、5 款 3D 液态玻璃角色形象，以及宽度、字号与字体排版统一配置' },
-    voice: { title: '语音与仅中英', desc: '已锁定中英双语纯净识别，自动拦截日文/粤语，内置常用术语记忆库与防中断门限' },
+    voice: { title: '语音与仅中英', desc: '已锁定中英双语纯净识别，自动拦截日文/粤语，内置 222 条术语记忆库（个人记忆库优先）' },
+    snippets: { title: '常用库与习惯', desc: '管理开头语、结尾语、指定位置插槽、消息下方补充框与自动捕获的待确认习惯箱' },
     window: { title: '浮窗与数据', desc: '管理桌面交互习惯、低内存省电模式、全局快捷键以及本地历史数据导出' },
     update: { title: '软件更新', desc: '直连 GitHub 官方 Releases 通道，支持断点续传、SHA-256 强制校验与无损覆盖自动升级' }
   };
@@ -352,8 +353,8 @@
       geminiApiKey: '', geminiBaseUrl: 'https://generativelanguage.googleapis.com', geminiModel: 'gemini-3.5-flash-lite',
       claudeApiKey: '', claudeBaseUrl: 'https://api.anthropic.com', claudeModel: 'claude-sonnet-5-6',
       qwenApiKey: '', qwenBaseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', qwenModel: 'qwen-plus',
-      kimiApiKey: '', kimiBaseUrl: 'https://api.moonshot.cn/v1', kimiModel: 'kimi-k3',
-      glmApiKey: '', glmBaseUrl: 'https://open.bigmodel.cn/api/paas/v4', glmModel: 'glm-5',
+      kimiApiKey: '', kimiBaseUrl: 'https://api.moonshot.cn/v1', kimiModel: 'k3.2-flash',
+      glmApiKey: '', glmBaseUrl: 'https://open.bigmodel.cn/api/paas/v4', glmModel: 'glm-5.3-flash',
       customApiKey: '', customBaseUrl: 'https://api.openai.com/v1', customModel: '', customModelsCache: [],
       apiBaseUrl: 'https://api.deepseek.com', apiKey: '', model: 'deepseek-flash',
       skin: 'midnight', avatar: 'potato', windowWidthPreset: 'standard', fontSizePreset: 'standard', fontFamilyPreset: 'apple',
@@ -371,13 +372,18 @@
         { id: 'deepseek-v4-pro', label: 'DeepSeek-V4-Pro (深度推理)' },
         { id: 'deepseek-v4-flash', label: 'DeepSeek-V4-Flash (兼容路由)' }
       ],
+      openai: [
+        { id: 'gpt-6-luna', label: 'GPT-6 Luna (极速性价比推荐)' },
+        { id: 'gpt-6-sol', label: 'GPT-6 Sol (均衡主力)' },
+        { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra (旗舰推理/编码)' },
+        { id: 'gpt-5.6-luna', label: 'GPT-5.6 Luna (轻量稳定)' }
+      ],
       gemini: [
-        { id: 'gemini-flash-latest', label: 'Gemini Flash 最新版 (极速)' },
-        { id: 'gemini-pro-latest', label: 'Gemini Pro 最新版 (强推理)' },
-        { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
-        { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview' },
-        { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
-        { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' }
+        { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite (极速推荐/免费可用)' },
+        { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite (1.5s 超快稳定)' },
+        { id: 'gemini-flash-lite-latest', label: 'Gemini Flash-Lite 最新版 (动态极速)' },
+        { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview (深度平衡)' },
+        { id: 'gemini-3.7-flash', label: 'Gemini 3.7 Flash (进阶推理)' }
       ],
       custom: []
     },
@@ -1102,6 +1108,7 @@
       } else if (msg.action === 'refresh-settings' && isSettingsView) {
         reloadSettingsFromServer(false);
         loadSettingsAnalyticsSummary();
+        consumePendingSettingsTab();
       } else if (msg.action === 'open-update-panel' && isSettingsView) {
         switchSettingsTab('update');
         checkForAppUpdates(false);
@@ -1113,9 +1120,23 @@
     });
   }
 
+  function consumePendingSettingsTab() {
+    if (!isSettingsView) return;
+    try {
+      const urlTab = urlParams.get('tab');
+      const lsTab = localStorage.getItem('pm_pending_settings_tab');
+      const target = lsTab || urlTab || '';
+      if (lsTab) localStorage.removeItem('pm_pending_settings_tab');
+      if (target) switchSettingsTab(target);
+    } catch (_) {}
+  }
+
   window.addEventListener('storage', e => {
     if (e.key === 'pm_settings_sync_ts') reloadSettingsFromServer(false);
     if (e.key === 'pm_history_sync_ts') refreshHistoryAndAnalytics();
+    if (e.key === 'pm_pending_settings_tab' && e.newValue && isSettingsView) {
+      consumePendingSettingsTab();
+    }
   });
 
   // ==================== 工具函数与结构化富文本高亮 ====================
@@ -1721,6 +1742,7 @@
       loadSettingsAnalyticsSummary();
       loadGlossaryFromServer();
       syncUpdateStatusFromServer();
+      consumePendingSettingsTab();
       return;
     }
     await refreshHistoryAndAnalytics();
@@ -1793,24 +1815,50 @@
 
     const list = Array.isArray(state.glossary.entries) ? state.glossary.entries : [];
     const activeCnt = list.filter(x => x.enabled).length;
-    if (glossaryCountLabel) glossaryCountLabel.textContent = `已启用 ${activeCnt} / ${list.length} 条术语（自动注入 Whisper 热词 + 音素与上下文纠错）`;
+    const memCnt = list.filter(x => x.origin === 'user' || x.userModified).length;
+    if (glossaryCountLabel) glossaryCountLabel.textContent = `已启用 ${activeCnt} / ${list.length} 条（个人记忆库 ${memCnt} 条优先）`;
 
-    if (!list.length) {
-      glossaryList.innerHTML = '<div class="kpi-empty-mini">暂无术语词条，点击「+ 新增术语」或「恢复默认」添加</div>';
+    const kwEl = document.getElementById('glossarySearchInput');
+    const catEl = document.getElementById('glossaryCatFilter');
+    const kw = kwEl && kwEl.value ? kwEl.value.trim().toLowerCase() : '';
+    const cat = catEl ? (catEl.value || 'all') : 'all';
+
+    // 个人记忆库排在最前面，再按命中次数排序
+    const filtered = list.filter(it => {
+      const isMem = (it.origin === 'user' || Boolean(it.userModified));
+      if (cat === 'memory' && !isMem) return false;
+      if (cat !== 'all' && cat !== 'memory' && (it.category || 'dev') !== cat) return false;
+      if (!kw) return true;
+      const hay = `${it.canonical || ''} ${(it.aliases || []).join(' ')} ${(it.contextWords || []).join(' ')} ${(it.blacklist || []).join(' ')}`.toLowerCase();
+      return hay.includes(kw);
+    }).sort((a, b) => {
+      const am = (a.origin === 'user' || a.userModified) ? 0 : 1;
+      const bm = (b.origin === 'user' || b.userModified) ? 0 : 1;
+      if (am !== bm) return am - bm;
+      return (Number(b.hitCount || 0) - Number(a.hitCount || 0));
+    });
+
+    if (!filtered.length) {
+      glossaryList.innerHTML = '<div class="kpi-empty-mini">暂无匹配词条，可调整筛选条件或点击「+ 新增记忆」添加</div>';
       return;
     }
-    glossaryList.innerHTML = list.map(it => {
+    const visible = filtered.slice(0, 80);
+    const tailTip = filtered.length > 80 ? `<div class="kpi-empty-mini">当前仅展示前 80 / ${filtered.length} 条，请输入关键词快速精准筛选</div>` : '';
+    glossaryList.innerHTML = visible.map(it => {
+      const isMem = (it.origin === 'user' || Boolean(it.userModified));
       const aliases = (it.aliases || []).slice(0, 4).join(' / ') || '无显式别名（走发音+上下文）';
       const ctx = (it.contextWords || []).slice(0, 4).join(' · ');
       const bl = (it.blacklist || []).slice(0, 3).join(', ');
       const metaParts = [`别名：${aliases}`];
       if (ctx) metaParts.push(`上下文：${ctx}`);
       if (bl) metaParts.push(`黑名单：${bl}`);
+      const tierBadge = isMem ? '<span class="tier-badge-mem">★ 记忆库优先</span>' : '<span class="tier-badge-com">常用词</span>';
       return `
         <div class="glossary-item ${it.enabled ? '' : 'disabled'}" data-id="${escapeHtml(it.id)}">
           <div class="glossary-item-main">
             <div class="glossary-item-top">
               <span class="glossary-canonical">${escapeHtml(it.canonical)}</span>
+              ${tierBadge}
               ${it.hitCount ? `<span class="glossary-hit-badge">命中 ${Number(it.hitCount)} 次</span>` : ''}
             </div>
             <div class="glossary-item-meta" title="${escapeHtml(metaParts.join(' ｜ '))}">${escapeHtml(metaParts.join(' ｜ '))}</div>
@@ -1821,7 +1869,7 @@
             <button type="button" class="dock-btn danger-btn js-gl-del">删</button>
           </div>
         </div>`;
-    }).join('');
+    }).join('') + tailTip;
   }
 
   function openGlossaryEditor(entry) {
@@ -1931,6 +1979,7 @@
     syncAppleSelectDisplay(setModelSelect);
     updateProviderStatusCards();
     MK.syncAppleSwitches(settingsShell);
+    if (window.V7Hub && window.V7Hub.onProviderChanged) window.V7Hub.onProviderChanged(pid);
   }
 
   function stashCurrentProviderDraft(prevProv) {
@@ -2090,8 +2139,14 @@
   function openSettingsWindow(initialTab) {
     closeAppleMenu(false);
     if (isHost && isMainView) {
-      if (initialTab === 'update') postHost('open-update-check');
-      else postHost('open-settings-window');
+      if (initialTab === 'update') {
+        postHost('open-update-check');
+      } else {
+        if (initialTab) {
+          try { localStorage.setItem('pm_pending_settings_tab', String(initialTab)); } catch (_) {}
+        }
+        postHost('open-settings-window');
+      }
       return;
     }
     apiTestMsg.textContent = '';
@@ -2132,6 +2187,7 @@
       else pane.hidden = true;
     });
     if (target === 'voice') loadGlossaryFromServer();
+    if (target === 'snippets' && window.V7Hub && window.V7Hub.onOpenSnippetsTab) window.V7Hub.onOpenSnippetsTab();
     if (target === 'window') loadSettingsAnalyticsSummary();
     if (target === 'update') syncUpdateStatusFromServer();
   }
@@ -2930,6 +2986,7 @@
     }
 
     MK.smoothShow(resultPanel);
+    if (card) card.classList.add('has-result-open');
     quickSamples.hidden = true;
     restoreBtn.hidden = !state.lastSource;
 
@@ -2971,6 +3028,7 @@
     }
 
     if (scrollProgressCtl) setTimeout(() => scrollProgressCtl.update(), 60);
+    if (window.V7Hub && window.V7Hub.onAfterRenderResult) window.V7Hub.onAfterRenderResult(translation, sourceText);
     notifyHostResize();
   }
 
@@ -2980,16 +3038,21 @@
     MK.setButtonState(copyBtn, 'idle');
   }
 
-  async function persistHistoryRecord(source, translation, mode, modelLabel) {
+  async function persistHistoryRecord(source, translation, mode, modelLabel, extraMeta) {
     try {
       const resp = await fetch('/api/history', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode, model: modelLabel, source,
-          title: translation.title || '', body: translation.body || '',
+          title: translation.title || '',
+          coreBody: translation.coreBody || translation.body || '',
+          appliedSnippetIds: translation.appliedSnippetIds || [],
+          body: translation.body || '',
           disposition: translation.disposition || 'rewritten',
           referenceIDs: translation.referenceIDs || [],
-          referenceApplications: translation.referenceApplications || {}
+          referenceApplications: translation.referenceApplications || {},
+          isRetranslate: Boolean(extraMeta && extraMeta.isRetranslate),
+          isBulkPaste: Boolean(extraMeta && extraMeta.isBulkPaste)
         })
       });
       const data = await resp.json();
@@ -3030,17 +3093,22 @@
     state.lastSource = raw;
     hideStatus();
 
+    const isBulkPaste = (window.V7Hub && window.V7Hub.consumeBulkPasteFlag) ? window.V7Hub.consumeBulkPasteFlag() : false;
+    const selectedSnippetIds = (window.V7Hub && window.V7Hub.getDraftSnippetIds) ? window.V7Hub.getDraftSnippetIds() : [];
     if (!useOnline) {
       const t0 = performance.now();
-      const translation = OfflineTranslator.translate(raw);
+      let translation = OfflineTranslator.translate(raw);
       const costMs = Math.max(1, Math.round(performance.now() - t0));
       entryInput.value = '';
       autoResizeInput();
       if (!translation || !translation.body) { showStatus('未生成有效结果，已保留原句。', true); entryInput.value = raw; autoResizeInput(); return; }
+      if (window.V7Hub && window.V7Hub.composeAfterTranslate) {
+        translation = await window.V7Hub.composeAfterTranslate(translation, selectedSnippetIds);
+      }
       potatoLogoBtn.classList.add('spitting');
       setTimeout(() => potatoLogoBtn.classList.remove('spitting'), 280);
       renderResult(translation, isRetranslate ? '本机土豆姐（重译）' : '本机土豆姐', raw, costMs);
-      persistHistoryRecord(raw, translation, 'offline', '本机土豆姐引擎');
+      persistHistoryRecord(raw, translation, 'offline', '本机土豆姐引擎', { isRetranslate, isBulkPaste });
       if (state.settings.autoCopy && translation.disposition !== 'clarification') await copyTextToClipboard(translation.body, true);
       return;
     }
@@ -3107,9 +3175,12 @@
     entryInput.value = ''; entryInput.classList.remove('eating-hidden'); autoResizeInput();
 
     if (!translation || !translation.body) { showStatus('未生成有效结果，已保留原句。', true); entryInput.value = raw; autoResizeInput(); return; }
+    if (window.V7Hub && window.V7Hub.composeAfterTranslate) {
+      translation = await window.V7Hub.composeAfterTranslate(translation, selectedSnippetIds);
+    }
     if (noticeMsg) showStatus(noticeMsg, noticeErr, retryAction);
     renderResult(translation, modelLabel, raw, costMs);
-    persistHistoryRecord(raw, translation, usedMode, modelLabel);
+    persistHistoryRecord(raw, translation, usedMode, modelLabel, { isRetranslate, isBulkPaste });
     if (state.settings.autoCopy && translation.disposition !== 'clarification') await copyTextToClipboard(translation.body, true);
   }
 
@@ -3120,6 +3191,10 @@
     const tid = setTimeout(() => controller.abort('timeout'), 85000);
     try {
       const payload = { input: raw };
+      if (window.V7Hub && window.V7Hub.getDraftSnippetIds) {
+        const sids = window.V7Hub.getDraftSnippetIds();
+        if (sids && sids.length) payload.selectedSnippetIds = sids;
+      }
       if (extra && extra.isRetranslate) {
         payload.isRetranslate = true;
         payload.retranslateCount = extra.retranslateCount || 1;
@@ -3307,9 +3382,10 @@
     if (refineBar) {
       refineBar.addEventListener('click', e => {
         const chip = e.target.closest('.refine-chip');
-        if (!chip || !state.currentResult) return;
+        if (!chip || !chip.dataset.refine || !state.currentResult) return;
         const prefix = chip.dataset.refine || '';
-        const nextPrompt = `${prefix}\n${state.currentResult.body}`;
+        const baseBody = state.currentResult.coreBody || state.currentResult.body || '';
+        const nextPrompt = `${prefix}\n${baseBody}`;
         submitInput(nextPrompt);
       });
     }
@@ -3908,18 +3984,20 @@
       const splitList = s => String(s || '').split(/[,，;\n|]+/).map(x => x.trim()).filter(Boolean);
       const editId = glEditId.value.trim();
       const nextEntries = (state.glossary.entries || []).map(x => ({ ...x }));
+      const idx = editId ? nextEntries.findIndex(x => x.id === editId) : -1;
+      const prev = idx >= 0 ? nextEntries[idx] : null;
       const payload = {
-        id: editId || ('term_' + Date.now().toString(36)),
+        ...(prev || {}),
+        id: editId || ('usr_' + Date.now().toString(36)),
         canonical,
         aliases: splitList(glEditAliases.value),
         contextWords: splitList(glEditContext.value),
         blacklist: splitList(glEditBlacklist.value),
-        enabled: true
+        enabled: prev ? (prev.enabled !== false) : true,
+        origin: prev ? (prev.origin || 'user') : 'user',
+        userModified: true
       };
-      const idx = editId ? nextEntries.findIndex(x => x.id === editId) : -1;
       if (idx >= 0) {
-        payload.enabled = nextEntries[idx].enabled !== false;
-        payload.hitCount = nextEntries[idx].hitCount || 0;
         nextEntries[idx] = payload;
       } else {
         nextEntries.unshift(payload);
@@ -3978,6 +4056,8 @@
     entryInput.value = ''; autoResizeInput();
     state.currentResult = null;
     resultPanel.hidden = true;
+    if (card) card.classList.remove('has-result-open');
+    if (window.V7Hub && window.V7Hub.onClearAll) window.V7Hub.onClearAll();
     MK.smoothShow(quickSamples);
     hideStatus();
     entryInput.focus();
@@ -4029,6 +4109,26 @@
       updateDiscardBtnState();
     }
   });
+
+  // 暴露干净协作桥供 v7-features.js 模块联动（零重复定义）
+  window.V7AppBridge = {
+    isMainView,
+    isSettingsView,
+    isHistoryView,
+    getState: () => state,
+    notifyHostResize,
+    showStatus,
+    showGlobalToast,
+    openSettingsWindow,
+    switchSettingsTab,
+    loadGlossaryFromServer,
+    renderGlossaryPanel,
+    submitInput,
+    renderResult,
+    copyTextToClipboard,
+    escapeHtml,
+    safeHttpUrl
+  };
 
   bootstrap();
 })();

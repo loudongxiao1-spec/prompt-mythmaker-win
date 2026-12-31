@@ -1,0 +1,223 @@
+﻿id,canonical,category,tier,aliases,contextWords,blacklist,contextRequiredAliases,enabled
+term_workbuddy,WoRKBUDDY,dev,common,VoBody | WorkBody | Work Buddy | WorkBuddy | 沃克巴迪 | 沃克帕迪,Agent | Skill | 工作区 | 目录 | 提示词 | 插件 | 项目 | 代码 | 工具,nobody | everybody | somebody | anybody | body,,1
+term_agent,Agent,dev,common,艾真特 | 阿真特 | A gent | Aigent,WoRKBUDDY | Skill | 子代理 | Prompt | AI | 模型 | 工具 | 验收,page | gentle | urgent,,1
+term_skill,Skill,dev,common,斯基尔 | 斯凯欧 | Skil | skew,WoRKBUDDY | Agent | 技能 | SKILL.md | 插件 | 规则 | 提示词,kill | still | fill | bill | will | hill,,1
+term_prompt,Prompt,prompt,common,普朗特 | 普罗姆特 | Promt,Agent | Skill | 提示词 | 翻译 | 模型 | AI,promote | remote,,1
+term_deepseek,DeepSeek,model,common,迪普希克 | 迪普西克 | 迪西普 | 深度求索 | Deep Seek | DeepSick,模型 | API | Key | Flash | Pro | AI | 思考 | 接口,sleep | seek,,1
+term_gemini,Gemini,model,common,杰米尼 | 吉米尼 | 几米尼 | 哲米尼 | Gmini | Gimini,Google | 模型 | API | Key | Flash | Pro | AI,mini | menu,,1
+term_antigravity,Antigravity,dev,common,反重力 | Anti Gravity | AntiGravity,插件 | IDE | Agent | 模型 | 额度 | 规则,gravity,,1
+term_github,GitHub,dev,common,吉特哈布 | Git Hub | GetHub,仓库 | 代码 | 开源 | 项目 | PR | Issue | 部署,,,1
+term_liquid_glass,Liquid Glass,ui,common,液态玻璃,苹果 | UI | 动效 | 界面 | 毛玻璃 | 圆角,,,1
+term_potato,土豆姐,zh,common,土豆解 | 土豆结 | 土豆界,翻译器 | 提示词 | 方法论 | 头像 | 浮窗,,,1
+term_translator,翻译器,zh,common,翻热器 | 发译器 | 番译器,土豆姐 | 提示词 | 语音 | 浮窗,,,1
+term_acceptance,验收,zh,common,业收 | 验搜 | 业手 | 验手,Agent | 子代理 | 测试 | 项目 | 截图 | 交付 | 通过 | 标准 | 复核 | 改动 | 验收 | 验搜 | 功能 | 完善度 | 实机,营业收入 | 行业手册 | 作业手册 | 企业收购 | 物业收费,业收 | 业手 | 验手,1
+term_completeness,完善度,zh,common,玩伤度 | 玩善度,功能 | 提示词 | 优化 | 界面 | 补充,,,1
+term_web_search,联网搜索,zh,common,连往搜索 | 连网搜索,GitHub | 文档 | 调研 | 开源 | 方案 | 模型,,,1
+term_floating_win,浮窗,zh,common,浮冲,桌面 | 设置 | 窗口 | 皮肤 | 土豆姐 | 右键,,,1
+term_stop_mic,停麦,zh,common,体脉 | 停迈,语音 | 录音 | 翻译 | 一键 | 听写,,,1
+term_skin,皮肤,zh,common,皮膚,外观 | 设置 | 主题 | 样式 | 选择 | 切换,,,1
+term_submodel,子模型,model,common,字模型,Agent | AI | 角色 | 设计 | 验收 | 分工,,,1
+term_apple_designer,苹果3D设计师,zh,common,苹果3D设计时,角色 | Agent | 风格 | Logo | 皮肤 | 外观,,,1
+term_installer,安装包,zh,common,按装包 | 安装报,打包 | 电脑 | Windows | 软件 | 交付,,,1
+term_openai,OpenAI,model,common,欧喷AI | Open AI,Codex | API | Key | 模型 | GPT | 接口,open,,1
+term_codex,Codex,model,common,科德克斯 | CodeX | Codexx,OpenAI | API | Key | 模型 | config.toml | 代码,code | index,,1
+term_claude,Claude,model,common,克劳德 | Claud | Cloud,Anthropic | Sonnet | Opus | Haiku | 模型 | API | AI | 提示词,loud | cloud service | cloud server | cloud 服务器 | cloud 集群 | cloud 节点 | 云服务器 | 云计算,Cloud,1
+term_qwen,Qwen,model,common,通义千问 | Q wen,阿里 | 百炼 | 模型 | API | DashScope,when | queen,,1
+term_kimi,Kimi,model,common,基米 | 奇米,月之暗面 | Moonshot | 模型 | API | AI,,,1
+term_glm,GLM,model,common,智谱GLM,智谱 | BigModel | 模型 | API | AI,,,1
+term_prompt_zh,提示词,zh,common,提示是 | 提式词,土豆姐 | 翻译器 | 模型 | AI | 优化 | 改写 | 安装包 | 写作 | 苹果3D,提示是这样 | 提示是指 | 提示是否 | 提示是说,提示是,1
+term_subagent,子代理,dev,common,紫代理 | 子带理,Agent | 验收 | 分工 | 模型 | 任务,,,1
+term_vertex_ai,Vertex AI,model,common,VertexAI | Vertex A I | 沃泰克斯AI | 维泰克斯AI | Vertx AI,Google | GCP | Gemini | 模型 | 云 | API | 部署 | 调用,vertex shader | vertical,,1
+term_ai_studio,AI Studio,model,common,AIStudio | A I Studio | AI工作室 | AI斯丢迪奥 | AI Studo,Google | Gemini | API | Key | 模型 | 提示词 | 调试,studio monitor | visual studio | android studio,AI工作室,1
+term_anthropic,Anthropic,model,common,安斯洛匹克 | 安索匹克 | 安思洛匹克 | Anthopic | Antropic | Enthropic,Claude | Sonnet | Opus | Haiku | API | 模型 | AI,topic | tropical | atrophic | anthropology,,1
+term_dashscope,DashScope,model,common,Dash Scope | 达什斯科普 | 戴什斯科普 | DashScop | Dash Scoop,阿里 | 百炼 | Qwen | 通义 | API | Key | Base URL | 模型,dashboard | telescope | scope,,1
+term_moonshot,Moonshot,model,common,Moon Shot | 月之暗面 | 木恩肖特 | 蒙肖特 | Munshot,Kimi | API | Key | 模型 | AI | 长文本 | 接口,moon | shot | screenshot | snapshot,,1
+term_bigmodel,BigModel,model,common,Big Model | 比格莫德尔 | BigModal | Big Modle,智谱 | GLM | API | Key | 模型 | 开放平台 | AI,big | modal | big data,,1
+term_ollama,Ollama,model,common,欧拉玛 | 奥拉玛 | O Lama | Oh Lama | Olama | Ollma,本地模型 | 部署 | Llama | Qwen | DeepSeek | GPU | 命令行,alarm | alpha | drama | obama | mama,,1
+term_token,Token,model,common,托肯 | 头肯 | Tokin | Tocken | To ken,模型 | 上下文 | 消耗 | 计费 | 输入 | 输出 | API | 额度 | 词元,taken | broken | spoken | open | tokyo | tokenism,头肯 | To ken,1
+term_rag,RAG,model,common,R A G | 瑞格 | 拉格 | 检索增强 | 检索增强生成,知识库 | 向量 | Embedding | 召回 | 模型 | 文档 | 问答 | 切片,bag | tag | big | leg | lag | log | rug | hug | mug | bug | dig | rig | raw | ran | run | red | ragtime | 拉格朗日 | 拉格啤酒,瑞格 | 拉格,1
+term_mcp,MCP,model,common,M C P | 艾姆西皮 | 模型上下文协议,Agent | 工具 | 插件 | Server | Claude | 客户端 | 调用 | 协议,map | cap | cup | mob | mac | mp3 | mp4 | mvp | mcu | mca | tcp | udp,,1
+term_lora,LoRA,model,common,罗拉 | Lola | Laura | LowRA | Lo RA,微调 | Fine-tuning | 模型 | 权重 | 训练 | 显存 | Adapter | 出图,low | lore | flora | 哆啦 | lorawan,罗拉 | Lola | Laura,1
+term_embedding,Embedding,model,common,因贝丁 | 恩贝丁 | Embeding | Imbedding | 向量化,向量 | RAG | 知识库 | 相似度 | 检索 | 模型 | API | 维度,bed | wedding | heading | reading | loading | ending,向量化,1
+term_finetuning,Fine-tuning,model,common,Fine tuning | FineTuning | 范图宁 | 法因图宁 | Fine Tuneing,模型 | 训练 | LoRA | 数据集 | 微调 | 参数 | 权重 | 显存,fine | tuning | fortune | tuning fork,,1
+term_openrouter,OpenRouter,model,common,Open Router | 欧喷劳特 | 欧喷路由 | OpenRooter | Open Ruter,API | Key | 中转 | 模型 | Base URL | 聚合 | Claude | DeepSeek,router | open | outer | rooter,,1
+term_midjourney,Midjourney,model,common,Mid Journey | 米德杰尼 | 密德杰尼 | Midjorney,AI绘画 | 生图 | 出图 | Prompt | 提示词 | Discord | 风格 | 参数,journey | midnight | midday | morning,,1
+term_sora,Sora,model,common,索拉 | 搜拉 | Soraa | So ra,OpenAI | 视频生成 | 文生视频 | AI视频 | 模型 | 分镜 | 提示词,sofa | soda | sore | sorry | solar | flora | aura | 索拉非尼,索拉 | 搜拉,1
+term_doubao,豆包,model,common,斗包 | 逗包 | 都包 | 窦包 | 抖包,字节 | 火山引擎 | 模型 | API | AI | 语音 | 对话框 | 助手,粘豆包 | 黏豆包 | 红豆包 | 甜豆包 | 豆包饭 | 豆沙包 | 抖包袱,都包 | 窦包,1
+term_bailian,百炼,model,common,白练 | 百练 | 拜炼 | 白炼,阿里 | 通义 | Qwen | DashScope | 模型 | API | Key | 平台,百炼成钢 | 白练一条 | 百练不厌 | 白莲 | 百念 | 白脸,白练 | 百练 | 拜炼 | 白炼,1
+term_wenxin,文心一言,model,common,文芯一言 | 温心一言 | 文信一言 | 文星一言 | 文心一颜,百度 | 模型 | API | AI | 千帆 | 大模型 | 对话,,,1
+term_hunyuan,混元,model,common,浑元 | 昏元 | 魂元 | 混原 | 混源,腾讯 | 模型 | API | AI | 3D | 大模型 | 微信 | 元宝,混元形意 | 浑元太极 | 混元珠 | 混元霹雳 | 混元功,浑元 | 昏元 | 魂元 | 混原 | 混源,1
+term_whisper,Whisper,model,common,威斯珀 | 维斯帕 | 维斯珀 | Wisper | Whispr | 惠斯普,语音 | 转写 | 听写 | 模型 | OpenAI | 识别 | 热词 | ASR,wisp | crisp | whistle | whispering,,1
+term_fastapi,FastAPI,dev,common,Fast API | 法斯特API | 法斯特 API | First API | FastApy,Python | 后端 | 接口 | Uvicorn | 路由 | 服务 | 异步 | 文档,fast | first | api,First API,1
+term_nextjs,Next.js,dev,common,Next js | NextJS | 奈克斯JS | 耐克斯特JS | Next dot js,React | 前端 | SSR | Vercel | 路由 | 页面 | 打包 | Node.js,next | nest | text,,1
+term_react,React,dev,common,里亚克特 | 瑞亚克特 | Re act | Reack | Reakt,前端 | 组件 | Hook | Next.js | TypeScript | 渲染 | 状态 | 页面,read | real | reach | reject | enact | erect | exact | recent | recipe | record | reaction,Re act,1
+term_typescript,TypeScript,dev,common,Type Script | 泰普斯克瑞普特 | Typescipt | TypeSript | TS语言,前端 | 类型 | React | Next.js | Node.js | 编译 | 接口 | 代码,type | script | transcript | javascript,,1
+term_python,Python,dev,common,派森 | 帕森 | 白森 | Pyhton | Piton | Pyson,脚本 | 代码 | FastAPI | 环境 | 依赖 | pip | 后端 | 报错,piston | patron | photon | option | portion | pardon | 帕森斯,白森 | 帕森,1
+term_nodejs,Node.js,dev,common,Node js | NodeJS | 诺德JS | 诺德 js | Node dot js,npm | 前端 | 服务端 | Next.js | JavaScript | 运行时 | 依赖 | 打包,node | note | nose | mode,,1
+term_powershell,PowerShell,dev,common,Power Shell | 保尔谢尔 | 鲍尔谢尔 | PoweShell | PowerShel,Windows | 终端 | 命令 | 脚本 | 管理员 | 环境变量 | 执行,power | shell | shower | powerful,,1
+term_webview2,WebView2,dev,common,WebView 2 | Web View 2 | Web View Two | Webview Two | WebVew2,Windows | 桌面 | 内嵌 | 浏览器 | Edge | 浮窗 | 控件 | 运行时,webview1 | review | preview,,1
+term_docker,Docker,dev,common,道克 | 多克 | Dokcer | Dockr | Doker,容器 | 镜像 | 部署 | Compose | 端口 | Linux | 服务 | 运维,doctor | darker | dock | locker | rocker | worker | poker | 多克多 | 道克托,道克 | 多克,1
+term_kubernetes,Kubernetes,dev,common,库伯内蒂斯 | 库伯尼特斯 | 库伯耐提斯 | Cubernetes | Kubernets | Kuber Netes,K8s | 容器 | 集群 | Docker | Pod | 部署 | 节点 | 运维,cabinets | subordinates,,1
+term_postgresql,PostgreSQL,dev,common,Postgres | Postgres SQL | Postgre SQL | 波斯特格瑞SQL | PostGresQL,数据库 | 表 | 查询 | 索引 | 后端 | 连接 | 迁移 | Redis,post | progress | mysql | sqlite,,1
+term_redis,Redis,dev,common,瑞迪斯 | 雷迪斯 | Red is | Reddis | Readis,缓存 | 队列 | 数据库 | 键 | 过期 | 内存 | 连接 | 后端,read | ready | red | media | edit | redo | radius | reddit | ladies,Red is,1
+term_nginx,Nginx,dev,common,恩金克斯 | 英金克斯 | Engine X | EngineX | N ginx | Enginx,反向代理 | 转发 | 配置 | 证书 | 域名 | 端口 | 服务器 | 部署,engine | begin | again | origin | angina,Engine X,1
+term_graphql,GraphQL,dev,common,Graph QL | 格拉夫QL | Graph Q L | GrafQL | GrapQL,接口 | 查询 | Schema | API | REST API | 前端 | 后端 | 字段,graph | graphic | mysql,,1
+term_rest_api,REST API,dev,common,RestAPI | Rest API | 瑞斯特API | RESTful API | Rast API,接口 | HTTP | GET | POST | JSON | 后端 | 请求 | FastAPI,rest | reset | test | arrest,,1
+term_websocket,WebSocket,dev,common,Web Socket | 韦伯索基特 | 维伯索凯特 | WebSokit | WebSoccet,长连接 | 实时 | 推送 | SSE | 断开 | 重连 | 通信 | 消息,socket | pocket | rocket | web,,1
+term_sse,SSE,dev,common,S S E | 艾斯艾斯E | Server-Sent Events | 服务端推送,流式 | 推送 | WebSocket | HTTP | 响应 | 长连接 | 断流 | AI,see | sea | say | she | yes | use | sue | css | aws | sso | ssh | ssd,服务端推送,1
+term_json,JSON,dev,common,杰森 | J Son | J S O N | Jsun | Jsan,格式 | 解析 | 字段 | 接口 | 数组 | 对象 | API | 配置文件 | 校验,jason | join | jones | zone | son | reason | season | lesson | person | 杰森斯坦森 | 杰森·斯坦森,杰森 | J Son,1
+term_yaml,YAML,dev,common,雅默 | 亚默 | 亚马尔 | Y A M L | Yamel | YML,配置 | 文件 | 缩进 | Docker | Workflow | CI/CD | 解析,mail | mall | yam | yard | html | xml | yale | palm | calm | male,雅默 | 亚默 | 亚马尔,1
+term_markdown,Markdown,dev,common,Mark Down | 马克当 | 马可当 | MarkDwon | Markdonw,文档 | 标题 | 排版 | 渲染 | MD | 表格 | 代码块 | SKILL.md,mark | down | market | countdown,马克当 | 马可当,1
+term_regex,Regex,dev,common,瑞杰克斯 | 瑞格克斯 | Reg Ex | Regx | Regxp,正则 | 匹配 | 替换 | 表达式 | 文本 | 校验 | 提取 | 模式,reject | relax | regen | reg | region | reset | reflex | direct,,1
+term_webhook,Webhook,dev,common,Web Hook | 韦伯虎克 | 网页钩子 | WebHok | 网络钩子,回调 | 通知 | 推送 | 接口 | 事件 | GitHub | 签名 | URL,hook | book | look | cook | took,,1
+term_oauth,OAuth,dev,common,O Auth | 欧奥斯 | 欧阿斯 | Oath | O-Auth,登录 | 授权 | Token | 回调 | JWT | 鉴权 | 第三方 | Client,both | out | auth | auto | youth | mouth | south | path | math | bath,Oath,1
+term_jwt,JWT,dev,common,J W T | 杰达布留T | JSON Web Token,鉴权 | Token | 登录 | 签名 | 过期 | Header | 刷新 | OAuth,jet | just | get | yet | wet | set | let | net | job | jaw,,1
+term_dpapi,DPAPI,dev,common,D P A P I | DP API | 迪皮API | D P API,Windows | 加密 | 密钥 | 凭据 | API Key | 存储 | 解密 | 安全,,,1
+term_sha256,SHA-256,dev,common,SHA256 | SHA 256 | 夏256 | 沙256 | 哈希256,哈希 | 校验 | 签名 | 完整性 | 摘要 | 备份 | 文件 | 安装包,sha1 | sha512 | md5,夏256 | 沙256,1
+term_cicd,CI/CD,dev,common,CICD | CI CD | C I C D | 持续集成部署,GitHub | 流水线 | 构建 | 部署 | 测试 | Actions | YAML | 发布,cd | dvd | ci,,1
+term_pull_request,Pull Request,dev,common,PullRequest | 普尔瑞奎斯特 | 拉取请求 | PR请求 | Pull Reqeust,GitHub | 分支 | Branch | Commit | 合并 | 评审 | 代码 | PR,pull | request | pull up,,1
+term_commit,Commit,dev,common,科米特 | 卡米特 | Comit | Comitt | Commmit,Git | GitHub | Branch | 代码 | 提交 | 记录 | 回滚 | PR,comment | common | comic | coming | summit | omit | emit | submit | permit | limit,科米特 | 卡米特,1
+term_branch,Branch,dev,common,布兰奇 | 布朗奇 | Brench | Brach | Brnch,Git | GitHub | Commit | PR | 合并 | 分支 | 切换 | main,brand | bench | brunch | beach | brain | breach | launch | ranch | bunch | french,布兰奇 | 布朗奇,1
+term_refactor,Refactor,dev,common,瑞法克特 | Re factor | Refacter | Refacor,重构 | 代码 | 函数 | 模块 | 结构 | 优化 | 解耦 | PR,factor | reactor | factory | sector | vector | refer | reflect,,1
+term_debug,Debug,dev,common,迪巴格 | De bug | Dee bug | Debag | 打断点,调试 | 报错 | Bug | 日志 | 断点 | 排查 | 根因 | 代码,bug | dug | dog | drug | depot | debut | big | dig | beg | debate,迪巴格 | 打断点,1
+term_unit_test,Unit Test,dev,common,UnitTest | 单元测试 | 优尼特测试 | 尤尼特Test | Unit Tes,测试 | 断言 | 回归测试 | 覆盖率 | pytest | 用例 | 代码 | CI/CD,unit | unity,,1
+term_playwright,Playwright,dev,common,Play Wright | PlayWrite | Play Right | 普莱莱特 | 普雷瑞特,自动化 | Chromium | 浏览器 | 截图 | 端到端 | 验收 | Puppeteer | 脚本,playwrights | right | write | bright | flight | light | night | fight | slight,Play Right,1
+term_puppeteer,Puppeteer,dev,common,帕皮提尔 | 普佩提尔 | Puppet Ear | Puppeter | Pupeteer,自动化 | Chromium | 浏览器 | 截图 | Playwright | Node.js | 无头,puppet | paper | pepper | peter | pioneer | volunteer,,1
+term_chromium,Chromium,dev,common,克洛米姆 | 克罗米姆 | Chromeium | Chromum | Chromiun,浏览器 | Playwright | Puppeteer | 内核 | 视口 | 截图 | WebView2 | Edge,chrome | chromic | calcium | sodium | stadium | medium | premium,,1
+term_subagent_en,Subagent,dev,common,Sub Agent | Sub-agent | 萨布艾真特 | SubAigent | Sub Agent端,Agent | 子代理 | 并发 | 委托 | 任务 | Skill | Workflow | 验收,sub | subject | submit | subtle,,1
+term_workflow,Workflow,dev,common,Work Flow | 沃克弗洛 | Workflw | WordFlow | WalkFlow,工作流 | Agent | 自动化 | 节点 | YAML | GitHub | CI/CD | 编排,flow | wolf | world | overflow | follow,,1
+term_skill_md,SKILL.md,dev,common,skill.md | Skill MD | Skill点MD | 斯基尔点MD,Skill | Agent | 规则 | 指令 | Markdown | 目录 | 插件 | 读取,readme.md | agents.md | claude.md,,1
+term_base_url,Base URL,dev,common,BaseURL | Base U R L | 贝斯URL | Beis URL | Base URl,API | Key | 接口 | 地址 | 中转 | OpenAI | 模型 | 配置,base | url | basic | case | based | database,,1
+term_api_key,API Key,dev,common,APIKey | A P I Key | API 密钥 | API ki,接口 | Base URL | 模型 | 鉴权 | 配置 | 环境变量 | 泄漏 | 额度,api | key | monkey | donkey | turkey | keyboard,,1
+term_endpoint,Endpoint,dev,common,End Point | 恩德波因特 | Endpoit | And point | Endponit,API | 接口 | 路由 | Base URL | 请求 | FastAPI | 回调 | 地址,point | end | print | paint | joint | appoint | disappoint,And point,1
+term_timeout,Timeout,dev,common,Time Out | 泰姆奥特 | Timeot | Timout,超时 | 报错 | 请求 | API | 连接 | 重试 | 网络 | 接口,time | out | timed | takeoff | timely | timer | runtime,,1
+term_rate_limit,Rate Limit,dev,common,RateLimit | 瑞特利米特 | Red Limit | Right Limit | RateLimt,限流 | 429 | 频率 | 配额 | API | 并发 | 重试 | 退避,rate | limit | late | date | gate | wait | right | unlimited,Red Limit | Right Limit,1
+term_sensevoice,SenseVoice,dev,common,Sense Voice | 森斯沃伊斯 | SensVoice | SenseVoce | SenceVoice,语音 | 识别 | 听写 | Whisper | ASR | 模型 | 离线 | 本地,sense | voice | since | invoice | choice,,1
+term_reproduce,复现,prompt,common,服现 | 弗现 | 福现 | 赴现,Bug | 问题 | 报错 | 步骤 | 场景 | 测试 | 现象 | 排查 | 稳定 | 环境,浮现 | 复线 | 副线 | 负线 | 弧线 | 付现 | 付钱 | 赴县 | 腹泻 | 复兴 | 呼吸,服现 | 弗现 | 福现 | 赴现,1
+term_root_cause,根因,prompt,common,跟因 | 各因 | 耿因,排查 | Bug | 报错 | 定位 | 分析 | 复现 | 问题 | 日志 | 修复 | 原因,根音 | 跟音 | 跟您 | 根源 | 跟进 | 感恩 | 隔音 | 各营 | 鸽印,跟因 | 各因 | 耿因,1
+term_benchmark,基准测试,prompt,common,机制测试 | 基砖测试 | 机准测试 | 几准测试 | 积准测试,性能 | 对比 | 模型 | 耗时 | 指标 | 跑分 | 回归测试 | 基线,,,1
+term_to_verify,待验证,prompt,common,带验证 | 代验证 | 戴验证 | 待严证 | 带严证,验收 | 结论 | 清单 | 假设 | 实测 | 测试 | 待办 | 状态,代孕 | 带病,代验证,1
+term_constraint,约束,prompt,common,约速 | 月速 | 跃诉,提示词 | 边界条件 | 规则 | 要求 | 红线 | 输出 | 格式 | 限制,约数 | 越诉 | 月数 | 乐素 | 粤语 | 月租 | 越俎 | 悦耳 | 跃升,约速 | 月速 | 跃诉,1
+term_deliverable,交付物,prompt,common,交复物 | 交服务 | 浇付物 | 交付务 | 交服物,验收 | 清单 | 项目 | 文档 | 安装包 | 产出 | 汇报 | 阶段,服务费 | 售后服务,交服务,1
+term_edge_case,边界条件,prompt,common,边接条件 | 变界条件 | 编界条件 | 便捷条件 | 边阶条件,测试 | 异常 | 空值 | 溢出 | 兜底 | 输入 | 校验 | 极端,,便捷条件,1
+term_regression,回归测试,prompt,common,毁归测试 | 汇归测试 | 会归测试 | 回轨测试 | 回规测试,验收 | 改版 | 上线 | 缺陷 | 用例 | 自动化 | Playwright | 自测,,,1
+term_structured,结构化,prompt,common,结垢化 | 结够化 | 界构化 | 结果话,输出 | JSON | 提示词 | 字段 | 格式 | 提取 | 表格 | 模板,解构化 | 解构主义 | 结垢,结果话,1
+term_cot,思维链,prompt,common,思为链 | 四维链 | 私维链 | 思维连 | 思维练,提示词 | 推理 | 模型 | 思考 | 步骤 | CoT | DeepSeek | 拆解,,四维链,1
+term_context_zh,上下文,prompt,common,上虾文 | 上霞文 | 尚下文 | 上夏文 | 上下闻,Token | 模型 | 对话 | 窗口 | 记忆 | 提示词 | 摘要 | 截断,,,1
+term_hallucination,幻觉,prompt,common,换觉 | 唤觉 | 患觉 | 宦觉 | 焕觉,模型 | AI | 编造 | 事实 | RAG | 核验 | 提示词 | 误报,视觉 | 听觉 | 嗅觉 | 味觉 | 触觉 | 错觉 | 感觉 | 缓解 | 换角 | 患病,换觉 | 唤觉 | 患觉,1
+term_prompt_injection,提示词注入,prompt,common,提示词住入 | 提示词助入 | 提示词柱入 | 提示词逐入 | 提示是注入,安全 | 攻击 | 越狱 | 护栏 | 过滤 | 模型 | 防误伤 | 系统提示,,,1
+term_checklist,验收清单,prompt,common,业收清单 | 验搜清单 | 厌收清单 | 验收轻单 | 验收清但,交付 | 自测 | 截图 | 逐项 | 通过 | 回归测试 | 核对 | 门禁,,,1
+term_self_test,自测,prompt,common,字测 | 自策 | 自册 | 滋测 | 资测,验收 | 回归测试 | 交付 | 开发 | 实测 | 截图 | 脚本 | 门禁,字词 | 自称 | 自嘲 | 自查 | 政策 | 注册 | 紫菜 | 资历 | 姿色 | 资产 | 自持 | 致词 | 纸册,字测 | 自策 | 自册 | 滋测 | 资测,1
+term_blind_test,盲测,prompt,common,忙测 | 漫测 | 满测 | 芒测 | 盲策,评测 | 对比 | 模型 | 基准测试 | 打分 | 评审 | 样本 | 准确率,满册 | 蛮横 | 盲区 | 盲人 | 盲目 | 忙碌 | 漫步 | 满车,忙测 | 漫测 | 满测 | 芒测 | 盲策,1
+term_fallback,兜底,prompt,common,都底 | 抖底 | 斗底 | 豆底 | 兜地,容错 | 降级 | 方案 | 异常 | 超时 | 保底 | 机制 | 策略,都得 | 抖动 | 斗地主 | 兜风 | 豆豉 | 都在 | 逗你 | 豆丁,都底 | 抖底 | 斗底 | 豆底 | 兜地,1
+term_fault_tolerance,容错,prompt,common,荣错 | 融错 | 溶错 | 容措 | 容挫,兜底 | 降级 | 异常 | 重试 | 稳定性 | 边界条件 | 系统 | 恢复,容许 | 容易 | 融合 | 溶化 | 荣耀 | 融洽 | 溶洞 | 荣幸,荣错 | 融错 | 溶错 | 容措 | 容挫,1
+term_degrade,降级,prompt,common,僵级 | 浆级 | 强级 | 将级,兜底 | 容错 | 限流 | 熔断 | 回退 | 模型 | 报错 | 异常,剪辑 | 简历 | 见机 | 间接 | 检举 | 简洁 | 简介 | 捡起 | 奸计 | 间谍 | 奖级 | 将计就计 | 将就 | 僵局 | 坚毅 | 兼职 | 建交 | 渐进 | 坚决 | 见解 | 舰机 | 间距,僵级 | 浆级 | 强级 | 将级,1
+term_idempotent,幂等,prompt,common,密等 | 秘等 | 迷等 | 米等 | 觅等,接口 | 重试 | 请求 | 防重 | 事务 | 写入 | 支付 | 去重,密室 | 秘密 | 密度 | 米粒 | 米饭 | 迷瞪 | 眯瞪 | 秘籍 | 弥勒,密等 | 秘等 | 迷等 | 米等 | 觅等,1
+term_apple_hig,Apple HIG,ui,common,苹果HIG | Apple H I G | 苹果设计规范 | Apple设计规范 | 苹果HI G,UI | 交互 | 留白 | 圆角 | 毛玻璃 | Liquid Glass | 排版 | 规范,hig | high | pig | big,苹果设计规范,1
+term_frosted_glass,毛玻璃,ui,common,猫玻璃 | 锚玻璃 | 茅玻璃 | 冒玻璃,UI | Liquid Glass | 半透明 | 背景 | 模糊 | 弹窗 | 浮窗 | 苹果,磨玻璃 | 磨玻璃结节 | 玻璃杯 | 玻璃窗,猫玻璃,1
+term_whitespace,留白,ui,common,流白 | 刘白 | 榴白 | 柳白 | 琉白,排版 | 间距 | 呼吸感 | UI | 视觉 | 布局 | 卡片 | Apple HIG,牛白 | 扭摆 | 牛奶 | 纽带 | 明白 | 流拍 | 留学 | 流行 | 刘邦 | 琉璃,流白 | 刘白 | 榴白 | 柳白 | 琉白,1
+term_contrast,对比度,ui,common,对笔度 | 队比度 | 对比例度 | 对壁度 | 兑比度,文字 | 背景 | 可读性 | 颜色 | 深色 | UI | 无障碍 | 暗黑模式,,,1
+term_border_radius,圆角,ui,common,原角 | 源角 | 元角 | 园角 | 缘角,UI | 卡片 | 按钮 | 边框 | 像素 | 弹窗 | 胶囊 | CSS,元角分 | 远郊 | 缘觉 | 原教旨 | 源头 | 圆桌 | 圆规 | 远景 | 远距,原角 | 源角 | 元角 | 园角 | 缘角,1
+term_dark_mode,暗黑模式,ui,common,按黑模式 | 安黑模式 | 暗黒模式 | 暗黑魔式 | 俺黑模式,深色 | 主题 | 皮肤 | 对比度 | 切换 | UI | 配色 | 背景,,,1
+term_responsive,响应式,ui,common,想应式 | 响影式 | 乡应式 | 项应式 | 响硬式,布局 | 视口 | 自适应 | 移动端 | 屏幕 | 缩放 | CSS | UI,,,1
+term_typography,排版,ui,common,排板 | 牌版 | 派版 | 盘版,字号 | 行高 | 留白 | 对齐 | 字体 | UI | 页面 | 视觉,拍板 | 牌匾 | 拍片 | 排名 | 排队 | 派别 | 排班 | 排便 | 旁白,排板 | 牌版 | 派版 | 盘版,1
+term_drawer,抽屉,ui,common,抽体 | 仇屉 | 丑屉 | 抽替 | 抽剔,侧边栏 | 弹窗 | 面板 | 展开 | 收起 | 交互 | UI | 动效,丑题 | 愁绪 | 筹集 | 抽筋 | 抽象 | 抽血 | 抽烟 | 抽奖 | 抽签,抽体 | 仇屉 | 丑屉 | 抽替 | 抽剔,1
+term_popup,弹窗,ui,common,谈窗 | 探窗 | 滩窗 | 坛窗 | 坦窗,遮罩 | 居中 | 关闭 | 按钮 | 模态框 | UI | 交互 | 提示,弹床 | 弹琴 | 弹簧 | 弹幕 | 弹力 | 弹珠 | 弹道 | 探视 | 贪婪,谈窗 | 探窗 | 滩窗 | 坛窗 | 坦窗,1
+term_micro_interaction,微交互,ui,common,维交互 | 威交互 | 为交互 | 微胶互 | 微交户,动效 | 悬停 | 点击 | 反馈 | UI | 过渡 | 手感 | 细节,,,1
+term_pill,胶囊,ui,common,胶难 | 交囊 | 角囊 | 浇囊 | 娇囊,按钮 | 标签 | 圆角 | UI | 样式 | 浮窗 | 徽章,较难 | 叫难 | 教难 | 交南 | 江南 | 胶粘 | 胶带 | 娇嫩 | 郊游 | 交代 | 交流,胶难 | 交囊 | 角囊 | 浇囊 | 娇囊,1
+term_sidebar,侧边栏,ui,common,策边栏 | 测边栏 | 侧边兰 | 侧边男 | 侧边难,导航栏 | 展开 | 收起 | 布局 | 宽度 | UI | 菜单 | 抽屉,,,1
+term_navbar,导航栏,ui,common,道航栏 | 到航栏 | 导航兰 | 导肮栏 | 岛航栏,顶部 | 底部 | 菜单 | Tab | 侧边栏 | 工具栏 | UI | 固定,,,1
+term_toolbar,工具栏,ui,common,共具栏 | 功具栏 | 工具兰 | 攻具栏 | 供具栏,按钮 | 图标 | 顶部 | 快捷 | 导航栏 | UI | 浮窗 | 操作,,,1
+term_placeholder,占位符,ui,common,战位符 | 站位符 | 占未符 | 占位服 | 占维符,输入框 | 提示 | 模板 | 变量 | UI | 灰色 | 文案 | 替换,,站位符,1
+term_focus,焦点,ui,common,胶点 | 教点 | 浇点 | 焦典,输入框 | 高亮 | 键盘 | 失焦 | 选中 | 无障碍 | 悬停 | Tab,交点 | 角点 | 脚垫 | 交谈 | 教典 | 胶卷 | 交代 | 交通 | 交流 | 搅拌,胶点 | 教点 | 浇点 | 焦典,1
+term_hover,悬停,ui,common,选停 | 旋停 | 宣停 | 玄停 | 悬庭,鼠标 | 高亮 | 微交互 | 态 | 按钮 | 动效 | 焦点 | UI,选定 | 旋转 | 悬念 | 悬挂 | 悬崖 | 宣布 | 选拔 | 喧哗 | 玄关 | 绚丽,选停 | 旋停 | 宣停 | 玄停 | 悬庭,1
+term_skeleton,骨架屏,ui,common,股架屏 | 古架屏 | 顾架屏 | 骨价屏 | 骨架平,加载 | 占位 | 闪烁 | 列表 | 首屏 | UI | 体验 | 渲染,,,1
+term_modal,模态框,ui,common,模太框 | 魔态框 | 膜态框 | 莫态框 | 模态矿,弹窗 | 遮罩 | 居中 | 确认 | 关闭 | UI | 抽屉 | 焦点,,,1
+term_viewport,视口,ui,common,试口 | 示口 | 势口 | 是口,尺寸 | 375 | 390 | 移动端 | 屏幕 | 缩放 | 响应式 | 截图,适口 | 丝扣 | 死口 | 四口 | 私口 | 撕口 | 狮口 | 失口 | 矢口 | 市口,试口 | 示口 | 势口 | 是口,1
+term_pixel,像素,ui,common,项素 | 像塑 | 相素 | 象素 | 向素,px | 字号 | 圆角 | 分辨率 | 高分屏 | 清晰度 | 间距 | 图片,限速 | 线索 | 香酥 | 乡俗 | 现速 | 仙素 | 显露 | 享受 | 迅速 | 严肃 | 因素,项素 | 像塑 | 相素 | 象素 | 向素,1
+term_antialiasing,抗锯齿,ui,common,抗巨齿 | 康锯齿 | 抗句齿 | 抗剧齿 | 扛锯齿,字体 | 渲染 | 毛边 | 清晰 | 图标 | 高分屏 | 圆角 | 发虚,,,1
+term_motion,动效,ui,common,东效 | 冻效 | 栋效 | 动笑,过渡 | 动画 | 微交互 | 帧率 | 卡顿 | UI | 曲线 | 弹出,动销 | 洞晓 | 动摇 | 动静 | 动机 | 动作 | 动脉 | 动身 | 东校 | 动向,东效 | 冻效 | 栋效 | 动笑,1
+term_hidpi,高分屏,ui,common,高分平 | 高份屏 | 高分拼 | 高分凭 | 稿分屏,缩放 | DPI | 清晰 | 发糊 | 模糊 | 像素 | 抗锯齿 | Windows,,,1
+term_win10,Windows 10,win,common,Win10 | Win 10 | Windows10 | 温10 | 文10 | 闻10,系统 | 电脑 | 安装 | 兼容性 | 更新 | 桌面 | 驱动 | Windows,windows 11 | win11,温10 | 文10 | 闻10,1
+term_win11,Windows 11,win,common,Win11 | Win 11 | Windows11 | 温11 | 文11 | 闻11,系统 | 电脑 | 安装 | 任务栏 | 更新 | 桌面 | 圆角 | Windows,windows 10 | win10,温11 | 文11 | 闻11,1
+term_task_manager,任务管理器,win,common,任务管理其 | 任务管理气 | 任务管理期 | 仁务管理器 | 任物管理器,进程 | CPU | 内存占用 | 卡死 | 结束 | 开机自启 | Windows | 性能,,,1
+term_silent_update,静默更新,win,common,静末更新 | 敬默更新 | 净默更新 | 静莫更新 | 进默更新,升级 | 后台 | 无感 | 安装包 | 版本号 | 覆盖安装 | 客户端 | 重启,,,1
+term_resumable_dl,断点续传,win,common,断电续传 | 短点续传 | 断点序传 | 断点续船 | 段点续传,下载 | 模型 | 重试 | 网络 | 分片 | 超时 | 安装包 | 进度,,,1
+term_env_var,环境变量,win,common,换境变量 | 环镜变量 | 环境变亮 | 环境变俩 | 幻境变量,PATH | Windows | 配置 | API Key | 终端 | PowerShell | 重启 | 系统,,,1
+term_registry,注册表,win,common,注测表 | 助册表 | 住册表 | 铸册表 | 驻册表,Windows | 键值 | 开机自启 | 系统代理 | 卸载 | 修改 | 权限 | 备份,,,1
+term_system_tray,系统托盘,win,common,系统拖盘 | 系统拓盘 | 系统脱盘 | 系统坨盘 | 戏统托盘,右下角 | 图标 | 右键 | 退出 | 隐藏 | 浮窗 | Windows | 后台,,,1
+term_admin_priv,管理员权限,win,common,管理员全限 | 管理员权现 | 管理元权限 | 管理原权限 | 关理员权限,Windows | 运行 | UAC | PowerShell | 安装 | 拒绝访问 | 提权 | 防火墙,,,1
+term_firewall,防火墙,win,common,防火强 | 防火抢 | 防火腔 | 访火墙 | 房火墙,拦截 | 放行 | 端口号 | Windows | 规则 | 入站 | 连接 | 公网访问,,,1
+term_virtual_nic,虚拟网卡,win,common,需拟网卡 | 虚你网卡 | 虚拟往卡 | 虚拟望卡 | 虚泥网卡,TUN | Fake-IP | 代理 | 驱动 | Windows | 流量 | 接管 | VPN,,,1
+term_system_proxy,系统代理,win,common,系统带理 | 系统待理 | 系统代力 | 系统代利 | 戏统代理,SOCKS5 | 端口号 | 绕过 | Windows | 网络 | 超时 | 代理 | 直连,,,1
+term_socks5,SOCKS5,win,common,Socks 5 | SOCK 5 | Sock5 | 萨克斯5 | 索克斯5,代理 | 端口号 | 协议 | 系统代理 | HTTP | 转发 | 连接 | 超时,socks | sock | 萨克斯 | 萨克斯风,萨克斯5,1
+term_fake_ip,Fake-IP,win,common,Fake IP | FakeIP | 费克IP | 菲克IP | 假IP,DNS | 虚拟网卡 | TUN | 解析 | 域名 | 分流 | 198.18 | 代理,fake news | fake,假IP,1
+term_port_num,端口号,win,common,段口号 | 短口号 | 端扣号 | 端口好 | 断口号,占用 | 监听 | 防火墙 | 本地 | 8080 | 转发 | 服务 | 冲突,,,1
+term_process,进程,win,common,进成 | 近成 | 尽成 | 进层,任务管理器 | 内存占用 | CPU | 结束 | 后台 | PID | 残留 | 启动,进城 | 晋城 | 金城 | 近程 | 里程 | 工程 | 教程 | 课程 | 流程 | 编程 | 远程,进成 | 近成 | 尽成 | 进层,1
+term_mem_usage,内存占用,win,common,内纯占用 | 内村占用 | 内存站用 | 内存战用 | 内寸占用,泄漏 | 进程 | 任务管理器 | 卡顿 | 回收 | 释放 | GB | MB,,,1
+term_cache,缓存,win,common,环存 | 换存 | 缓唇 | 唤存 | 涣存,清理 | Redis | 过期 | 命中 | 临时 | 目录 | 磁盘 | 浏览器,生存 | 保存 | 寄存 | 留存 | 存在 | 内存 | 显存 | 闪存 | 缓冲 | 缓解 | 缓慢 | 幻灯,环存 | 换存 | 缓唇 | 唤存 | 涣存,1
+term_autostart,开机自启,win,common,开机自起 | 开机字启 | 开鸡自启 | 开机自企 | 开积自启,注册表 | 启动项 | 任务管理器 | Windows | 后台 | 开关 | 快捷方式,,,1
+term_shortcut_key,快捷键,win,common,块捷键 | 快接键 | 快节键 | 快解键 | 快捷见,热键 | 组合键 | 冲突 | 按住 | 全局 | 绑定 | 自定义 | 键盘,,,1
+term_clipboard,剪贴板,win,common,剪贴版 | 减贴板 | 检贴板 | 简贴板 | 粘帖板,复制 | 粘贴 | 读取 | 写入 | 自动粘贴 | 内容 | 清空 | 历史,,,1
+term_encoding,编码,win,common,边码 | 编吗 | 遍码 | 便码 | 鞭码,UTF-8 | BOM | 乱码 | GBK | 文件 | 文本 | 解码 | 字符,号码 | 密码 | 代码 | 数码 | 尺码 | 页码 | 条码 | 筹码 | 砝码 | 变卖 | 贬值 | 编造 | 编号 | 编辑 | 编制,边码 | 编吗 | 遍码 | 便码 | 鞭码,1
+term_utf8,UTF-8,win,common,UTF 8 | UTF8 | U T F 8 | 尤TF8 | UF8,编码 | BOM | 乱码 | GBK | PowerShell | 文件 | 字符 | 中文,utf-16 | utf-32 | gbk,,1
+term_bom,BOM,win,common,B O M | 爆姆 | 波姆 | 包姆 | BOM头,UTF-8 | 编码 | 文件头 | 乱码 | JSON | 解析 | 去掉 | PowerShell,boy | box | bob | boom | bomb | bot | dom | rom | com | mom | tom | bow | bpm | 物料清单,爆姆 | 波姆 | 包姆,1
+term_archive,压缩包,win,common,压琐包 | 压说包 | 鸭缩包 | 压缩报 | 压所包,解压 | ZIP | RAR | 7z | 打包 | 下载 | 直链 | 交付,,,1
+term_retranslate,重译,zh,common,重一 | 重易 | 从译 | 宠译,翻译器 | 提示词 | 撤回 | 听写 | 模型 | 重新 | 润色 | 切换,重意 | 虫蚁 | 崇义 | 重义 | 充溢 | 重疑 | 重衣 | 同意 | 争议 | 综艺 | 中意 | 转移 | 总共 | 重要 | 重新 | 重写 | 众议 | 从一 | 中医,重一 | 重易 | 从译 | 宠译,1
+term_undo,撤回,zh,common,车回 | 扯回 | 彻回 | 撤慧,误替换 | 防误伤 | 按钮 | 还原 | 撤销 | 重译 | 记录 | 操作,测绘 | 策划 | 策会 | 撤退 | 撤销 | 撤离 | 撤换 | 彻查 | 车费 | 车位 | 侧位 | 社会,车回 | 扯回 | 彻回 | 撤慧,1
+term_common_lib,常用库,zh,common,常拥库 | 长用库 | 尝用库 | 常用酷 | 常用裤,提示词 | 术语 | 记忆库 | 收藏 | 模板 | 管理 | 导入 | 导出,,,1
+term_memory_lib,记忆库,zh,common,记一库 | 记艺库 | 机忆库 | 纪艺库 | 记忆酷,术语 | 热词 | 防误伤 | 词条 | 别名 | 黑名单 | 常用库 | 沉淀,,,1
+term_floating_ball,悬浮球,zh,common,选浮球 | 悬符球 | 悬浮求 | 旋浮球 | 玄浮球,桌面 | 浮窗 | 置顶 | 拖动 | 皮肤 | 右键 | 停麦 | 唤醒,,,1
+term_hotword,热词,zh,common,热瓷 | 惹词 | 热次,Whisper | 听写 | 记忆库 | 偏置 | 注入 | 词表 | 识别 | 术语,热刺 | 热气 | 热情 | 热点 | 热门 | 热衷 | 热恋 | 歌词 | 措辞 | 名词 | 动词,热瓷 | 惹词 | 热次,1
+term_dictation,听写,zh,common,听谢 | 挺写 | 挺斜,语音 | 录音 | 停麦 | 识别 | Whisper | SenseVoice | 热词 | 转写,停歇 | 亭榭 | 谢谢 | 撰写 | 倾斜 | 威胁 | 妥协 | 协调 | 机械 | 听觉 | 倾泻,听谢 | 挺写 | 挺斜,1
+term_danmaku,弹幕,zh,common,但幕 | 淡幕 | 担幕 | 蛋幕 | 单幕,直播间 | B站 | 互动 | 滚动 | 评论 | 提示 | 动态 | 遮挡,淡漠 | 旦暮 | 弹床 | 弹琴 | 弹力 | 弹簧 | 屏幕 | 字幕 | 开幕 | 闭幕 | 落幕 | 序幕 | 银幕,但幕 | 淡幕 | 担幕 | 蛋幕 | 单幕,1
+term_soundcheck,试音,zh,common,室音 | 事音 | 示音 | 试因,麦克风 | 录音 | 音量 | 听写 | 语音 | 设备 | 波形 | 杂音,死因 | 私银 | 丝印 | 失音 | 适宜 | 适应 | 私营 | 声音 | 静音 | 录音 | 噪音 | 杂音 | 语音 | 抖音 | 配音 | 音频 | 原因 | 阴影 | 视力 | 示意 | 事宜,室音 | 事音 | 示音 | 试因,1
+term_anti_false_pos,防误伤,zh,common,防无伤 | 防误商 | 放误伤 | 房误伤 | 防务商,黑名单 | 护栏 | 记忆库 | 别名 | 撤回 | 同音 | 替换 | 门禁,,防务商,1
+term_normalize,归一化,zh,common,规一化 | 贵一化 | 鬼一化 | 硅一化,拼音 | 模糊 | 清洗 | 格式 | 对齐 | 数据 | 分数 | 音素,归依 | 皈依 | 归依化,,1
+term_multi_model,多模型,zh,common,多魔型 | 多膜型 | 夺模型 | 躲模型 | 多模形,切换 | 路由 | 交叉评审 | 对比 | 兜底 | 降级 | API | 协作,,,1
+term_cross_review,交叉评审,zh,common,教差评审 | 交插评审 | 交叉平审 | 交叉屏审 | 焦差评审,多模型 | 盲测 | 复核 | 验收 | 子代理 | 结论 | 比对 | 打分,,,1
+term_lightweight,轻量化,zh,common,轻亮化 | 清量化 | 青量化 | 轻凉化 | 晴量化,安装包 | 体积 | 内存占用 | 模型 | 精简 | 加速 | 架构 | 版本,,,1
+term_persistence,持久化,zh,common,持九化 | 迟久化 | 池久化 | 齿久化 | 持就化,落盘 | 保存 | 重启 | JSON | 配置 | 记忆库 | 历史 | 数据库,,,1
+term_overwrite_install,覆盖安装,zh,common,副盖安装 | 付盖安装 | 复盖安装 | 富盖安装 | 覆盖按装,安装包 | 升级 | 静默更新 | 保留 | 配置 | 版本号 | 旧版 | 卸载,,,1
+term_public_access,公网访问,zh,common,工网访问 | 宫网访问 | 功网访问 | 公往访问 | 公望访问,内网穿透 | 直链 | 防火墙 | 端口号 | HTTPS | 域名 | 外网 | 安全,,,1
+term_direct_link,直链,zh,common,执链 | 职链 | 值链 | 纸链,下载 | 分享 | 安装包 | 压缩包 | 公网访问 | CDN | 过期 | 地址,直连 | 自恋 | 之恋 | 智联 | 支链 | 直线 | 直流 | 治理 | 质量 | 智力 | 值班 | 链接 | 外链 | 断链,执链 | 职链 | 值链 | 纸链,1
+term_oss_repo,开源仓库,zh,common,开原仓库 | 开元仓库 | 开缘仓库 | 开源仓酷 | 开圆仓库,GitHub | Star | 源码 | 协议 | PR | Issue | 分支 | 调研,,,1
+term_version_num,版本号,zh,common,板本号 | 班本号 | 颁本号 | 伴本号 | 版本好,升级 | 发布 | 静默更新 | 安装包 | 覆盖安装 | 日志 | 回退 | 标签,,,1
+term_completion_rate,完播率,creator,common,玩播率 | 万播率 | 晚播率 | 完波率 | 碗播率,短视频 | 黄金三秒 | 钩子 | 流量 | 抖音 | 视频号 | 复盘 | 脚本,,,1
+term_conversion_rate,转化率,creator,common,专化率 | 砖化率 | 转话率 | 撰化率 | 钻化率,成交 | 下单 | 详情页 | 直播间 | 私域 | ROI | CVR | 复盘,,,1
+term_repurchase_rate,复购率,creator,common,副购率 | 付购率 | 富购率 | 服购率 | 负购率,老客 | 私域 | 客单价 | GMV | 会员 | 留存 | 电商 | 复盘,,,1
+term_aov,客单价,creator,common,克单价 | 课单价 | 刻单价 | 科单价 | 客但价,GMV | 转化率 | 复购率 | SKU | 直播间 | 连带 | 定价 | 满减,,,1
+term_ad_spend,投流,creator,common,头流 | 投刘 | 透流,千川 | 信息流 | ROI | 素材 | 消耗 | 出价 | 抖音 | 直播间,头牛 | 偷溜 | 投入 | 投诉 | 投降 | 投资 | 投票 | 投递 | 偷懒 | 透亮 | 头颅 | 河流,头流 | 投刘 | 透流,1
+term_qianchuan,千川,creator,common,牵川 | 前川 | 迁川 | 钱川 | 谦川,巨量 | 抖店 | 投流 | ROI | 消耗 | 直播间 | 出价 | 计划,山川 | 四川 | 冰川 | 银川 | 前川先生,前川 | 钱川,1
+term_info_feed,信息流,creator,common,信喜流 | 心息流 | 信西流 | 新息流 | 信息刘,广告 | 投流 | 千川 | 素材 | CTR | 曝光 | 点击 | 落地页,,信息刘,1
+term_hook,钩子,creator,common,勾子 | 构子 | 购子,黄金三秒 | 开头 | 完播率 | 脚本 | 痛点 | 留存 | 引流 | 话术,狗子 | 沟子 | 扣子 | 豆子 | 猴子 | 桌子 | 椅子 | 柜子 | 盘子 | 稿子 | 勺子 | 刀子,勾子 | 构子 | 购子,1
+term_golden_3s,黄金三秒,creator,common,黄精三秒 | 皇金三秒 | 黄金3秒 | 黄巾三秒 | 黄金三苗,钩子 | 开头 | 完播率 | 脚本 | 短视频 | 留人 | 口播 | 爆款,,,1
+term_talking_head,口播,creator,common,口薄 | 口伯 | 扣播 | 抠播 | 寇播,脚本 | 提词器 | 出镜 | 短视频 | 镜头 | 语速 | 剪映 | 黄金三秒,口红 | 口罩 | 口音 | 口气 | 口袋 | 口味 | 口感 | 广播 | 传播 | 主播 | 直播 | 录播 | 转播,口薄 | 口伯 | 扣播 | 抠播 | 寇播,1
+term_storyboard,分镜,creator,common,分境 | 分敬 | 芬镜 | 纷镜 | 份镜,脚本 | 景别 | 画面 | 拍摄 | 运镜 | 机位 | 剪辑 | 转场 | 口播,很近 | 很紧 | 狠劲 | 恒进 | 痕近 | 恨尽 | 痕迹 | 环境 | 盆景 | 风景 | 场景 | 背景 | 前景 | 透镜 | 眼镜 | 墨镜 | 滤镜,分境 | 分敬 | 芬镜 | 纷镜 | 份镜,1
+term_script,脚本,creator,common,角本 | 胶本 | 脚笨 | 较本,口播 | 分镜 | 黄金三秒 | 钩子 | 拍摄 | 文案 | 短视频 | 直播间,教本 | 校本 | 脚盆 | 课本 | 原本 | 样本 | 副本 | 账本 | 绘本 | 成本 | 根本 | 本质 | 日本 | 脚步 | 脚跟,角本 | 胶本 | 脚笨 | 较本,1
+term_subtitle,字幕,creator,common,自幕 | 资幕 | 紫幕 | 姿幕 | 字目,花字 | 配音 | 剪映 | 对齐 | 时间轴 | 视频 | 口播 | 导出,字母 | 子母 | 自募 | 滋木 | 屏幕 | 弹幕 | 开幕 | 闭幕 | 落幕 | 序幕 | 银幕 | 内幕 | 目的 | 目标,自幕 | 资幕 | 紫幕 | 姿幕 | 字目,1
+term_voiceover,配音,creator,common,陪音 | 赔音 | 佩音 | 胚音 | 沛音,字幕 | 剪映 | 音色 | 旁白 | 口播 | 语速 | BGM | 短视频,陪饮 | 培因 | 录音 | 声音 | 语音 | 抖音 | 静音 | 噪音 | 音乐 | 音色 | 音量 | 音质 | 配合 | 配套,陪音 | 赔音 | 佩音 | 胚音 | 沛音,1
+term_capcut_zh,剪映,creator,common,简映 | 减映 | 检映 | 健映 | 见映,剪辑 | 字幕 | 配音 | 草稿 | 导出 | 卡点 | 模板 | 抖音,剪影 | 坚硬 | 减音 | 见影 | 建银 | 简印 | 监印 | 检验 | 简便 | 简要 | 简介 | 建议 | 反映 | 倒映,简映 | 减映 | 检映 | 健映 | 见映,1
+term_douyin,抖音,creator,common,斗音 | 豆音 | 窦音 | 陡音 | 都音,短视频 | 千川 | 直播间 | 完播率 | 抖店 | 投流 | 账号 | 爆款,抖动 | 豆奶 | 豆浆 | 豆腐 | 兜里 | 逗你 | 录音 | 声音 | 语音 | 配音 | 噪音 | 音频 | 谐音 | 音调,都音 | 窦音 | 陡音,1
+term_xiaohongshu,小红书,creator,common,小洪书 | 晓红书 | 小红舒 | 小虹书 | 小红叔,笔记 | 种草 | 封面 | 标题 | 图文 | 赞藏 | 博主 | 矩阵,,小红叔,1
+term_channels_wx,视频号,creator,common,试频号 | 室频号 | 事频号 | 视频好 | 视平号,微信 | 公众号 | 私域 | 直播间 | 完播率 | 转发 | 加热 | 短视频,,,1
+term_bilibili,B站,creator,common,逼站 | 毕站 | 壁站 | 必站 | 比站,UP主 | 弹幕 | 三连 | 投稿 | 长视频 | 封面 | 粉丝 | 完播率,车站 | 驿站 | 网站 | 站立 | 站点 | 站长 | 站台,必站 | 比站 | 壁站,1
+term_wechat_oa,公众号,creator,common,工众号 | 宫众号 | 功众号 | 公众好 | 公重号,微信 | 推文 | 阅读量 | 视频号 | 排版 | 私域 | 粉丝 | 关注,,,1
+term_private_traffic,私域,creator,common,司域 | 丝域 | 斯域 | 似域,引流 | 微信 | 朋友圈 | 复购率 | 社群 | 企微 | 转化率 | 公域,思域 | 四语 | 失语 | 私语 | 私欲 | 丝雨 | 死鱼 | 施予 | 诗语 | 师玉 | 公域 | 领域 | 地域 | 区域 | 域名 | 域外 | 适宜,司域 | 丝域 | 斯域 | 似域,1
+term_traffic_gen,引流,creator,common,饮流 | 银流 | 隐流 | 印流 | 莹流,私域 | 钩子 | 导流 | 微信 | 爆款 | 涨粉 | 话术 | 转化率,饮牛 | 银牛 | 引诱 | 隐忧 | 引路 | 音律 | 引领 | 引导 | 引起 | 引用 | 流行 | 流量 | 流畅 | 流程 | 流域,饮流 | 银流 | 隐流 | 印流 | 莹流,1
+term_matrix,矩阵,creator,common,句阵 | 聚阵 | 巨阵 | 具阵,账号 | 分发 | 多号 | 抖音 | 小红书 | 混剪 | 批量 | 流量,举证 | 剧震 | 巨震 | 拒诊 | 居住 | 拒收 | 拒绝 | 具备 | 距离 | 聚集 | 阵地 | 阵容 | 阵营 | 阵列,句阵 | 聚阵 | 巨阵 | 具阵,1
+term_sku,SKU,creator,common,S K U | 艾斯凯优 | 艾斯K优 | S Q U,SPU | 规格 | 库存 | 商品 | 主图 | 定价 | 客单价 | 链接,sky | ski | ask | sue | sun | sea | sum | sub | sql | sso,S Q U,1
+term_spu,SPU,creator,common,S P U | 艾斯皮优 | 艾斯P优,SKU | 商品 | 款号 | 类目 | 详情页 | 主图 | 库存 | 上架,spy | spa | cpu | gpu | sup | sun | sum | sub | sql | app,,1
+term_gmv,GMV,creator,common,G M V | 吉艾姆威 | G M B | GM B,成交额 | 直播间 | 客单价 | 千川 | ROI | 大促 | 电商 | 复盘,gov | gym | give | gun | gem | gap | git | gui | gmp,G M B | GM B,1
+term_roi,ROI,creator,common,R O I | 阿欧爱 | 阿欧艾 | R O Y,投流 | 千川 | GMV | 投产比 | 消耗 | 转化率 | 回本 | 投放,row | raw | roy | role | oil | run | red | rod | rip | rib,R O Y,1
+term_ctr,CTR,creator,common,C T R | 西T阿 | C D R,点击率 | 主图 | 信息流 | 千川 | 曝光 | 封面 | CVR | 素材,car | cat | cut | city | ctrl | ptr | str | cdr | css | csv,C D R,1
+term_cvr,CVR,creator,common,C V R | 西威阿 | C B R,转化率 | CTR | 详情页 | 下单 | 信息流 | 千川 | 客单价 | 复盘,car | cover | core | csr | csv | cbr | css | cpu,C B R,1
+term_detail_page,详情页,creator,common,详请页 | 翔情页 | 详青页 | 详情夜 | 详情也,主图 | 卖点 | 转化率 | SKU | 电商 | 排版 | 痛点 | 背书,,,1
+term_hero_img,主图,creator,common,阻图 | 煮图 | 助图 | 住图,详情页 | 点击率 | CTR | 封面 | SKU | 电商 | 卖点 | 测图,组图 | 猪头 | 足途 | 租途 | 族图 | 主题 | 主体 | 主流 | 主角 | 主播 | 图片 | 地图 | 意图 | 试图 | 构图,阻图 | 煮图 | 助图 | 住图,1
+term_livestream,直播间,creator,common,直驳间 | 值播间 | 执播间 | 直播建 | 直播肩,投流 | 千川 | 话术 | 停留 | 转化率 | GMV | 福袋 | 主播,,,1
+term_retro,复盘,creator,common,副盘 | 付盘 | 富盘 | 负盘 | 服盘,数据 | 直播间 | 完播率 | 转化率 | ROI | 总结 | 优化 | 迭代,湖畔 | 虎斑 | 互判 | 呼盼 | 复习 | 复杂 | 恢复 | 重复 | 盘子 | 盘点 | 磁盘 | 键盘 | 硬盘 | 算盘 | 托盘 | 楼盘 | 大盘,副盘 | 付盘 | 富盘 | 负盘 | 服盘,1
+term_sop,SOP,creator,common,S O P | 艾斯欧皮 | S O B,流程 | 标准 | 文档 | 模板 | 执行 | 验收清单 | 运营 | 培训,top | pop | cop | mop | hop | soup | soap | shop | stop | soft | spot | sort | step | sob,S O B,1
+term_kpi,KPI,creator,common,K P I | 开皮爱 | K P 1,考核 | 指标 | 目标 | OKR | 绩效 | GMV | 完成率 | 季度,key | keep | api | cup | kip | cap | kit | kid | kfc,K P 1,1
+term_okr,OKR,creator,common,O K R | 欧开阿 | 欧K阿,目标 | 关键结果 | KPI | 复盘 | 对齐 | 季度 | 拆解 | 考核,our | ok | okay | oar | order | offer | ocr | orb | orc,,1
+term_ppt,PPT,creator,common,P P T | 皮皮T | 批批T | P P D,汇报 | 幻灯片 | 模板 | 演示 | 排版 | 导出 | PDF | Excel,put | pet | pot | pat | pit | pop | pdf | php | pip | app | pad | pay | pdd,P P D,1
+term_excel,Excel,creator,common,艾克塞尔 | 埃克塞尔 | Excell | Exel | X cel,表格 | 公式 | 透视表 | CSV | 数据 | 导出 | 统计 | PPT,excess | except | accept | cell | axis | exit | exact | access | excelent,X cel,1

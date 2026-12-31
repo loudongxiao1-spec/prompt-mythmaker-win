@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>提示词翻译器（土豆姐版）v6.2 · Windows 正式版发布页与使用手册</title>
+  <title>提示词翻译器（土豆姐版）v7.0 · Windows 正式版发布页与使用手册</title>
   <style>
     :root {
       --bg: #06080f;
       --bg-alt: #0c101b;
-      --glass: rgba(19, 24, 38, 0.78);
-      --glass-strong: rgba(24, 30, 48, 0.90);
+      --glass: rgba(19, 24, 38, 0.80);
+      --glass-strong: rgba(24, 30, 48, 0.92);
       --card: rgba(255, 255, 255, 0.045);
-      --card-hover: rgba(255, 255, 255, 0.08);
-      --border: rgba(255, 255, 255, 0.10);
-      --border-strong: rgba(126, 196, 255, 0.34);
+      --card-hover: rgba(255, 255, 255, 0.085);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(126, 196, 255, 0.38);
       --text: #f5f7fc;
-      --text-sub: rgba(226, 232, 246, 0.84);
-      --text-muted: rgba(164, 175, 202, 0.74);
+      --text-sub: rgba(226, 232, 246, 0.86);
+      --text-muted: rgba(164, 175, 202, 0.78);
       --blue: #0a84ff;
       --ice: #7ec4ff;
       --amber: #f5b982;
@@ -30,15 +30,15 @@
     html[data-theme="light"] {
       --bg: #f4f7fc;
       --bg-alt: #e9eff8;
-      --glass: rgba(255, 255, 255, 0.86);
-      --glass-strong: rgba(255, 255, 255, 0.96);
-      --card: rgba(255, 255, 255, 0.84);
+      --glass: rgba(255, 255, 255, 0.88);
+      --glass-strong: rgba(255, 255, 255, 0.97);
+      --card: rgba(255, 255, 255, 0.86);
       --card-hover: #ffffff;
-      --border: rgba(15, 23, 42, 0.10);
-      --border-strong: rgba(0, 122, 255, 0.36);
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(0, 122, 255, 0.38);
       --text: #0f172a;
       --text-sub: #334155;
-      --text-muted: #64748b;
+      --text-muted: #5b6980;
       --blue: #007aff;
       --ice: #005fcc;
       --amber: #b45309;
@@ -86,19 +86,14 @@
       max-width: 1180px; margin: 0 auto; padding: 12px 24px;
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
-    .brand {
-      display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--text);
-    }
-    .brand img {
-      width: 36px; height: 36px; object-fit: contain;
-      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.35));
-    }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--text); }
+    .brand img { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.35)); }
     .brand-copy strong { display: block; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
     .brand-copy span { display: block; font-size: 11px; color: var(--text-muted); }
-    .nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .nav-links a {
       text-decoration: none; color: var(--text-sub); font-size: 13px; font-weight: 500;
-      padding: 6px 12px; border-radius: 999px; transition: all 160ms var(--ease);
+      padding: 6px 11px; border-radius: 999px; transition: all 160ms var(--ease);
     }
     .nav-links a:hover { background: var(--card-hover); color: var(--text); }
     .top-actions { display: flex; align-items: center; gap: 8px; }
@@ -111,6 +106,7 @@
       transition: all 180ms var(--ease);
     }
     .btn:hover { background: var(--card-hover); transform: translateY(-1px); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
     .btn-primary {
       border: none; color: #fff;
       background: linear-gradient(135deg, #2b92ff 0%, #007aff 55%, #5856d6 100%);
@@ -122,7 +118,7 @@
     /* 主容器与板块通用节奏 */
     main { position: relative; z-index: 1; }
     .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
-    section.block { padding: 84px 0; }
+    section.block { padding: 74px 0; }
     section.block.alt { background: linear-gradient(180deg, transparent, var(--bg-alt) 14%, var(--bg-alt) 86%, transparent); }
 
     .section-eyebrow {
@@ -133,56 +129,55 @@
     }
     .section-eyebrow.amber { color: var(--amber); background: rgba(245, 185, 130, 0.14); border-color: rgba(245, 185, 130, 0.32); }
     .section-eyebrow.green { color: var(--green); background: rgba(48, 209, 88, 0.13); border-color: rgba(48, 209, 88, 0.30); }
+    .section-eyebrow.purple { color: var(--purple); background: rgba(181, 140, 255, 0.14); border-color: rgba(181, 140, 255, 0.32); }
 
-    .section-head { text-align: center; max-width: 780px; margin: 0 auto 48px; }
+    .section-head { text-align: center; max-width: 780px; margin: 0 auto 40px; }
     .section-head h2 {
-      margin: 14px 0 12px; font-size: clamp(28px, 4vw, 42px); font-weight: 800;
+      margin: 14px 0 12px; font-size: clamp(28px, 4vw, 40px); font-weight: 800;
       letter-spacing: -0.03em; line-height: 1.18;
     }
-    .section-head p { margin: 0; font-size: 16px; color: var(--text-sub); }
+    .section-head p { margin: 0; font-size: 15.5px; color: var(--text-sub); }
 
     /* Hero 首屏 */
-    .hero { padding: 72px 0 56px; text-align: center; }
+    .hero { padding: 66px 0 52px; text-align: center; }
     .hero-badge {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 6px 15px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
       background: rgba(245, 185, 130, 0.13); border: 1px solid rgba(245, 185, 130, 0.34); color: var(--amber);
     }
     .hero h1 {
-      margin: 22px auto 18px; max-width: 900px;
-      font-size: clamp(36px, 5.6vw, 62px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.12;
+      margin: 20px auto 16px; max-width: 900px;
+      font-size: clamp(34px, 5.4vw, 60px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.12;
       background: linear-gradient(135deg, var(--text) 25%, var(--ice) 68%, var(--amber) 100%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
-    .hero-sub {
-      max-width: 780px; margin: 0 auto 24px; font-size: 17px; color: var(--text-sub); line-height: 1.75;
-    }
+    .hero-sub { max-width: 790px; margin: 0 auto 22px; font-size: 16.5px; color: var(--text-sub); line-height: 1.75; }
     .mac-origin-bar {
       display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
-      margin: 0 auto 28px; padding: 9px 16px; border-radius: 999px; max-width: 100%;
+      margin: 0 auto 26px; padding: 9px 16px; border-radius: 999px; max-width: 100%;
       background: var(--glass); border: 1px solid var(--border);
       font-size: 13px; color: var(--text-sub);
     }
     .mac-origin-bar strong { color: var(--text); }
     .mac-origin-bar a { color: var(--ice); font-weight: 600; text-decoration: none; }
     .mac-origin-bar a:hover { text-decoration: underline; }
-    .hero-cta { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 36px; }
+    .hero-cta { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 34px; }
 
     .hero-stats {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
-      max-width: 920px; margin: 0 auto 44px;
+      max-width: 960px; margin: 0 auto 40px;
     }
     .stat-pill {
       padding: 16px 14px; border-radius: 20px;
       background: var(--card); border: 1px solid var(--border);
       backdrop-filter: blur(18px);
     }
-    .stat-pill strong { display: block; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
+    .stat-pill strong { display: block; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
     .stat-pill span { display: block; font-size: 12px; color: var(--text-muted); margin-top: 3px; }
 
-    /* 实拍高清图展示框（支持点击放大灯箱） */
+    /* 实拍高清图展示框 */
     .shot-frame {
-      position: relative; border-radius: 24px; overflow: hidden;
+      position: relative; border-radius: 22px; overflow: hidden; margin: 0;
       background: var(--glass-strong); border: 1px solid var(--border);
       box-shadow: var(--shadow); cursor: zoom-in;
       transition: transform 280ms var(--ease), border-color 220ms ease;
@@ -191,7 +186,7 @@
     .shot-frame img { display: block; width: 100%; height: auto; }
     .shot-caption {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 12px 18px; border-top: 1px solid var(--border);
+      padding: 11px 16px; border-top: 1px solid var(--border);
       font-size: 12.5px; color: var(--text-muted); background: var(--glass);
     }
     .shot-caption strong { color: var(--text); font-weight: 600; }
@@ -199,127 +194,278 @@
 
     /* 对比矩阵表格 */
     .compare-card {
-      border-radius: 26px; overflow: hidden;
+      border-radius: 24px; overflow: hidden;
       background: var(--glass); border: 1px solid var(--border); box-shadow: var(--shadow);
       backdrop-filter: blur(22px);
     }
     .compare-table-wrap { overflow-x: auto; }
-    table.compare-table {
-      width: 100%; border-collapse: collapse; min-width: 760px;
-    }
+    table.compare-table { width: 100%; border-collapse: collapse; min-width: 760px; }
     .compare-table th, .compare-table td {
-      padding: 15px 18px; text-align: left; vertical-align: top;
-      border-bottom: 1px solid var(--border); font-size: 14px;
+      padding: 14px 18px; text-align: left; vertical-align: top;
+      border-bottom: 1px solid var(--border); font-size: 13.8px;
     }
-    .compare-table thead th {
-      background: rgba(10, 132, 255, 0.10); font-size: 13px; font-weight: 700; color: var(--text);
-    }
+    .compare-table thead th { background: rgba(10, 132, 255, 0.10); font-size: 13px; font-weight: 700; color: var(--text); }
     .compare-table tbody tr:hover { background: var(--card); }
     .compare-table tbody tr:last-child td { border-bottom: none; }
     .col-dim { width: 175px; font-weight: 700; color: var(--text); }
-    .col-orig { width: 34%; color: var(--text-muted); }
-    .col-v6 { color: var(--text); }
-    .tag-up {
+    .col-orig { width: 33%; color: var(--text-muted); }
+    .col-v7 { color: var(--text); }
+    .tag-up, .tag-keep, .tag-new {
       display: inline-block; margin-right: 6px; padding: 1.5px 8px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; background: rgba(48, 209, 88, 0.16); color: var(--green);
-      vertical-align: 1px;
+      font-size: 11px; font-weight: 700; vertical-align: 1px;
     }
-    .tag-keep {
-      display: inline-block; margin-right: 6px; padding: 1.5px 8px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; background: rgba(245, 185, 130, 0.18); color: var(--amber);
-      vertical-align: 1px;
+    .tag-up { background: rgba(48, 209, 88, 0.16); color: var(--green); }
+    .tag-keep { background: rgba(245, 185, 130, 0.18); color: var(--amber); }
+    .tag-new { background: rgba(181, 140, 255, 0.20); color: var(--purple); }
+
+    /* v7.0 新特性高亮卡片 */
+    .v7-highlights {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 44px;
     }
+    .v7-hi-card {
+      padding: 20px; border-radius: 22px;
+      background: var(--glass); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+      transition: transform 200ms var(--ease), border-color 200ms ease;
+    }
+    .v7-hi-card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
+    .v7-hi-icon {
+      width: 36px; height: 36px; border-radius: 11px;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 18px;
+      background: rgba(10, 132, 255, 0.14); border: 1px solid rgba(126, 196, 255, 0.26);
+    }
+    .v7-hi-card h3 { margin: 2px 0 0; font-size: 16.5px; font-weight: 800; }
+    .v7-hi-card p { margin: 0; font-size: 13.5px; color: var(--text-sub); line-height: 1.6; }
 
     /* 功能配图交替展示区 */
-    .feature-stack { display: flex; flex-direction: column; gap: 52px; }
+    .feature-stack { display: flex; flex-direction: column; gap: 44px; }
     .feature-row {
-      display: grid; grid-template-columns: 1fr 1.25fr; gap: 36px; align-items: center;
-      padding: 30px; border-radius: 28px;
+      display: grid; grid-template-columns: 1fr 1.25fr; gap: 32px; align-items: center;
+      padding: 28px; border-radius: 26px;
       background: var(--card); border: 1px solid var(--border);
       backdrop-filter: blur(18px);
     }
     .feature-row.reverse { grid-template-columns: 1.25fr 1fr; }
     .feature-row.reverse .feature-copy { order: 2; }
     .feature-row.reverse .feature-media { order: 1; }
-    .feature-num {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 12px; font-weight: 700; color: var(--ice); margin-bottom: 10px;
-    }
-    .feature-copy h3 { margin: 0 0 12px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.28; }
-    .feature-copy p { margin: 0 0 16px; font-size: 14.5px; color: var(--text-sub); }
-    .feature-bullets { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 9px; }
-    .feature-bullets li {
-      position: relative; padding-left: 22px; font-size: 13.8px; color: var(--text-sub);
-    }
-    .feature-bullets li::before {
-      content: "✦"; position: absolute; left: 0; top: 0; color: var(--amber); font-size: 13px;
-    }
+    .feature-num { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--ice); margin-bottom: 10px; }
+    .feature-copy h3 { margin: 0 0 12px; font-size: 23px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.28; }
+    .feature-copy p { margin: 0 0 14px; font-size: 14.3px; color: var(--text-sub); }
+    .feature-bullets { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .feature-bullets li { position: relative; padding-left: 20px; font-size: 13.6px; color: var(--text-sub); }
+    .feature-bullets li::before { content: "✦"; position: absolute; left: 0; top: 0; color: var(--amber); font-size: 12.5px; }
     .feature-bullets strong { color: var(--text); }
 
-    /* 交互式皮肤与 5 款 3D 形象专展 */
-    .skin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    /* 皮肤与 5 款 3D 形象 */
+    .skin-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .skin-tab-btn {
       appearance: none; border: 1px solid var(--border); background: var(--card);
       color: var(--text-sub); font-family: inherit; font-size: 12.5px; font-weight: 600;
       padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: all 160ms var(--ease);
     }
     .skin-tab-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 6px 18px rgba(10, 132, 255, 0.34); }
-
-    .avatar-strip {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 18px;
-    }
+    .avatar-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 16px; }
     .avatar-chip {
-      padding: 12px 8px; border-radius: 16px; text-align: center;
+      padding: 10px 6px; border-radius: 14px; text-align: center;
       background: var(--glass); border: 1px solid var(--border);
       transition: transform 200ms var(--ease), border-color 200ms ease;
     }
     .avatar-chip:hover { transform: translateY(-4px); border-color: var(--border-strong); }
-    .avatar-chip img { width: 56px; height: 56px; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.34)); }
-    .avatar-chip span { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--text); }
+    .avatar-chip img { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.34)); }
+    .avatar-chip span { display: block; margin-top: 5px; font-size: 11.5px; font-weight: 600; color: var(--text); }
+    .dual-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
-    .dual-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    /* ==================== v7.0 可折叠缩放常用词库盒 ==================== */
+    .glossary-shell {
+      border-radius: 26px; padding: 24px 26px;
+      background: var(--glass); border: 1px solid var(--border); box-shadow: var(--shadow);
+      backdrop-filter: blur(22px);
+    }
+    .glossary-summary-top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .glossary-priority-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      color: var(--amber); background: rgba(245, 185, 130, 0.14); border: 1px solid rgba(245, 185, 130, 0.32);
+    }
+    .glossary-cat-strip {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;
+    }
+    .cat-count-chip {
+      font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border); color: var(--text-sub);
+    }
+    .cat-count-chip b { color: var(--ice); margin-left: 3px; }
+    .glossary-preview-cloud {
+      display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0 18px;
+      max-height: 76px; overflow: hidden;
+    }
+    .term-pill-preview {
+      font-size: 12.5px; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+      background: rgba(10, 132, 255, 0.10); border: 1px solid rgba(126, 196, 255, 0.24);
+      color: var(--text);
+    }
+    .glossary-action-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding-top: 14px; border-top: 1px solid var(--border);
+    }
+    .pack-dl-group { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .pack-dl-label { font-size: 12px; color: var(--text-muted); margin-right: 2px; }
 
-    /* 图文使用手册步骤卡 */
-    .manual-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
-    .manual-card {
-      padding: 24px; border-radius: 24px;
+    /* 展开后的词库交互面板 */
+    .glossary-expanded-body {
+      margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);
+    }
+    .glossary-expanded-body[hidden] { display: none; }
+    .glossary-controls-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .glossary-filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .gl-pill {
+      appearance: none; border: 1px solid var(--border); background: var(--card);
+      color: var(--text-sub); font-family: inherit; font-size: 12px; font-weight: 600;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: all 160ms var(--ease);
+    }
+    .gl-pill.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .gl-view-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .gl-search {
+      width: min(240px, 100%); height: 34px; padding: 0 13px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg-alt); color: var(--text);
+      font-family: inherit; font-size: 12.5px; outline: none;
+    }
+    .gl-search:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.16); }
+    .seg-group {
+      display: inline-flex; padding: 2px; border-radius: 999px;
       background: var(--card); border: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 14px;
+    }
+    .seg-btn {
+      appearance: none; border: none; background: transparent; color: var(--text-muted);
+      font-family: inherit; font-size: 11.5px; font-weight: 600; padding: 4px 10px;
+      border-radius: 999px; cursor: pointer; transition: all 150ms ease;
+    }
+    .seg-btn.active { background: var(--blue); color: #fff; }
+
+    /* 紧凑标签云视图（默认展开形态） */
+    .glossary-cloud-box {
+      max-height: 360px; overflow-y: auto; padding: 14px; border-radius: 18px;
+      background: var(--card); border: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 7px; align-content: flex-start;
+    }
+    .glossary-cloud-box.scale-85 .gl-cloud-chip { font-size: 11.5px; padding: 3px 9px; }
+    .gl-cloud-chip {
+      appearance: none; border: 1px solid var(--border); background: var(--glass);
+      color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 600;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: all 150ms var(--ease);
+    }
+    .gl-cloud-chip:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .gl-cloud-chip.selected { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .gl-cloud-chip small { opacity: 0.72; font-size: 10.5px; font-weight: 500; }
+
+    /* 点击任意标签就地展开 1 条手风琴详情卡 */
+    .gl-inspector-bar {
+      margin-top: 12px; padding: 14px 16px; border-radius: 16px;
+      background: rgba(10, 132, 255, 0.09); border: 1px solid rgba(126, 196, 255, 0.28);
+      font-size: 13px; color: var(--text-sub);
+    }
+    .gl-inspector-bar[hidden] { display: none; }
+    .gl-inspector-bar strong { color: var(--text); font-size: 14.5px; }
+
+    /* 详卡视图（限高 520px 防拉长页面） */
+    .glossary-cards-scroll {
+      max-height: 520px; overflow-y: auto; padding-right: 4px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    }
+    .glossary-cards-scroll.scale-85 { font-size: 0.9em; gap: 9px; }
+    .glossary-cards-scroll[hidden] { display: none; }
+    .gl-card {
+      padding: 13px 14px; border-radius: 16px;
+      background: var(--card); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .gl-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .gl-card-head strong { font-size: 14px; font-weight: 800; color: var(--text); }
+    .gl-cat-tag {
+      font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(126, 196, 255, 0.14); color: var(--ice); white-space: nowrap;
+    }
+    .gl-cat-tag.ctx { background: rgba(245, 185, 130, 0.18); color: var(--amber); }
+    .gl-aliases { display: flex; flex-wrap: wrap; gap: 5px; }
+    .gl-alias-chip {
+      font-size: 11px; padding: 2px 7px; border-radius: 6px;
+      background: var(--glass); border: 1px solid var(--border); color: var(--text-sub);
+    }
+    .gl-bl { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+    .gl-bl b { color: var(--green); font-weight: 600; }
+
+    /* ==================== 8 大模型地区与通道科普折叠盒 ==================== */
+    .guide-accordion {
+      margin-top: 22px; border-radius: 22px; overflow: hidden;
+      background: var(--glass); border: 1px solid var(--border);
+    }
+    .guide-accordion summary {
+      list-style: none; cursor: pointer; padding: 16px 22px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 14.5px; font-weight: 700; color: var(--text);
+    }
+    .guide-accordion summary::-webkit-details-marker { display: none; }
+    .guide-accordion summary:hover { background: var(--card); }
+    .guide-body { padding: 0 22px 20px; border-top: 1px solid var(--border); }
+    .guide-note { margin: 14px 0; font-size: 13px; color: var(--text-sub); }
+    .guide-table-wrap { overflow-x: auto; }
+    table.guide-table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    .guide-table th, .guide-table td {
+      padding: 10px 12px; text-align: left; font-size: 12.8px; border-bottom: 1px solid var(--border);
+    }
+    .guide-table thead th { color: var(--ice); font-weight: 700; background: rgba(10, 132, 255, 0.08); }
+    .guide-badge-ok { color: var(--green); font-weight: 700; }
+    .guide-badge-warn { color: var(--amber); font-weight: 700; }
+
+    /* 精简版图文使用手册（去重瘦身） */
+    .manual-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .manual-card {
+      padding: 22px; border-radius: 22px;
+      background: var(--card); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px;
     }
     .manual-step-head { display: flex; align-items: center; gap: 12px; }
     .step-badge {
-      flex: 0 0 38px; width: 38px; height: 38px; border-radius: 12px;
+      flex: 0 0 36px; width: 36px; height: 36px; border-radius: 11px;
       background: linear-gradient(145deg, #2ea0ff, #5856d6); color: #fff;
-      font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center;
     }
-    .manual-step-head h3 { margin: 0; font-size: 18px; font-weight: 700; }
+    .manual-step-head h3 { margin: 0; font-size: 17px; font-weight: 700; }
     .manual-step-head span { display: block; font-size: 12px; color: var(--text-muted); }
-    .manual-card p { margin: 0; font-size: 14px; color: var(--text-sub); }
-    .manual-card .shot-frame { border-radius: 16px; }
+    .manual-card p { margin: 0; font-size: 13.8px; color: var(--text-sub); }
+    .manual-jump { font-size: 12.5px; color: var(--ice); text-decoration: none; font-weight: 600; width: fit-content; }
+    .manual-jump:hover { text-decoration: underline; }
 
     .kbd-grid {
-      margin-top: 28px; padding: 24px; border-radius: 24px;
+      margin-top: 24px; padding: 20px; border-radius: 22px;
       background: var(--glass); border: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
     }
     .kbd-item {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 11px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--border);
-      font-size: 13px; color: var(--text-sub);
+      padding: 10px 13px; border-radius: 13px; background: var(--card); border: 1px solid var(--border);
+      font-size: 12.8px; color: var(--text-sub);
     }
     kbd {
-      font-family: Consolas, monospace; font-size: 12px; font-weight: 700;
+      font-family: Consolas, monospace; font-size: 11.5px; font-weight: 700;
       padding: 3px 8px; border-radius: 7px; color: var(--text);
       background: rgba(126, 196, 255, 0.16); border: 1px solid rgba(126, 196, 255, 0.34);
       white-space: nowrap;
     }
 
-    /* 最终成果实测与真实案例对比 */
-    .case-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 30px; }
+    /* 成果案例（长提示词默认折叠不铺墙） */
+    .case-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 26px; }
     .case-card {
-      padding: 24px; border-radius: 24px;
+      padding: 22px; border-radius: 22px;
       background: var(--glass); border: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 14px;
+      display: flex; flex-direction: column; gap: 12px;
     }
     .case-tag {
       display: inline-flex; align-items: center; gap: 6px; width: fit-content;
@@ -327,38 +473,49 @@
       background: rgba(245, 185, 130, 0.16); color: var(--amber);
     }
     .case-before {
-      padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px dashed var(--border);
-      font-size: 13.5px; color: var(--text-muted);
+      padding: 11px 13px; border-radius: 13px; background: var(--card); border: 1px dashed var(--border);
+      font-size: 13.2px; color: var(--text-muted);
     }
+    .case-after-wrap { position: relative; }
     .case-after {
-      padding: 14px 16px; border-radius: 14px;
-      background: rgba(10, 132, 255, 0.10); border: 1px solid rgba(126, 196, 255, 0.28);
-      font-size: 13.8px; color: var(--text); white-space: pre-line;
+      padding: 13px 15px; border-radius: 13px;
+      background: rgba(10, 132, 255, 0.09); border: 1px solid rgba(126, 196, 255, 0.26);
+      font-size: 13.2px; color: var(--text); white-space: pre-line;
+      max-height: 128px; overflow: hidden; transition: max-height 260ms var(--ease);
     }
+    .case-after.expanded { max-height: 1200px; }
+    .case-fade {
+      position: absolute; left: 1px; right: 1px; bottom: 1px; height: 44px;
+      border-radius: 0 0 12px 12px; pointer-events: none;
+      background: linear-gradient(to bottom, transparent, var(--glass-strong));
+    }
+    .case-after.expanded + .case-fade { display: none; }
+    .case-toggle-btn {
+      align-self: flex-start; font-size: 12px; padding: 5px 12px;
+    }
+
     .audit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-    .audit-card {
-      padding: 20px 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--border);
-    }
-    .audit-card strong { display: block; font-size: 26px; font-weight: 800; color: var(--green); }
-    .audit-card h4 { margin: 6px 0 4px; font-size: 14.5px; }
-    .audit-card p { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+    .audit-card { padding: 18px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); }
+    .audit-card strong { display: block; font-size: 24px; font-weight: 800; color: var(--green); }
+    .audit-card h4 { margin: 5px 0 4px; font-size: 14px; }
+    .audit-card p { margin: 0; font-size: 12.2px; color: var(--text-muted); }
 
     /* 下载与致敬区 */
     .cta-box {
-      padding: 48px 36px; border-radius: 32px; text-align: center;
+      padding: 44px 32px; border-radius: 30px; text-align: center;
       background: linear-gradient(145deg, rgba(10, 132, 255, 0.18), rgba(181, 140, 255, 0.14) 55%, rgba(245, 185, 130, 0.14));
       border: 1px solid var(--border-strong); box-shadow: var(--shadow);
     }
-    .cta-box h2 { margin: 14px 0 12px; font-size: clamp(26px, 3.6vw, 38px); font-weight: 800; }
-    .cta-box p { max-width: 720px; margin: 0 auto 24px; color: var(--text-sub); font-size: 15.5px; }
+    .cta-box h2 { margin: 12px 0 12px; font-size: clamp(24px, 3.5vw, 36px); font-weight: 800; }
+    .cta-box p { max-width: 720px; margin: 0 auto 22px; color: var(--text-sub); font-size: 15px; }
     .sha-pill {
       display: inline-block; max-width: 100%; overflow-x: auto;
-      padding: 8px 14px; border-radius: 12px; margin-top: 16px;
+      padding: 8px 14px; border-radius: 12px; margin-top: 14px;
       background: var(--glass); border: 1px solid var(--border);
       font-family: Consolas, monospace; font-size: 12px; color: var(--text-muted);
     }
     .credits {
-      margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border);
+      margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border);
       font-size: 13px; color: var(--text-muted);
     }
     .credits a { color: var(--ice); text-decoration: none; }
@@ -378,49 +535,6 @@
     }
     .lightbox-cap { margin-top: 14px; color: #f5f7fc; font-size: 14px; text-align: center; }
 
-    /* 28 条常用词与记忆库纠错全景板块 */
-    .glossary-toolbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      margin-bottom: 20px;
-    }
-    .glossary-filter-pills { display: flex; flex-wrap: wrap; gap: 7px; }
-    .gl-pill {
-      appearance: none; border: 1px solid var(--border); background: var(--card);
-      color: var(--text-sub); font-family: inherit; font-size: 12.5px; font-weight: 600;
-      padding: 6px 13px; border-radius: 999px; cursor: pointer; transition: all 160ms var(--ease);
-    }
-    .gl-pill.active { background: var(--blue); border-color: var(--blue); color: #fff; }
-    .gl-search {
-      width: min(280px, 100%); height: 36px; padding: 0 14px; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--glass); color: var(--text);
-      font-family: inherit; font-size: 13px; outline: none;
-    }
-    .gl-search:focus { border-color: var(--border-strong); box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.16); }
-    .glossary-showcase-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
-    }
-    .gl-card {
-      padding: 15px 16px; border-radius: 18px;
-      background: var(--glass); border: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 8px;
-      transition: transform 180ms var(--ease), border-color 180ms ease;
-    }
-    .gl-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
-    .gl-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .gl-card-head strong { font-size: 15px; font-weight: 800; color: var(--text); }
-    .gl-cat-tag {
-      font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
-      background: rgba(126, 196, 255, 0.14); color: var(--ice); white-space: nowrap;
-    }
-    .gl-cat-tag.ctx { background: rgba(245, 185, 130, 0.18); color: var(--amber); }
-    .gl-aliases { display: flex; flex-wrap: wrap; gap: 5px; }
-    .gl-alias-chip {
-      font-size: 11.5px; padding: 2px 8px; border-radius: 7px;
-      background: var(--card); border: 1px solid var(--border); color: var(--text-sub);
-    }
-    .gl-bl { font-size: 11.5px; color: var(--text-muted); line-height: 1.45; }
-    .gl-bl b { color: var(--green); font-weight: 600; }
-
     .toast {
       position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 220;
       padding: 10px 20px; border-radius: 999px; font-size: 13.5px; font-weight: 600; max-width: calc(100vw - 28px); text-align: center;
@@ -429,9 +543,10 @@
 
     @media (max-width: 960px) {
       .hero-stats, .audit-grid { grid-template-columns: repeat(2, 1fr); }
+      .v7-highlights { grid-template-columns: 1fr; }
       .feature-row, .feature-row.reverse, .manual-grid, .case-grid, .dual-shots { grid-template-columns: 1fr; }
       .feature-row.reverse .feature-copy, .feature-row.reverse .feature-media { order: initial; }
-      .glossary-showcase-grid { grid-template-columns: repeat(2, 1fr); }
+      .glossary-cards-scroll { grid-template-columns: repeat(2, 1fr); }
       .kbd-grid { grid-template-columns: repeat(2, 1fr); }
       .nav-links { display: none; }
     }
@@ -439,71 +554,88 @@
     /* 手机端极致双端自适应（375px / 390px 零横向溢出） */
     @media (max-width: 780px) {
       .wrap { padding: 0 14px; }
-      section.block { padding: 52px 0; }
-      .topbar-inner { padding: 10px 14px; gap: 8px; }
-      .brand img { width: 30px; height: 30px; }
-      .brand-copy strong { font-size: 13.5px; }
+      section.block { padding: 48px 0; }
+      .topbar-inner { padding: 10px 12px; gap: 8px; flex-wrap: nowrap; }
+      .brand { min-width: 0; gap: 8px; flex: 1; }
+      .brand img { width: 28px; height: 28px; flex-shrink: 0; }
+      .brand-copy { min-width: 0; }
+      .brand-copy strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .brand-copy span { display: none; }
-      .top-actions .btn { padding: 6px 11px; font-size: 12px; }
+      .top-actions { flex-shrink: 0; gap: 6px; }
+      .top-actions .btn { padding: 6px 10px; font-size: 11.5px; white-space: nowrap; }
       .top-dl-full { display: none; }
       .top-dl-short { display: inline !important; }
 
-      .hero { padding: 40px 0 36px; }
+      .hero { padding: 36px 0 32px; }
       .hero-badge { font-size: 11px; padding: 5px 11px; line-height: 1.45; }
-      .hero h1 { font-size: 30px; margin: 16px auto 14px; }
-      .hero-sub { font-size: 14.5px; margin-bottom: 16px; }
-      .mac-origin-bar { border-radius: 16px; padding: 10px 12px; font-size: 12px; line-height: 1.5; margin-bottom: 20px; text-align: left; }
-      .hero-cta { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 26px; }
+      .hero h1 { font-size: 29px; margin: 14px auto 12px; }
+      .hero-sub { font-size: 14.2px; margin-bottom: 16px; }
+      .mac-origin-bar { border-radius: 16px; padding: 10px 12px; font-size: 12px; line-height: 1.5; margin-bottom: 18px; text-align: left; }
+      .hero-cta { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 24px; }
       .hero-cta .btn-lg { width: 100%; padding: 12px 18px; font-size: 14px; }
-      .hero-stats { gap: 10px; margin-bottom: 28px; }
-      .stat-pill { padding: 13px 10px; border-radius: 16px; }
-      .stat-pill strong { font-size: 19px; }
+      .hero-stats { gap: 10px; margin-bottom: 26px; }
+      .stat-pill { padding: 12px 10px; border-radius: 15px; }
+      .stat-pill strong { font-size: 18px; }
 
-      .section-head { margin-bottom: 28px; }
-      .section-head h2 { font-size: 24px; }
-      .section-head p { font-size: 14px; }
+      .section-head { margin-bottom: 24px; }
+      .section-head h2 { font-size: 23px; }
+      .section-head p { font-size: 13.8px; }
 
-      /* 对比表在手机端自动转为优雅的竖向对比卡片，彻底消除左右划屏 */
+      /* 对比表手机端转为竖向卡片，消除横向滚动 */
       .compare-card { background: transparent; border: none; box-shadow: none; backdrop-filter: none; overflow: visible; }
       .compare-table-wrap { overflow: visible; }
       table.compare-table { min-width: 0; display: block; }
       .compare-table thead { display: none; }
       .compare-table tbody { display: flex; flex-direction: column; gap: 12px; }
       .compare-table tbody tr {
-        display: flex; flex-direction: column; gap: 8px; padding: 15px 14px;
+        display: flex; flex-direction: column; gap: 7px; padding: 14px;
         border-radius: 18px; background: var(--glass); border: 1px solid var(--border);
       }
-      .compare-table tbody td { display: block; width: 100% !important; padding: 0; border: none; font-size: 13.5px; }
-      .compare-table tbody td.col-dim {
-        font-size: 15px; padding-bottom: 6px; border-bottom: 1px solid var(--border); color: var(--ice);
-      }
-      .compare-table tbody td.col-orig::before {
-        content: "原作者 Mac 版："; font-weight: 700; color: var(--text-muted);
-      }
-      .compare-table tbody td.col-v6::before {
-        content: "Windows 正式版 v6.2："; font-weight: 700; color: var(--green);
-      }
+      .compare-table tbody td { display: block; width: 100% !important; padding: 0; border: none; font-size: 13.2px; }
+      .compare-table tbody td.col-dim { font-size: 14.5px; padding-bottom: 6px; border-bottom: 1px solid var(--border); color: var(--ice); }
+      .compare-table tbody td.col-orig::before { content: "原作者 Mac 版："; font-weight: 700; color: var(--text-muted); }
+      .compare-table tbody td.col-v7::before { content: "Windows 正式版 v7.0："; font-weight: 700; color: var(--green); }
 
-      .feature-stack { gap: 26px; }
-      .feature-row { padding: 18px 14px; gap: 20px; border-radius: 20px; }
-      .feature-copy h3 { font-size: 20px; }
-      .shot-frame { border-radius: 16px; }
+      .feature-stack { gap: 24px; }
+      .feature-row { padding: 18px 14px; gap: 18px; border-radius: 20px; }
+      .feature-copy h3 { font-size: 19px; }
+      .shot-frame { border-radius: 15px; }
       .shot-caption { flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; font-size: 12px; }
 
-      .glossary-showcase-grid { grid-template-columns: 1fr; }
+      .glossary-shell { padding: 16px 14px; border-radius: 20px; }
+      .glossary-cards-scroll { grid-template-columns: 1fr; }
       .gl-search { width: 100%; }
-      .manual-card, .case-card { padding: 18px 14px; border-radius: 18px; }
-      .kbd-grid { grid-template-columns: 1fr; padding: 16px 14px; }
+      .glossary-action-bar { flex-direction: column; align-items: stretch; }
+      .glossary-action-bar > .btn { width: 100%; }
+
+      /* 8 大模型科普表在手机端同样转为竖向卡片，零裁切零横向滑屏 */
+      .guide-body { padding: 0 14px 16px; }
+      .guide-table-wrap { overflow: visible; }
+      table.guide-table { min-width: 0; display: block; }
+      .guide-table thead { display: none; }
+      .guide-table tbody { display: flex; flex-direction: column; gap: 10px; }
+      .guide-table tbody tr {
+        display: flex; flex-direction: column; gap: 6px; padding: 12px;
+        border-radius: 14px; background: var(--card); border: 1px solid var(--border);
+      }
+      .guide-table tbody td { display: block; width: 100%; padding: 0; border: none; font-size: 12.6px; }
+      .guide-table tbody td:nth-child(1) { font-size: 14px; color: var(--ice); padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+      .guide-table tbody td:nth-child(2)::before { content: "地区支持："; font-weight: 700; color: var(--text-muted); }
+      .guide-table tbody td:nth-child(3)::before { content: "密钥与接入："; font-weight: 700; color: var(--text-muted); }
+      .guide-table tbody td:nth-child(4)::before { content: "核验状态："; font-weight: 700; color: var(--text-muted); }
+
+      .manual-card, .case-card { padding: 16px 14px; border-radius: 18px; }
+      .kbd-grid { grid-template-columns: 1fr; padding: 14px; }
       .audit-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
       .audit-card { padding: 14px 12px; }
-      .audit-card strong { font-size: 20px; }
-      .cta-box { padding: 28px 16px; border-radius: 22px; }
+      .audit-card strong { font-size: 19px; }
+      .cta-box { padding: 26px 15px; border-radius: 22px; }
       .sha-pill { font-size: 11px; word-break: break-all; white-space: normal; text-align: left; }
     }
     @media (max-width: 580px) {
       .avatar-strip { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-      .avatar-chip { padding: 10px 6px; }
-      .avatar-chip img { width: 44px; height: 44px; }
+      .avatar-chip { padding: 9px 5px; }
+      .avatar-chip img { width: 42px; height: 42px; }
     }
   </style>
 </head>
@@ -517,15 +649,15 @@
         <img src="./images/Avatar.png" alt="土豆姐 3D Logo" />
         <div class="brand-copy">
           <strong>提示词翻译器 · 土豆姐版</strong>
-          <span>Windows 10 / 11 正式版 v6.2</span>
+          <span>Windows 10 / 11 正式版 v7.0</span>
         </div>
       </a>
       <nav class="nav-links" aria-label="页面导航">
         <a href="#compare">双平台对照</a>
         <a href="#features">全功能详解</a>
-        <a href="#glossary">28条术语记忆库</a>
-        <a href="#manual">图文使用手册</a>
-        <a href="#results">成果与验收</a>
+        <a href="#glossary">222条常用词库</a>
+        <a href="#manual">快速上手</a>
+        <a href="#results">实测验收</a>
         <a href="#download">立即下载</a>
       </nav>
       <div class="top-actions">
@@ -539,10 +671,10 @@
     <!-- ==================== 板块一：Hero 宣传首屏 ==================== -->
     <section class="hero">
       <div class="wrap">
-        <div class="hero-badge">✦ Windows 10 / 11 原生桌面正式版 v6.2 · 8 大模型 + 全 VPN/SOCKS5 自愈 · GitHub 一键自动更新</div>
+        <div class="hero-badge">✦ Windows 10 / 11 正式版 v7.0 · 个人常用库自动插入 · 222 条词库（记忆库优先）· 语言习惯自学习</div>
         <h1>把随口一说的想法，<br />瞬间翻译成高水准 AI 提示词</h1>
         <p class="hero-sub">
-          专为 <strong>Windows 10 / 11</strong> 打造的桌面级 AI 提示词实时翻译与语音听写工作台：完整内置 <strong>13 条土豆姐提示词方法论与本机离线引擎</strong>，全面集成 <strong>8 大主流大模型（含全协议容错与智能诊断，极速模式实测 2.27 秒出稿）、GitHub 一键检测更新与无损自动升级、4 档苹果液态玻璃皮肤、5 款 3D 桌面宠物形象、极速仅中英离线双语音引擎、上下实时同步听写、整句丢弃状态机、28 条防误伤术语记忆库、原话三态自由查看</strong> 与 <strong>独立双栏历史数据洞察工作台</strong>，单文件免管理员权限双击即装即用。
+          专为 <strong>Windows 10 / 11</strong> 打造的桌面级 AI 提示词实时翻译与语音工作台：完整传承 <strong>13 条土豆姐提示词方法论</strong>，在 v7.0 全面上线 <strong>个人常用库与开头/结尾自动插槽、消息下方可自定义标题补充框、222 条专业词库（个人记忆库绝对优先 + 线上同步/多格式下载）、每段话结束后的高频术语/习惯无打扰自学习、8 大主流大模型支持地区科普与全 VPN/SOCKS5 自愈</strong>，配合 4 档苹果液态皮肤、5 款 3D 桌宠与离线双语音引擎，免管理员权限双击即装即用。
         </p>
 
         <div class="mac-origin-bar">
@@ -551,35 +683,35 @@
         </div>
 
         <div class="hero-cta">
-          <a href="#download" class="btn btn-primary btn-lg">立即下载 Windows 64 位正式版</a>
-          <button type="button" class="btn btn-lg" id="copyShareHeroBtn">📋 一键复制分享推荐语</button>
-          <a href="#features" class="btn btn-lg">查看全部核心功能详情 →</a>
+          <a href="#download" class="btn btn-primary btn-lg">立即下载 Windows 64 位 v7.0</a>
+          <a href="#glossary" class="btn btn-lg">📚 浏览与下载 222 条词库</a>
+          <button type="button" class="btn btn-lg" id="copyShareHeroBtn">📋 复制分享推荐语</button>
         </div>
 
         <div class="hero-stats">
-          <div class="stat-pill"><strong>2.27s · 8 大模型</strong><span>Prompt 极速提纯 + DeepSeek / OpenAI / Gemini / Claude / Qwen / Kimi / GLM / 自定义</span></div>
-          <div class="stat-pill"><strong>4 皮肤 · 5 形象</strong><span>苹果 HIG 液态玻璃 + 5 款 3D 桌宠重启持久化四窗联动</span></div>
-          <div class="stat-pill"><strong>81.4 MB</strong><span>低内存省电待机 + 5 分钟空闲自动释放，轻薄本丝滑常驻</span></div>
-          <div class="stat-pill"><strong>双引擎离线语音</strong><span>内置 Faster-Whisper + SenseVoice 免翻墙 + 28 条防误伤词库</span></div>
+          <div class="stat-pill"><strong>222 条词库</strong><span>记忆库 ＞ 常用词绝对优先 · 0.27ms 极速纠偏 · 支持同步下载</span></div>
+          <div class="stat-pill"><strong>常用库 + 习惯</strong><span>开头/结尾自动插槽 + 消息下方自定义补充框 + 术语自学习</span></div>
+          <div class="stat-pill"><strong>8 大模型 · 全代理</strong><span>DeepSeek / OpenAI / Gemini / Claude 等 + 地区通道科普</span></div>
+          <div class="stat-pill"><strong>81.4 MB 轻量化</strong><span>4 皮肤 · 5 款 3D 桌宠 · 双离线中英语音 · GitHub 自动更新</span></div>
         </div>
 
-        <figure class="shot-frame" data-zoom="主浮窗核心成果图：真实口述秒变结构化土豆姐专业提示词，附字数增益、命中方法论与一键深化">
-          <img src="./images/01_main_result.png" alt="提示词翻译器 v6.0 主浮窗核心成果实拍" />
+        <figure class="shot-frame" data-zoom="主浮窗核心成果图：真实口述秒变结构化土豆姐专业提示词，附字数增益、命中方法论与单行融合补充栏">
+          <img src="./images/01_main_result.png" alt="提示词翻译器主浮窗核心成果实拍" />
           <figcaption class="shot-caption">
-            <span><strong>主浮窗实拍（星夜液态皮肤）</strong> · 原话 72 字 → 结构化专业提示词 241 字（结构增益 3.3×，精准命中 3 条土豆姐方法论）</span>
+            <span><strong>主浮窗实拍（星夜液态皮肤）</strong> · 原话直变结构化土豆姐专业提示词，底部单行融合补充提示框零遮挡</span>
             <span class="zoom-hint">🔍 点击放大看细节</span>
           </figcaption>
         </figure>
       </div>
     </section>
 
-    <!-- ==================== 板块二：原版 vs v6.0 全方位对比 ==================== -->
+    <!-- ==================== 板块二：原版 vs v7.0 全方位对比 ==================== -->
     <section class="block alt" id="compare">
       <div class="wrap">
         <div class="section-head">
-          <span class="section-eyebrow amber">PLATFORM MATRIX · Windows 正式版 vs 原作者 Mac 版</span>
+          <span class="section-eyebrow amber">PLATFORM MATRIX · Windows 正式版 v7.0 vs 原作者 Mac 版</span>
           <h2>完整桌面能力全景 · 双平台功能对照</h2>
-          <p>本页提供 <strong>Windows 10 / 11 原生正式版（v6.2）</strong>，100% 完整承袭 13 条提示词方法论与本机离线规则，并围绕 Windows 创作者与开发者高频工作流补齐了 14 大全链路桌面能力；若您使用苹果电脑，也可直接访问原作者 <a href="https://github.com/do-tongxue/prompt-mythmaker" target="_blank" rel="noopener noreferrer" style="color:var(--ice);">macOS 原版仓库 ↗</a>。</p>
+          <p>本页提供 <strong>Windows 10 / 11 原生正式版（v7.0）</strong>，100% 保留 13 条土豆姐方法论与本机离线规则，并针对高频创作者与开发者补齐个人习惯自动化、222 条记忆库优先纠偏与无打扰术语自学习；苹果电脑用户请访问原作者 <a href="https://github.com/do-tongxue/prompt-mythmaker" target="_blank" rel="noopener noreferrer" style="color:var(--ice);">macOS 原版仓库 ↗</a>。</p>
         </div>
 
         <div class="compare-card">
@@ -589,74 +721,54 @@
                 <tr>
                   <th class="col-dim">核心能力维度</th>
                   <th class="col-orig">原作者 macOS 版（苹果 Mac 专用）</th>
-                  <th class="col-v6">Windows 正式版 v6.2（本页下载）</th>
+                  <th class="col-v7">Windows 正式版 v7.0（本页下载）</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <td class="col-dim">核心方法论与灵魂</td>
                   <td class="col-orig">内置 13 条土豆姐方法论 + 本机规则改写 + 英文原话出处溯源</td>
-                  <td class="col-v6"><span class="tag-keep">100% 保留</span>完整继承 13 条方法论、本机离线引擎与出处溯源，新增「13 条方法论亮灯图谱」与一键深化胶囊（更精简 / 补验收标准 / 偏技术架构）</td>
+                  <td class="col-v7"><span class="tag-keep">100% 保留</span>完整继承 13 条方法论、本机离线引擎与出处溯源，升级「13 条方法论亮灯图谱」与原话三态查看</td>
                 </tr>
                 <tr>
-                  <td class="col-dim">操作系统与分发</td>
-                  <td class="col-orig">仅支持 Apple Silicon macOS 13+，需本机 Xcode 命令行编译；Windows 仅能手动复制网页提示词</td>
-                  <td class="col-v6"><span class="tag-up">全新跨越</span>原生适配 <strong>Windows 10 / 11 x64</strong>，提供标准单文件安装包，<strong>无需管理员权限</strong>，内置精简 Python 运行时与双离线模型，双击 30 秒装完即用</td>
+                  <td class="col-dim">个人常用库与自动插槽</td>
+                  <td class="col-orig">无常用短语库，每次结尾固定要求（如多模型协作、验收标准）需重复口述</td>
+                  <td class="col-v7"><span class="tag-new">v7.0 新增</span>后台可编辑 <strong>个人常用库</strong>：支持设定<strong>开头 / 结尾 / 指定位置插槽 / 仅点选</strong>自动无重复插入，内置 8 条可编辑个人固定习惯模板，支持重译幂等防叠加</td>
                 </tr>
                 <tr>
-                  <td class="col-dim">窗口形态与交互</td>
-                  <td class="col-orig">macOS 单窗口应用</td>
-                  <td class="col-v6"><span class="tag-up">四窗生态</span>无边框 GPU 抗锯齿圆角主浮窗 + <strong>纯圆脸 3D 桌面悬浮宠物</strong> + 独立双栏「偏好设置」+ 独立双栏「历史与数据洞察工作台」，支持自定义全局热键与游戏防误触</td>
+                  <td class="col-dim">消息下方补充提示框</td>
+                  <td class="col-orig">仅单次静态改写输出，无自定义快捷补充块</td>
+                  <td class="col-v7"><span class="tag-new">v7.0 新增</span>主窗消息下方单行融合 <strong>「还需要补充什么？」快捷框</strong>（标题与胶囊全自定义），译前挂载不弄脏原话、译后一键直追或重译融入，绝不遮挡正文</td>
                 </tr>
                 <tr>
-                  <td class="col-dim">模型生态与切换</td>
-                  <td class="col-orig">依赖本机已登录的 Codex CLI（仅单通路，12 秒超时即回退，退出后重置回离线）</td>
-                  <td class="col-v6"><span class="tag-up">8 大服务商</span>原生支持 <strong>DeepSeek、OpenAI/Codex（Responses+Chat 双协议）、Google Gemini、Anthropic Claude、阿里云 Qwen、月之暗面 Kimi、智谱 GLM、自定义兼容接口/Ollama</strong>；每家独立具体模型下拉框 + 顶部生效模型横幅 + DPAPI 本地加密</td>
+                  <td class="col-dim">常用词库与记忆库优先级</td>
+                  <td class="col-orig">依赖系统听写，无专业术语词库与自动纠偏</td>
+                  <td class="col-v7"><span class="tag-new">v7.0 扩充</span>扩充至 <strong>222 条</strong> 7 大领域防误伤词库，强制执行 <strong>「个人记忆库 ＞ 预置/线上常用词」绝对优先</strong>；支持 GitHub 线上三向同步（不覆盖个人条目）及 JSON / MD / CSV 独立下载导入</td>
                 </tr>
                 <tr>
-                  <td class="col-dim">外观皮肤与排版</td>
-                  <td class="col-orig">单一固定界面风格与字号</td>
-                  <td class="col-v6"><span class="tag-up">4 皮肤+排版</span>基于 Apple HIG 打造 <strong>星夜液态 / 晨雾晴空 / 极光暖琥珀 / 纯净石墨</strong> 4 档皮肤，并将<strong>窗口基准宽度、正文字号、界面字体风格</strong>统一纳入「外观与形象」四窗同步</td>
+                  <td class="col-dim">语言习惯与术语自学习</td>
+                  <td class="col-orig">不记忆用户个人用语习惯</td>
+                  <td class="col-v7"><span class="tag-new">v7.0 新增</span>每段话结束后后台轻量检测高频英文/专业术语与固定要求（内置 5 道防日志/代码噪音熔断），以 34px 无打扰胶囊轻提醒入库，并自动将历史变体归一化映射</td>
                 </tr>
                 <tr>
-                  <td class="col-dim">角色形象与右键菜单</td>
-                  <td class="col-orig">固定单张土豆头像；Windows 浏览器控件默认弹出割裂白色菜单</td>
-                  <td class="col-v6"><span class="tag-up">5 款 3D 形象</span>提供 <strong>暖金土豆姐 / 水晶小猫 / 云朵柴犬 / 星际助手 / 冰蓝雪狐</strong> 5 款苹果 3D 液态玻璃形象；全站禁用浏览器白右键菜单，统一替换为苹果毛玻璃编辑菜单与 Logo 菜单</td>
+                  <td class="col-dim">8 大模型与地区科普</td>
+                  <td class="col-orig">仅绑定单通路 Codex CLI，缺少模型通道与地区说明</td>
+                  <td class="col-v7"><span class="tag-up">v7.0 补全</span>支持 <strong>DeepSeek / OpenAI / Gemini / Claude / Qwen / Kimi / GLM / 自定义</strong> + 全 VPN/SOCKS5 自愈 + 内置<strong>单源模型地区科普面板</strong>（清晰区分 Gemini 消费端/Vertex AI 支持香港 vs AI Studio API 差异）</td>
                 </tr>
                 <tr>
-                  <td class="col-dim">语音识别与实时同步</td>
-                  <td class="col-orig">依赖 macOS 系统听写（无实时弹幕、无中英净化、无试音仪）</td>
-                  <td class="col-v6"><span class="tag-up">双离线极速</span>内置 <strong>Faster-Whisper Small + SenseVoiceSmall</strong> 离线双引擎，硬锁定<strong>仅中英文（拦截日文/粤语）</strong>；极速 0.28s 实时预览 + <strong>上方输入框与下方弹幕条同帧毫秒同步</strong> + 低门限防漏听 + 2 秒试音波形仪</td>
+                  <td class="col-dim">窗口形态与皮肤形象</td>
+                  <td class="col-orig">macOS 单窗口固定皮肤与单头像</td>
+                  <td class="col-v7"><span class="tag-up">四窗生态</span>无边框 GPU 抗锯齿主浮窗 + 纯圆脸 3D 桌宠 + 独立双栏「偏好设置」&amp;「历史洞察工作台」；4 档苹果 HIG 液态玻璃皮肤 + 5 款 3D 形象 + 零白色原生右键菜单</td>
                 </tr>
                 <tr>
-                  <td class="col-dim">整句丢弃与术语纠错</td>
-                  <td class="col-orig">仅支持开始/停止录音，英文专有名词与中文专业词常被误识别</td>
-                  <td class="col-v6"><span class="tag-up">全闭环纠错</span>新增 <strong>「丢弃本句 / 撤回上句」9 边界状态机</strong>（支持说一半丢弃、定稿后连续撤回与撤销丢弃）+ <strong>常用术语记忆库</strong>（Whisper 热词前置注入 + 发音骨架/模糊拼音/上下文四级纠错，如 <code>VoBody → WoRKBUDDY</code>、<code>业收 → 验收</code> 且零误伤“营业收入”）</td>
+                  <td class="col-dim">双离线语音与整句丢弃</td>
+                  <td class="col-orig">依赖 macOS 系统听写，无整句丢弃状态机</td>
+                  <td class="col-v7"><span class="tag-up">双离线极速</span>内置 <strong>Faster-Whisper + SenseVoice</strong> 免翻墙双引擎，硬锁定仅中英文；0.28s 实时上下同步 + 「丢弃本句 / 撤回上句」9 边界状态机</td>
                 </tr>
                 <tr>
-                  <td class="col-dim">历史留存与数据洞察</td>
-                  <td class="col-orig">不保存历史记录，无法回看原话与复盘优化提示词</td>
-                  <td class="col-v6"><span class="tag-up">数据工作台</span>本地持久化留存全部原话与译文对照，配备 <strong>4 卡实时 KPI 仪表盘</strong>（7 日柱状图、平均字数增益、高频方法论 Top 3 筛选、在线率进度环）、收藏/待优化/实时批注、载入重译及一键导出 Markdown / JSON</td>
-                </tr>
-                <tr>
-                  <td class="col-dim">长口述重译稳定性</td>
-                  <td class="col-orig">12 秒短超时，长口述易被截断</td>
-                  <td class="col-v6"><span class="tag-up">三重容错</span>75s/85s 稳定超时 + 深度思考 8192 token 上限 + 思考截断自动切极速重试 + 半截 JSON 抢救 + 换视角重译提示，彻底根治长口述报错</td>
-                </tr>
-                <tr>
-                  <td class="col-dim">内存占用与低配兼容</td>
-                  <td class="col-orig">面向 Apple Silicon 高配 Mac</td>
-                  <td class="col-v6"><span class="tag-up">省电瘦身</span>默认开启「低内存省电模式」：零开销懒加载 + 空闲 5 分钟自动释放语音模型，实测后台私有提交内存仅 <strong>81.4 MB</strong>，老电脑轻薄本也能全天挂机</td>
-                </tr>
-                <tr>
-                  <td class="col-dim">在线检测与自动更新</td>
-                  <td class="col-orig">需手动前往 GitHub 拉取新代码重新编译</td>
-                  <td class="col-v6"><span class="tag-up">v6.1 新增</span>内置 <strong>GitHub Releases 一键检测更新与无损自动升级</strong>：启动静默检查、支持 <strong>HTTP 断点续传</strong>、实时速度/ETA 进度条、<strong>SHA-256 + PE 签名双校验</strong>、自动防文件占用静默覆盖并重启新版，100% 保留个人 Key、皮肤形象、历史与词库</td>
-                </tr>
-                <tr>
-                  <td class="col-dim">隐私隔离与验收门禁</td>
-                  <td class="col-orig">个人原型自签构建</td>
-                  <td class="col-v6"><span class="tag-up">工程级验收</span>安装目录与个人数据目录严格物理隔离（0 密钥打包泄露、`-B` 零 `.pyc` 污染、卸载零残留），通过 <strong>132 项规则单测 + 1000 次压测 + 三路独立子 Agent 实机验收</strong></td>
+                  <td class="col-dim">轻量化与自动更新</td>
+                  <td class="col-orig">面向高配 Mac，升级需手动拉代码重编译</td>
+                  <td class="col-v7"><span class="tag-up">81.4 MB + 自动升级</span>pypinyin 与语音模型双懒加载，待机仅 <strong>81.4 MB</strong>；内置 GitHub Releases 断点续传 + SHA-256 校验一键自动更新，100% 保留个人数据</td>
                 </tr>
               </tbody>
             </table>
@@ -665,26 +777,45 @@
       </div>
     </section>
 
-    <!-- ==================== 板块三：全功能逐项高清配图展示 ==================== -->
+    <!-- ==================== 板块三：v7.0 新增能力 + 全功能详解 ==================== -->
     <section class="block" id="features">
       <div class="wrap">
         <div class="section-head">
-          <span class="section-eyebrow">FEATURES · 核心功能详尽解析与真机实拍</span>
-          <h2>每一项桌面级功能，都为高频实战打磨到底</h2>
-          <p>以下全部功能与配图均来自 Windows 正式版真机运行实拍与实测数据，无概念效果图；点击任意截图可全屏放大查看细节。</p>
+          <span class="section-eyebrow">FEATURES · v7.0 全新进化与核心功能实拍</span>
+          <h2>越用越顺手的个人提示词副驾</h2>
+          <p>v7.0 把你的个人说话习惯、常用开头结尾、高频专有名词和 8 大模型通道科普融为一体，依旧保持轻量化与零遮挡体验。</p>
+        </div>
+
+        <!-- v7.0 三大核心新增亮点卡 -->
+        <div class="v7-highlights">
+          <article class="v7-hi-card">
+            <div class="v7-hi-icon">🧩</div>
+            <h3>个人常用库 + 自定义补充框</h3>
+            <p>后台随心维护开头语、结尾语与指定插槽（支持一键自动插入且重译不重复叠加）；主窗消息下方提供可自定义标题的「还需要补充什么？」单行快捷框，点一下就补齐多模型协作、验收标准等固定要求。</p>
+          </article>
+          <article class="v7-hi-card">
+            <div class="v7-hi-icon">🧠</div>
+            <h3>语言习惯自学习 + 术语归一化</h3>
+            <p>每段话结束后后台轻量扫描英文专业词与高频固定表达（自动过滤报错堆栈、代码片段与大段粘贴噪音），以 34px 非阻塞轻胶囊提示是否加入个人记忆库；入库后自动回溯归并常见误听变体，越用越准。</p>
+          </article>
+          <article class="v7-hi-card">
+            <div class="v7-hi-icon">🧭</div>
+            <h3>222 条词库同步 + 模型地区科普</h3>
+            <p>常用词库扩容至 222 条并死守「个人记忆库 ＞ 预置常用词」优先级，支持线上三向合并同步与 JSON/MD/CSV 独立下载；设置页新增 8 大模型支持地区与通道速查，拒绝模糊报错。</p>
+          </article>
         </div>
 
         <div class="feature-stack">
-          <!-- 功能 1：4 档皮肤 + 5 款 3D 形象 + 宽度字号字体 + 重启记忆 -->
+          <!-- 功能 1：4 档皮肤 + 5 款 3D 形象 + 宽度字号字体 -->
           <article class="feature-row">
             <div class="feature-copy">
               <span class="feature-num">01 / APPEARANCE, 3D AVATARS &amp; LAYOUT</span>
-              <h3>4 档苹果 HIG 液态玻璃皮肤 + 5 款 3D 角色形象 + 全维度排版定制</h3>
-              <p>按照苹果液态玻璃与高对比可读性标准精调视觉层级。白天办公、夜间赶稿、极简演示一键切换，主浮窗、历史工作台、偏好设置与自定义右键菜单四端同步变装，且所有偏好自动持久化，重启软件 100% 保留上次选择零闪烁。</p>
+              <h3>4 档苹果 HIG 液态玻璃皮肤 + 5 款 3D 角色桌宠</h3>
+              <p>按照苹果高对比可读性标准精调视觉层级。白天办公、夜间赶稿一键切换，主浮窗、历史工作台、偏好设置与自定义右键菜单四端同步换装，重启 100% 保留上次选择。</p>
               <ul class="feature-bullets">
-                <li><strong>4 档精选皮肤</strong>：<strong>星夜液态</strong>（默认深海极光玻璃）、<strong>晨雾晴空</strong>（日间高对比浅色磨砂）、<strong>极光暖琥珀</strong>（夜间低蓝光护眼）、<strong>纯净石墨</strong>（专注零干扰深灰）。</li>
-                <li><strong>5 款苹果 3D 液态玻璃角色</strong>：<strong>暖金土豆姐 / 水晶小猫 / 云朵柴犬 / 星际助手 / 冰蓝雪狐</strong>，切换后主窗头像、设置页预览与桌面纯圆脸桌宠三处同步换装，重启稳固记住上次角色。</li>
-                <li><strong>常规排版一并纳管</strong>：支持 <strong>740 / 796 / 920 px</strong> 三档基准宽度、<strong>13.5 / 15 / 16.5 px</strong> 正文字号与 <strong>苹果无衬线 / 微软雅黑 / 技术等宽</strong> 三种字体自由组合；并支持按屏幕高度自动延展全文不截断。</li>
+                <li><strong>4 档皮肤</strong>：星夜液态（默认）、晨雾晴空（高对比浅色）、极光暖琥珀（护眼）、纯净石墨（极简）。</li>
+                <li><strong>5 款 3D 角色</strong>：暖金土豆姐 / 水晶小猫 / 云朵柴犬 / 星际助手 / 冰蓝雪狐，点 Logo 或关窗优先收起为桌面小宠物不失联。</li>
+                <li><strong>全维度排版</strong>：740 / 796 / 920 px 宽度、13.5 / 15 / 16.5 px 字号、3 种字体自由组合，严格防重叠防裁切。</li>
               </ul>
               <div class="avatar-strip" aria-label="5 款可替换 3D 角色形象">
                 <div class="avatar-chip"><img src="./images/Avatar.png" alt="暖金土豆姐" /><span>暖金土豆姐</span></div>
@@ -710,202 +841,290 @@
             </div>
           </article>
 
-          <!-- 功能 2：8 大模型服务商 + 极速提纯 + 全协议容错 + 零白色右键菜单 -->
-          <article class="feature-row reverse">
+          <!-- 功能 2：8 大模型 + 全 VPN/SOCKS5 自愈 + 地区科普 -->
+          <article class="feature-row reverse" id="feat-models">
             <div class="feature-copy">
-              <span class="feature-num">02 / 8 LLM PROVIDERS, 2.27S SPEED &amp; AUTO-RECOVERY</span>
-              <h3>8 大主流大模型生态 · 极速 2.27 秒出稿 · 全协议容错与零白色右键菜单</h3>
-              <p>无论你习惯用 DeepSeek、OpenAI / Codex、Gemini、Claude、通义千问、Kimi、智谱 GLM，还是企业中转站与本机 Ollama，全部开箱即连；不填任何 Key 也能使用本机离线土豆姐规则引擎零成本秒改。</p>
+              <span class="feature-num">02 / 8 LLM PROVIDERS, VPN AUTO-HEAL &amp; GUIDE</span>
+              <h3>8 大主流大模型 · 全 VPN/SOCKS5 自愈 · 内置支持地区科普</h3>
+              <p>原生支持 DeepSeek、OpenAI / Codex、Google Gemini（含 <code>AQ.</code> Express 与 <code>AIza</code> 双通道）、Claude、Qwen、Kimi、GLM 及自定义中转/本机 Ollama；不填 Key 也能用本机离线引擎零成本秒改。</p>
               <ul class="feature-bullets">
-                <li><strong>Prompt 极速提纯（立减 74% 冗余输入）</strong>：100% 保留 13 条方法论与全部规则的前提下精简指令体积，DeepSeek 极速模式实测 <strong>2.27 秒</strong>出稿，深度思考模式仅 <strong>5.4 秒</strong>，支持在设置里随时开关思考模式。</li>
-                <li><strong>全系独立具体模型选框 + 当前生效横幅</strong>：顶部呼吸灯横幅实时显示当前服务商与模型；8 大服务商（含自定义接口）均配备独立模型下拉框并支持一键「拉取」线上模型列表或手填模型 ID。</li>
-                <li><strong>OpenAI / 全模型全协议防报错容错</strong>：原生兼容 Responses API 与 Chat Completions 双协议，自动降级适配不同模型的 <code>max_completion_tokens</code> / <code>temperature</code> / <code>response_format</code> 参数限制，配合 <strong>8192 token 上限 + 截断抢救 + 换视角重译</strong>，彻底终结长口述“未返回合法 JSON”报错。</li>
-                <li><strong>DPAPI 本地加密 + 统一苹果毛玻璃右键菜单</strong>：8 家 API Key 独立经 Windows DPAPI 加密落盘（切换中转域名防串 Key 泄密）；全站禁用 Windows 白色原生右键菜单，统一为毛玻璃剪切/复制/粘贴/全选/清空菜单。</li>
+                <li><strong>全协议动态代理自愈</strong>：每次请求实时读取当前 VPN 节点与系统代理，原生兼容 HTTP / HTTPS / SOCKS5h 与虚拟网卡，切换 VPN 节点免重启即连。</li>
+                <li><strong>准确科普不误导</strong>：在设置页模型区一键打开「模型支持地区与通道科普」，明确区分 Gemini 消费端/Vertex AI（支持香港）与 AI Studio API 地区表差异，未核实项一律标注「待验证」。</li>
+                <li><strong>DPAPI 加密 + 统一毛玻璃菜单</strong>：8 家密钥独立加密落盘，全站禁用 Windows 白色原生右键菜单。</li>
               </ul>
             </div>
             <div class="feature-media">
-              <figure class="shot-frame" data-zoom="模型与 API 分页：顶部当前模型横幅 + 8 大服务商 4×2 网格 + 独立具体模型下拉框 + 统一苹果毛玻璃编辑右键菜单">
+              <figure class="shot-frame" data-zoom="模型与 API 分页：顶部当前模型横幅 + 8 大服务商网格 + 独立具体模型下拉框 + 统一苹果毛玻璃菜单">
                 <img src="./images/05_models_api_menu.png" alt="8 大模型服务商与统一苹果毛玻璃右键菜单实拍" />
                 <figcaption class="shot-caption">
-                  <strong>8 大模型矩阵 + 统一毛玻璃编辑右键菜单（0 白色原生菜单）</strong>
+                  <strong>8 大模型矩阵 + 地区通道科普入口 + 统一毛玻璃菜单</strong>
                   <span class="zoom-hint">🔍 点击放大</span>
                 </figcaption>
               </figure>
             </div>
           </article>
 
-          <!-- 功能 3：极速双引擎离线语音 + 上下实时同步 + 整句丢弃 + 术语记忆库 -->
-          <article class="feature-row">
+          <!-- 功能 3：双引擎离线语音 + 上下同步 + 整句丢弃 + 222 条记忆库优先纠偏 -->
+          <article class="feature-row" id="feat-voice">
             <div class="feature-copy">
-              <span class="feature-num">03 / REALTIME VOICE, SENTENCE DISCARD &amp; GLOSSARY</span>
-              <h3>极速仅中英离线语音 · 上下同步 · 整句丢弃 · 28 条术语记忆库</h3>
-              <p>围绕真实口述中最头疼的“出字慢、上下不同步、说错整句难删、英文专有名词总认错、环境音漏字”五大痛点，打造了一整套 100% 本地离线语音听写与纠错闭环。</p>
+              <span class="feature-num">03 / REALTIME VOICE, DISCARD &amp; 222-TERM MEMORY</span>
+              <h3>双引擎离线仅中英语音 · 整句丢弃 · 222 条记忆库优先纠错</h3>
+              <p>内置 Faster-Whisper Small + SenseVoiceSmall 双本地离线语音引擎（免翻墙），硬锁定仅中英文，0.28s 实时上下同步出字，打造完整口述纠错闭环。</p>
               <ul class="feature-bullets">
-                <li><strong>双引擎离线极速识别（免翻墙）</strong>：安装包已内置 <strong>Faster-Whisper Small + SenseVoiceSmall</strong> 双本地模型，硬锁定<strong>仅中英文输出</strong>（自动拦截日文假名与粤语干扰）；0.28s 极速预览出字、0.9s 干脆定稿、14s 智能长句分段与低门限防漏听，自带 <strong>2 秒麦克风试音波形仪</strong>一键诊断音量。</li>
-                <li><strong>上方输入框与下方弹幕条同帧同步</strong>：说话时主输入框与下方悬浮弹幕条毫秒级同步更新，搭配 8 柱实时声波频谱与门限刻度条，说到哪看到哪。</li>
-                <li><strong>「整句丢弃」9 边界状态机</strong>：说到一半没想好，点 <strong>「丢弃本句」</strong>（或按 <code>Esc</code>）即刻清空当前口述并<strong>保持开麦直接重说</strong>；已定稿写入也支持连续 <strong>「撤回上句」</strong> 与 5 秒内 <strong>「撤销丢弃」</strong>，与停止/停麦并翻译完整互斥零错乱。</li>
-                <li><strong>四级多信号术语记忆库（内置 28 条 + 支持自定义增删）</strong>：Whisper 热词前置注入 + 精确别名 / 英文发音骨架 / 中文模糊拼音 / 上下文门禁加权 + 保护黑名单，精准修正 <code>VoBody → WoRKBUDDY</code>、<code>业收 → 验收</code>、<code>玩伤度 → 完善度</code>，同时 100% 守护“营业收入 / Cloud 服务器”零误伤。</li>
+                <li><strong>「整句丢弃」9 边界状态机</strong>：说岔了点「丢弃本句」或按 <code>Esc</code> 清空当前句并保持开麦重说；已写入也能连续「撤回上句」与 5 秒内「撤销丢弃」。</li>
+                <li><strong>个人记忆库 ＞ 预置常用词</strong>：222 条预置词库覆盖 7 大领域，且你新增或修改的个人记忆库条目永远拥有最高仲裁优先级，绝不被预置常用词抢替。</li>
+                <li><strong>每段话后自学习</strong>：自动捕获你高频说的英文专有名词与固定要求，34px 轻胶囊一键确认入库并归一化历史变体。</li>
               </ul>
             </div>
             <div class="feature-media">
               <div class="dual-shots">
                 <figure class="shot-frame" data-zoom="主窗实时语音弹幕：8 柱实时频谱、上下同步文字与「丢弃本句 / 停止 / 停麦并翻译」三按钮">
                   <img src="./images/03_voice_danmaku_sync.png" alt="实时语音弹幕与整句丢弃实拍" />
-                  <figcaption class="shot-caption"><strong>实时听写 &amp; 上下同步 &amp; 整句丢弃</strong><span class="zoom-hint">🔍</span></figcaption>
+                  <figcaption class="shot-caption"><strong>实时听写 &amp; 整句丢弃</strong><span class="zoom-hint">🔍</span></figcaption>
                 </figure>
-                <figure class="shot-frame" data-zoom="常用术语记忆库试词沙盒：4 处真实误识别 100% 精准命中绿色胶囊">
+                <figure class="shot-frame" data-zoom="常用术语记忆库试词沙盒：多处真实误识别精准命中">
                   <img src="./images/09_voice_glossary_settings.png" alt="常用术语记忆库试词命中实拍" />
-                  <figcaption class="shot-caption"><strong>术语记忆库实时试词命中</strong><span class="zoom-hint">🔍</span></figcaption>
+                  <figcaption class="shot-caption"><strong>术语记忆库实时试词</strong><span class="zoom-hint">🔍</span></figcaption>
                 </figure>
               </div>
             </div>
           </article>
 
-          <!-- 功能 4：13 条土豆姐方法论图谱 + 原话三态查看 + 一键深化 -->
+          <!-- 功能 4：13 条方法论图谱 + 独立双栏历史洞察 + 桌宠省电 -->
           <article class="feature-row reverse">
             <div class="feature-copy">
-              <span class="feature-num">04 / 13 METHODOLOGY ATLAS &amp; FULL-ORIGIN VIEW</span>
-              <h3>13 条方法论亮灯图谱 · 原话三态自由查看 · 一键二次深化</h3>
-              <p>不只是替你把口水话整理成高水准提示词，更坚持<strong>“不擅自压缩用户原意，先拆解再延伸有效指令”</strong>的原则，并且让你清楚看到每一句为什么这么改。</p>
+              <span class="feature-num">04 / METHODOLOGY ATLAS, INSIGHTS &amp; 81MB STANDBY</span>
+              <h3>13 条方法论图谱 · 独立历史数据洞察 · 81.4 MB 轻盈常驻</h3>
+              <p>不压缩你的核心原意，先拆解再延伸有效指令；每次翻译都沉淀到独立双栏历史工作台，同时通过懒加载架构把后台常驻内存死守在 81.4 MB 左右。</p>
               <ul class="feature-bullets">
-                <li><strong>13 条方法论亮灯图谱与出处溯源</strong>：点开「方法图谱与出处」，本次命中的原则金色点亮，逐条对照展示“本次正文对应片段”、“本项目落地解读”以及权威出处原文。</li>
-                <li><strong>「全文 / 精简 / 隐藏」原话展示三态自由切换</strong>：长段语音口述说完后，既可在设置里指定默认展示方式，也可在主面板译文上方一键切换 <strong>全文原话（免滚动完整展开对照）/ 精简原话 / 隐藏原话</strong>，长短口述都一目了然。</li>
-                <li><strong>一键深化与无损重译</strong>：译文底部配备 <strong>「更精简 / 补验收标准 / 偏技术架构」</strong> 三颗一键深化胶囊，以及「换视角重译」「恢复编辑原话」「一键复制」快捷操作栏。</li>
+                <li><strong>方法论图谱 + 原话三态</strong>：金色点亮本次命中的土豆姐方法论并溯源出处；译文上方一键切换「全文 / 精简 / 隐藏」原话对照。</li>
+                <li><strong>独立双栏历史数据洞察</strong>：4 卡实时 KPI（7 日趋势、平均结构增益、高频方法论 Top 3、在线占比），支持批注、收藏与 Markdown / JSON 导出。</li>
+                <li><strong>智能避让右键菜单 + 低配省电</strong>：Logo 右键菜单自动避让输入框零遮挡；空闲 5 分钟自动释放语音模型，老旧轻薄本全天挂机无压力。</li>
               </ul>
             </div>
             <div class="feature-media">
-              <figure class="shot-frame" data-zoom="土豆姐 13 条方法论图谱与出处弹层：金色点亮本次命中原则并逐条展示对应正文与英文原话出处">
-                <img src="./images/02_method_atlas.png" alt="土豆姐 13 条方法论图谱与出处弹层实拍" />
-                <figcaption class="shot-caption">
-                  <strong>13 条方法论亮灯图谱 + 英文原话与权威出处溯源</strong>
-                  <span class="zoom-hint">🔍 点击放大</span>
-                </figcaption>
-              </figure>
-            </div>
-          </article>
-
-          <!-- 功能 5：独立双栏历史与数据洞察工作台 -->
-          <article class="feature-row">
-            <div class="feature-copy">
-              <span class="feature-num">05 / HISTORY &amp; INSIGHTS WORKSPACE</span>
-              <h3>独立双栏「历史与数据洞察」工作台 · 越用越懂你</h3>
-              <p>原版不保留历史记录，每次改完就散。v6.0 为此独立打造了一套 macOS 风格双栏复盘工作台，每一句口述都被完整沉淀为个人提示词资产。</p>
-              <ul class="feature-bullets">
-                <li><strong>4 卡零假数据实时 KPI 仪表盘</strong>：累计改写与 7 日趋势柱状图、原话 vs 译文平均结构增益、高频方法论 Top 3 一键筛选、在线改写占比圆形进度环。</li>
-                <li><strong>左右 Master-Detail 舒适阅读</strong>：左侧按日期分组时间线 + 关键词搜索 + 收藏/待优化筛选；右侧清晰对照「我的原话」「土豆姐专业提示词」与命中方法解析。</li>
-                <li><strong>复盘批注 + 一键载入重译 + 导出</strong>：底部自动保存个人批注，支持一键导出全量 Markdown 或 JSON 资产。</li>
-              </ul>
-            </div>
-            <div class="feature-media">
-              <figure class="shot-frame" data-zoom="独立双栏「历史与数据洞察」工作台：4 卡实时 KPI 仪表盘 + 左栏时间线 + 右栏原话与专业提示词结构化对照">
-                <img src="./images/10_history_insights.png" alt="独立双栏历史与数据洞察工作台实拍" />
-                <figcaption class="shot-caption">
-                  <strong>独立双栏历史与数据洞察工作台（4 KPI 仪表盘 + 原话/译文对照）</strong>
-                  <span class="zoom-hint">🔍 点击放大</span>
-                </figcaption>
-              </figure>
-            </div>
-          </article>
-
-          <!-- 功能 6：桌面纯 3D 桌宠 + 防遮挡统一 Logo 右键菜单 + 81 MB 省电 -->
-          <article class="feature-row reverse">
-            <div class="feature-copy">
-              <span class="feature-num">06 / DESKTOP PET, SMART MENU &amp; LOW-MEMORY MODE</span>
-              <h3>单击秒变桌面纯 3D 桌宠 · 防遮挡右键菜单 · 81 MB 轻盈常驻</h3>
-              <p>平时不想占屏幕？轻轻一点左上角 3D 角色 Logo 或直接点主浮窗右上角 <code>×</code>，主浮窗均<strong>优先收起成一颗极简透明无边框的桌面小宠物</strong>（不直接消失在托盘里失联）；即使手动藏进托盘，双击托盘或按热键也会优先唤回桌面宠物，随时一点或按 <code>Alt+Space</code> 毫秒展开放大主窗。</p>
-              <ul class="feature-bullets">
-                <li><strong>智能避让防遮挡 Logo 右键菜单</strong>：无论标准浮窗、放大版 Logo 还是纯桌宠态，右键 Logo 菜单会自动贴合锚定在输入框安全区域外（零遮挡输入与按钮），快捷操作放大/缩小、一键开麦、打开历史洞察与偏好设置。</li>
-                <li><strong>非高配电脑专属「低内存省电模式」</strong>：默认按需懒加载语音模型，停麦空闲 5 分钟自动卸载释放 RAM，实测后台私有提交内存仅 <strong>81.4 MB</strong>，4GB / 8GB 轻薄本也能全天挂机零卡顿。</li>
-                <li><strong>游戏防误触 + 减弱动态效果</strong>：打游戏或全屏演示时一键屏蔽全局热键不误呼出；笔记本电池模式可一键冻结极光流光动效显著降功耗。</li>
-              </ul>
-            </div>
-            <div class="feature-media">
-              <figure class="shot-frame" data-zoom="统一苹果毛玻璃 Logo 右键菜单：窗口视图与快捷工作流清晰分组，零透字高对比">
-                <img src="./images/04_logo_context_menu.png" alt="土豆姐 Logo 统一苹果右键菜单实拍" />
-                <figcaption class="shot-caption">
-                  <strong>Logo 统一苹果风格右键菜单（支持放大/缩小/语音/历史/设置）</strong>
-                  <span class="zoom-hint">🔍 点击放大</span>
-                </figcaption>
-              </figure>
+              <div class="dual-shots">
+                <figure class="shot-frame" data-zoom="土豆姐 13 条方法论亮灯图谱与英文原话出处溯源">
+                  <img src="./images/02_method_atlas.png" alt="13 条方法论图谱实拍" />
+                  <figcaption class="shot-caption"><strong>13 条方法论图谱</strong><span class="zoom-hint">🔍</span></figcaption>
+                </figure>
+                <figure class="shot-frame" data-zoom="独立双栏「历史与数据洞察」工作台：4 卡实时 KPI + 原话与译文对照">
+                  <img src="./images/10_history_insights.png" alt="历史与数据洞察工作台实拍" />
+                  <figcaption class="shot-caption"><strong>历史数据洞察工作台</strong><span class="zoom-hint">🔍</span></figcaption>
+                </figure>
+              </div>
             </div>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 板块三之二：28 条常用词与记忆库纠错全景 ==================== -->
+    <!-- ==================== 板块三之二：可折叠缩放的 222 条常用词库 + 8 大模型地区科普 ==================== -->
     <section class="block alt" id="glossary">
       <div class="wrap">
         <div class="section-head">
-          <span class="section-eyebrow amber">GLOSSARY MEMORY · 28 条真实词库全景</span>
-          <h2>内置 28 条高频常用词与语音纠错记忆库</h2>
-          <p>全部来自真实口述历史误识别样本与 AI 对话高频专有名词，结合 Faster-Whisper 热词前置注入 + 别名/发音骨架/模糊拼音/上下文门禁 + 长词防误伤黑名单，越用越准且 0 误伤日常用语。</p>
+          <span class="section-eyebrow amber">GLOSSARY &amp; MODEL GUIDE · 按需展开 · 独立下载</span>
+          <h2>222 条专业词库全景与 8 大模型支持地区速查</h2>
+          <p>默认收起保持清爽阅读，需要时一键展开缩放浏览全部 222 条常用词（支持标签云 / 详卡切换与点击查看防误伤规则），也可直接下载词库包和个人常用习惯包。</p>
         </div>
 
-        <div class="glossary-toolbar">
-          <div class="glossary-filter-pills" id="glFilterPills">
-            <button type="button" class="gl-pill active" data-cat="all">全部 (28)</button>
-            <button type="button" class="gl-pill" data-cat="model">AI 与 8 大模型 (10)</button>
-            <button type="button" class="gl-pill" data-cat="dev">Agent 与开发术语 (7)</button>
-            <button type="button" class="gl-pill" data-cat="zh">中文口述高频纠偏 (11)</button>
+        <!-- 默认折叠态的紧凑词库盒 -->
+        <div class="glossary-shell">
+          <div class="glossary-summary-top">
+            <div>
+              <strong style="font-size:17px;">📦 官方预置常用词库 · 共 <span id="glTotalCount">222</span> 条（7 大领域）</strong>
+              <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">支持软件内一键三向同步（只更新公共词库，永不覆盖你自建的个人记忆库）</div>
+            </div>
+            <span class="glossary-priority-badge">★ 优先级硬规则：个人记忆库 ＞ 预置/线上常用词</span>
           </div>
-          <input type="search" id="glSearchInput" class="gl-search" placeholder="搜索正确写法、常见错词或防误伤词…" />
+
+          <div class="glossary-cat-strip" id="glCatSummaryStrip">
+            <span class="cat-count-chip">AI 模型 <b>30</b></span>
+            <span class="cat-count-chip">Agent 与开发 <b>51</b></span>
+            <span class="cat-count-chip">提示词方法论 <b>21</b></span>
+            <span class="cat-count-chip">UI 与设计 <b>26</b></span>
+            <span class="cat-count-chip">Win 与运维 <b>25</b></span>
+            <span class="cat-count-chip">中文口述纠偏 <b>31</b></span>
+            <span class="cat-count-chip">短视频 / 电商 <b>38</b></span>
+          </div>
+
+          <!-- 默认态仅展示 2 行精选热词预览 -->
+          <div class="glossary-preview-cloud" id="glPreviewCloud" aria-label="精选高频常用词预览">
+            <span class="term-pill-preview">DeepSeek</span>
+            <span class="term-pill-preview">OpenAI</span>
+            <span class="term-pill-preview">Gemini</span>
+            <span class="term-pill-preview">Claude</span>
+            <span class="term-pill-preview">WoRKBUDDY</span>
+            <span class="term-pill-preview">Agent</span>
+            <span class="term-pill-preview">Skill</span>
+            <span class="term-pill-preview">Prompt</span>
+            <span class="term-pill-preview">MCP</span>
+            <span class="term-pill-preview">LangGraph</span>
+            <span class="term-pill-preview">验收</span>
+            <span class="term-pill-preview">提示词</span>
+            <span class="term-pill-preview">土豆姐</span>
+            <span class="term-pill-preview">Liquid Glass</span>
+            <span class="term-pill-preview">完播率</span>
+            <span class="term-pill-preview">千川</span>
+            <span class="term-pill-preview">私域转化</span>
+            <span class="term-pill-preview">SOCKS5</span>
+            <span class="term-pill-preview">WebView2</span>
+          </div>
+
+          <div class="glossary-action-bar">
+            <button type="button" class="btn btn-primary" id="glToggleExpandBtn" aria-expanded="false">🔍 展开浏览全部 222 条常用词 ▾</button>
+            <div class="pack-dl-group">
+              <span class="pack-dl-label">独立下载：</span>
+              <a href="./packs/glossary-pack.json" download class="btn btn-sm pack-dl-link" data-pack="glossary-pack.json">词库 JSON</a>
+              <a href="./packs/glossary-pack.csv" download class="btn btn-sm pack-dl-link" data-pack="glossary-pack.csv">词库 CSV</a>
+              <a href="./packs/glossary-pack.md" download class="btn btn-sm pack-dl-link" data-pack="glossary-pack.md">词库 MD</a>
+              <a href="./packs/snippets-pack.json" download class="btn btn-sm pack-dl-link" data-pack="snippets-pack.json">习惯模板 JSON</a>
+              <a href="./packs/snippets-pack.csv" download class="btn btn-sm pack-dl-link" data-pack="snippets-pack.csv">习惯模板 CSV</a>
+              <a href="./packs/snippets-pack.md" download class="btn btn-sm pack-dl-link" data-pack="snippets-pack.md">习惯模板 MD</a>
+            </div>
+          </div>
+
+          <!-- 点击展开后的缩放交互浏览区 -->
+          <div class="glossary-expanded-body" id="glExpandedBody" hidden>
+            <div class="glossary-controls-row">
+              <div class="glossary-filter-pills" id="glFilterPills">
+                <button type="button" class="gl-pill active" data-cat="all">全部</button>
+                <button type="button" class="gl-pill" data-cat="model">AI 模型</button>
+                <button type="button" class="gl-pill" data-cat="dev">开发术语</button>
+                <button type="button" class="gl-pill" data-cat="prompt">提示词</button>
+                <button type="button" class="gl-pill" data-cat="ui">UI 设计</button>
+                <button type="button" class="gl-pill" data-cat="win">Win 运维</button>
+                <button type="button" class="gl-pill" data-cat="zh">中文纠偏</button>
+                <button type="button" class="gl-pill" data-cat="creator">自媒体/电商</button>
+              </div>
+              <div class="gl-view-tools">
+                <input type="search" id="glSearchInput" class="gl-search" placeholder="搜索正确写法、常见错词或防误伤词…" />
+                <div class="seg-group" id="glScaleGroup" aria-label="缩放比例">
+                  <button type="button" class="seg-btn" data-scale="85">85% 紧凑</button>
+                  <button type="button" class="seg-btn active" data-scale="100">100% 标准</button>
+                </div>
+                <div class="seg-group" id="glViewGroup" aria-label="展示模式">
+                  <button type="button" class="seg-btn active" data-view="cloud">标签云</button>
+                  <button type="button" class="seg-btn" data-view="cards">详卡</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="glossary-cloud-box" id="glCloudBox"></div>
+            <div class="gl-inspector-bar" id="glInspectorBar" hidden></div>
+            <div class="glossary-cards-scroll" id="glCardsBox" hidden></div>
+          </div>
         </div>
 
-        <div class="glossary-showcase-grid" id="glossaryShowcaseGrid"></div>
+        <!-- 8 大模型支持地区与通道科普折叠表 -->
+        <details class="guide-accordion" id="modelGuideDetails">
+          <summary>
+            <span>🧭 展开查看：8 大主流大模型支持地区、通道差异与密钥科普（含 Gemini 香港三通道权威区分）</span>
+            <span style="font-size:12px;color:var(--ice);">点击展开 / 收起 ▾</span>
+          </summary>
+          <div class="guide-body">
+            <p class="guide-note">
+              以下地区与接口科普来源于各厂商官方文档整理，<strong>无法一手确认的条目均已标明「待验证」</strong>，实际可用地区与计费请以各官方页面最新公告为准。
+            </p>
+            <div class="guide-table-wrap">
+              <table class="guide-table">
+                <thead>
+                  <tr>
+                    <th>服务商</th>
+                    <th>港澳台 / 中国大陆支持说明</th>
+                    <th>密钥格式与推荐接入方式</th>
+                    <th>核验状态</th>
+                  </tr>
+                </thead>
+                <tbody id="modelGuideTbody">
+                  <tr>
+                    <td><strong>Google Gemini</strong></td>
+                    <td><strong>三通道区分：</strong>① 消费端 Gemini App / 网页版与 Google Cloud Vertex AI（含香港机房 <code>asia-east2</code>）<strong>支持香港</strong>；② Google AI Studio 开发者直连 API 官方地区表目前不含中国大陆/香港/澳门，遇到 403/地区限制请切换 Vertex AI 或受支持节点。</td>
+                    <td>支持 <code>AIza...</code>（AI Studio）与 <code>AQ....</code>（Vertex AI Express）双密钥自动识别</td>
+                    <td><span class="guide-badge-ok">已核实官方文档</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>DeepSeek</strong></td>
+                    <td>中国大陆、港澳台及海外均可直连（无需代理），极速模式实测 2~3 秒出稿。</td>
+                    <td><code>sk-...</code>，兼容 OpenAI Chat 协议，默认 <code>deepseek-chat</code> / <code>deepseek-reasoner</code></td>
+                    <td><span class="guide-badge-ok">已核实并实机跑通</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>OpenAI / Codex</strong></td>
+                    <td>官方 API 目前不含中国大陆与香港直连，需切换受支持地区节点或经合规网关中转。</td>
+                    <td><code>sk-...</code>，本软件原生兼容 Responses API 与 Chat Completions 双协议</td>
+                    <td><span class="guide-badge-ok">已核实官方文档</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Anthropic Claude</strong></td>
+                    <td>官方直连 API 不含中国大陆与香港，需经受支持地区或合规云渠道访问。</td>
+                    <td><code>sk-ant-...</code>，自动附带 <code>anthropic-version</code> 请求头</td>
+                    <td><span class="guide-badge-ok">已核实官方文档</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>通义千问 / Kimi / 智谱 GLM</strong></td>
+                    <td>中国大陆与港澳台均可直连低延迟访问，适合国内办公与中文长文本提示词改写。</td>
+                    <td>各官方开放平台 API Key，全部支持软件内独立下拉挑选具体模型</td>
+                    <td><span class="guide-badge-ok">已核实官方文档</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>自定义兼容接口 / 本机 Ollama</strong></td>
+                    <td>不限地区：可直连企业内网网关、第三方兼容中转站或本机 <code>127.0.0.1:11434</code> Ollama。</td>
+                    <td>支持自定义 Base URL 与任意模型 ID；具体中转站地区限制因服务商而异（<span class="guide-badge-warn">待验证</span>）</td>
+                    <td><span class="guide-badge-warn">按所选网关为准</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
       </div>
     </section>
 
-    <!-- ==================== 板块四：保姆级图文使用手册 ==================== -->
-    <section class="block alt" id="manual">
+    <!-- ==================== 板块四：精简版 3 分钟快速上手（无重复大图） ==================== -->
+    <section class="block" id="manual">
       <div class="wrap">
         <div class="section-head">
-          <span class="section-eyebrow green">USER MANUAL · 保姆级图文上手</span>
-          <h2>3 分钟上手使用手册</h2>
-          <p>发给不懂代码的朋友也能一看就会——从安装、配模型、语音口述到日常复盘，一步一步配图讲清。</p>
+          <span class="section-eyebrow green">QUICK START · 3 分钟上手</span>
+          <h2>4 步配齐你的个人提示词工作台</h2>
+          <p>发给不懂技术的朋友也能照着点完就用；每个步骤对应的实机界面均可在上方功能区点击放大细看。</p>
         </div>
 
         <div class="manual-grid">
           <article class="manual-card">
             <div class="manual-step-head">
               <div class="step-badge">1</div>
-              <div><h3>30 秒一键安装，无需管理员权限</h3><span>适配 Windows 10（1809+）与 Windows 11 64 位</span></div>
+              <div><h3>30 秒免管理员安装，离线即用</h3><span>Windows 10 (1809+) / Windows 11 64 位</span></div>
             </div>
-            <p>双击安装包 <code>PromptMythmaker-Setup-v6.0-win64.exe</code>，按向导一路点击 <strong>Next → Install</strong> 即可完成。软件默认安装至当前用户目录，不弹管理员 UAC 警告；若旧版 Win10 缺少 WebView2，安装向导会自动检测并引导至微软官方页补装。</p>
-            <p><strong>开箱即用</strong>：哪怕你暂时还没有任何大模型 API Key，启动后也能直接使用内置的「本机土豆姐离线引擎」毫秒级改写，且内置双引擎离线语音免翻墙即开即用。</p>
+            <p>双击 <code>PromptMythmaker-Setup-v7.0.0-win64.exe</code> 一路点击下一步完成安装，不弹管理员 UAC 警告。不填任何 Key 也能先用本机土豆姐离线引擎 + 内置双引擎离线语音。</p>
+            <a href="#download" class="manual-jump">前往下载安装包 ↓</a>
           </article>
 
           <article class="manual-card">
             <div class="manual-step-head">
               <div class="step-badge">2</div>
-              <div><h3>配置你的在线大模型（可选，效果翻倍）</h3><span>支持 8 大主流模型 · 独立加密保存</span></div>
+              <div><h3>接入你常用的在线大模型</h3><span>8 大服务商 · 地区科普 · 全 VPN 自愈</span></div>
             </div>
-            <p>点击主浮窗右下角齿轮打开 <strong>偏好设置 → 模型与 API</strong>，点选顶部 8 家卡片中的任意一家（推荐 DeepSeek、OpenAI/Codex、Gemini 或 Claude），粘贴你自己的 API Key，在「选择具体模型」下拉框挑选模型（可点「拉取」刷新实时列表），点击「测试 API 链路」变绿后点 <strong>保存并同步</strong> 即可。</p>
-            <figure class="shot-frame" data-zoom="步骤 2：在「模型与 API」配置任意 8 大服务商并独立选择具体模型">
-              <img src="./images/05_models_api_menu.png" alt="模型与 API 配置界指引" />
-            </figure>
+            <p>打开 <strong>偏好设置 → 模型与 API</strong>，点选 DeepSeek / OpenAI / Gemini / Claude 等任意服务商，填入 API Key 并测试链路变绿保存；拿不准地区通道时点右上角「地区与通道科普」一眼查清。</p>
+            <a href="#feat-models" class="manual-jump">查看模型界面实拍 ↑</a>
           </article>
 
           <article class="manual-card">
             <div class="manual-step-head">
               <div class="step-badge">3</div>
-              <div><h3>按 Alt+V 实时语音口述，说错随时整句丢弃</h3><span>上下实时同步 · 术语记忆库自动纠偏</span></div>
+              <div><h3>按 Alt+V 口述，点选补充习惯块</h3><span>整句丢弃 · 222 条词库 · 单行融合补充框</span></div>
             </div>
-            <p>按下 <code>Alt+V</code> 或点击橙色声波按钮直接用普通话/中英混说，上方输入框与下方弹幕条会<strong>实时同步出字</strong>。没想好或说岔了直接点 <strong>「丢弃本句」</strong>（或按 <code>Esc</code>），麦克风保持开启立刻重说；说完点 <strong>「停麦并翻译」</strong>，自动改写并复制进剪贴板，去任何 AI 聊天框直接 <code>Ctrl+V</code> 粘贴即可。</p>
-            <figure class="shot-frame" data-zoom="步骤 3：实时语音弹幕与「丢弃本句 / 停止 / 停麦并翻译」操作栏">
-              <img src="./images/03_voice_danmaku_sync.png" alt="语音听写操作指引" />
-            </figure>
+            <p>按 <code>Alt+V</code> 直接中英混说，说错按 <code>Esc</code> 整句丢弃重说；翻译前或翻译后在消息下方「还需要补充什么？」点选你的个人固定要求（如多模型执行、实机验收），改写完成自动复制剪贴板。</p>
+            <a href="#feat-voice" class="manual-jump">查看语音弹幕与试词实拍 ↑</a>
           </article>
 
           <article class="manual-card">
             <div class="manual-step-head">
               <div class="step-badge">4</div>
-              <div><h3>换皮肤、换 3D 形象与复盘提示词资产</h3><span>打造专属工作台，沉淀个人经验</span></div>
+              <div><h3>定制个人常用库，越用越懂你</h3><span>开头/结尾插槽 · 高频词轻提醒 · 历史洞察</span></div>
             </div>
-            <p>在 <strong>偏好设置 → 外观与形象</strong> 中，一键切换 4 档苹果皮肤、5 款 3D 角色形象、窗口宽度与字号字体；在 <strong>历史与数据洞察</strong> 工作台中，按方法论筛选历史记录、加收藏或写复盘批注，并随时导出 Markdown / JSON。</p>
-            <figure class="shot-frame" data-zoom="步骤 4：外观与形象个性化配置面板">
-              <img src="./images/06_skin_daylight_cat.png" alt="外观与形象配置指引" />
-            </figure>
+            <p>在 <strong>偏好设置 → 常用库与习惯</strong> 维护你专属的开头语、结尾语和补充框标题；日常说出新专业英文词后，留意主窗底部轻胶囊点一下即可收录进个人记忆库（永远高于预置常用词）。</p>
+            <a href="#glossary" class="manual-jump">展开浏览 222 条词库 ↑</a>
           </article>
         </div>
 
@@ -923,61 +1142,71 @@
       </div>
     </section>
 
-    <!-- ==================== 板块五：最终成果与三路验收成绩单 ==================== -->
-    <section class="block" id="results">
+    <!-- ==================== 板块五：真实改写效果（默认折叠防铺墙）与实测验收 ==================== -->
+    <section class="block alt" id="results">
       <div class="wrap">
         <div class="section-head">
-          <span class="section-eyebrow">RESULTS &amp; VERIFICATION · 真实成果展示</span>
-          <h2>真机实测改写成果与三路独立验收成绩单</h2>
-          <p>拒绝空话与虚标参数——以下案例全部来自本机真实 DeepSeek 链路产出，验收指标全部来自三路独立子 Agent 实机跑测结果。</p>
+          <span class="section-eyebrow">RESULTS &amp; VERIFICATION · 真实效果与工程验收</span>
+          <h2>改写前后对比（按需展开）与实测验收成绩单</h2>
+          <p>默认只露核心摘要不堆长文，想细看完整提示词结构点击即可展开；全部指标均来自本机真实跑测与多模型独立验收。</p>
         </div>
 
         <div class="case-grid">
           <article class="case-card">
-            <span class="case-tag">真实案例 1 · 口述 72 字 → 241 字（结构增益 3.3× · 命中 3 条方法论）</span>
+            <span class="case-tag">实测案例 1 · 口述 72 字 → 结构化指令（命中 3 条方法论）</span>
             <div class="case-before">
               <strong>口述原话：</strong>帮我把这个产品发布页文案优化一下：要求先核对仓库文档和实拍截图里的真实功能（4档皮肤、5款形象、语音术语纠错），写得更有吸引力，不要夸大编造参数
             </div>
-            <div class="case-after"><strong>土豆姐专业提示词（deepseek-flash 实测）：</strong>
+            <div class="case-after-wrap">
+              <div class="case-after"><strong>土豆姐专业提示词（deepseek-flash 实测）：</strong>
 请优化这个产品发布页文案，并交付一版可直接使用的文案。
 1. 先核对仓库文档和实拍截图里的真实功能（4档皮肤、5款形象、语音术语纠错）：逐项确认这些功能是否存在、如何准确描述、对应哪些可见证据。
 2. 只把有文档或截图依据的功能写成卖点，写得更有吸引力，但不得夸大或编造参数。无法核实的表述不要写进正文，单独列为“待确认”。
 3. 输出优化后的发布页文案，并附简短核对说明，标明每个功能卖点依据来自仓库文档还是实拍截图；若缺少仓库文档或截图，先向用户索取，再改写，不要凭空补参数。</div>
+              <div class="case-fade"></div>
+            </div>
+            <button type="button" class="btn btn-sm case-toggle-btn">展开完整改写结果 ▾</button>
           </article>
 
           <article class="case-card">
-            <span class="case-tag">真实案例 2 · 复杂长口述深度思考实测（220 字口述 → 549 字结构化指令）</span>
+            <span class="case-tag">实测案例 2 · 复杂长口述 + 自动追加个人固定习惯</span>
             <div class="case-before">
-              <strong>口述原话：</strong>把土豆姐、翻译器的原版和最终版本做一个对比文档升级的功能…再加一个使用手册、每个不同界面的展示以及成果展示…做好看一点发给朋友或原作者，每个功能都要配图…另外语音识别有点慢，下面和上面的同步率不一样…
+              <strong>口述原话：</strong>把语音听写改一下，加上整句丢弃和常用术语纠错，然后用我平时固定的多模型评审和实机验收流程做完交付
             </div>
-            <div class="case-after"><strong>土豆姐专业提示词（v6.0 思考容错修复后实测 0 报错）：</strong>
-请完成两项彼此独立的交付，不要实际发送给任何人。
-一、制作宣传型对比文档与使用手册
-围绕“土豆姐、翻译器的原版和最终版本”，整理成一份可作为迭代更新版本发布的对比文档，面向网页版宣传，目标是吸引更多人下载，并方便用户发给朋友或原作者时说明升级功能。文档必须包含：原版与最终版本的对比、升级功能与全方位功能说明、使用手册、每个不同界面的展示、最终成果展示；每个功能与最终成品展示都必须配图…
-二、排查并修复语音识别慢、上下同步与偶发漏听问题…</div>
+            <div class="case-after-wrap">
+              <div class="case-after"><strong>土豆姐专业提示词 + v7.0 个人常用库自动尾注：</strong>
+请针对语音听写模块完成两项交付：
+1. 补齐「整句丢弃」能力，覆盖句中丢弃、已写入撤回、连续撤回与停止互斥等全部边界。
+2. 补齐「常用术语记忆库」自动纠正，执行「个人记忆库 ＞ 预置常用词」优先级并提供多信号模糊匹配与防误伤保护。
+
+【固定追加 · 多模型协作与独立验收】
+方案与关键代码均需独立复核；验收须在真实运行路径上提供实测截图与数据依据，未通过前不得交付。</div>
+              <div class="case-fade"></div>
+            </div>
+            <button type="button" class="btn btn-sm case-toggle-btn">展开完整改写结果 ▾</button>
           </article>
         </div>
 
         <div class="audit-grid">
           <div class="audit-card">
-            <strong>132 / 132</strong>
-            <h4>规则与方法论单测</h4>
-            <p>132 项改写规则与 10 项全量视觉交互自动化断言 100% 全绿通过。</p>
+            <strong>0.27 ms</strong>
+            <h4>222 条词库纠偏中位耗时</h4>
+            <p>1000 次连续高压压测 P50 仅 0.27ms、P99 0.60ms，0 误伤日常用语。</p>
           </div>
           <div class="audit-card">
-            <strong>1000 / 1000</strong>
-            <h4>术语纠错高压压测</h4>
-            <p>独立沙盒连续 1000 次纠错压测 0 乱码、0 误伤日常中英文。</p>
+            <strong>132 / 132</strong>
+            <h4>规则与方法论单测</h4>
+            <p>132 项改写规则 + 36 矩阵（4 皮肤×3 宽度×3 字号）零重叠验收全绿。</p>
           </div>
           <div class="audit-card">
             <strong>0 泄露 · 0 残留</strong>
-            <h4>Win10 实机安装验收</h4>
-            <p>实机静默安装、隔离数据、8 家密钥全空、卸载后目录 100% 清除。</p>
+            <h4>隐私与安装安全门禁</h4>
+            <p>安装目录与个人数据严格隔离，DPAPI 加密落盘，卸载零残留。</p>
           </div>
           <div class="audit-card">
             <strong>81.4 MB</strong>
-            <h4>低内存待机实测</h4>
-            <p>私有提交内存直降 90%，告别笨重常驻，老旧办公本也能畅快运行。</p>
+            <h4>轻量化省电常驻</h4>
+            <p>pypinyin 与语音模型双懒加载 + 5 分钟空闲释放，轻薄本流畅运行。</p>
           </div>
         </div>
       </div>
@@ -987,22 +1216,22 @@
     <section class="block" id="download">
       <div class="wrap">
         <div class="cta-box">
-          <span class="section-eyebrow amber">READY FOR WINDOWS 10 &amp; 11</span>
+          <span class="section-eyebrow amber">READY FOR WINDOWS 10 &amp; 11 · v7.0.0</span>
           <h2>把你的口述变成顶级 AI 提示词，就从现在开始</h2>
           <p>
-            本软件为 Windows 10 / 11 64 位独立安装包（内置精简运行环境与双引擎离线中英语音模型，约 646 MB），下载后双击即可安装；无需配置 Python、无需科学上网下语音模型、绝不含任何他人隐私密钥。
+            Windows 10 / 11 64 位独立安装包（内置精简运行环境、双引擎离线中英语音模型与 222 条防误伤词库，约 646 MB），下载后双击即装；已有旧版（v6.1 / v6.2）可直接在软件「偏好设置 → 版本与更新」一键无损升级至 v7.0.0！
           </p>
           <div class="hero-cta" style="margin-bottom: 10px;">
-            <a href="../dist/PromptMythmaker-Setup-v6.2.0-win64.exe" download id="primaryDownloadBtn" class="btn btn-primary btn-lg">⬇ 下载 PromptMythmaker-Setup-v6.2.0-win64.exe</a>
-            <a href="../dist/安装与使用说明.md" target="_blank" rel="noopener noreferrer" id="manualDocLink" class="btn btn-lg">📖 查看完整安装与模型说明</a>
+            <a href="https://github.com/loudongxiao1-spec/prompt-mythmaker-win/releases/download/v7.0.0/PromptMythmaker-Setup-v7.0.0-win64.exe" download id="primaryDownloadBtn" class="btn btn-primary btn-lg">⬇ 下载 PromptMythmaker-Setup-v7.0.0-win64.exe</a>
+            <a href="https://github.com/loudongxiao1-spec/prompt-mythmaker-win/blob/main/docs/install-guide.md" target="_blank" rel="noopener noreferrer" id="manualDocLink" class="btn btn-lg">📖 安装与模型科普说明</a>
             <a href="https://github.com/do-tongxue/prompt-mythmaker" target="_blank" rel="noopener noreferrer" class="btn btn-lg">🍎 访问原作者 Mac 版仓库 ↗</a>
-            <button type="button" class="btn btn-lg" id="copyAuthorMsgBtn">💌 复制给原作者土豆姐的更新说明</button>
+            <button type="button" class="btn btn-lg" id="copyAuthorMsgBtn">💌 复制给原作者的更新说明</button>
           </div>
-          <div class="sha-pill" id="shaText">SHA-256：BF9B206F176721DD47DC7A5C50DEB01CA43D33386477339FC50F56834D0E59A7 · 系统要求：Windows 10 (1809+) / Windows 11 x64</div>
+          <div class="sha-pill" id="shaText">SHA-256：0000000000000000000000000000000000000000000000000000000000000000 · 系统要求：Windows 10 (1809+) / Windows 11 x64</div>
           <div class="credits">
             <strong>苹果电脑（macOS）用户入口：</strong>原作者 <strong>do同学（土豆姐版提示词翻译器 · Mac 版本）</strong>开源仓库 →
             <a href="https://github.com/do-tongxue/prompt-mythmaker" target="_blank" rel="noopener noreferrer">https://github.com/do-tongxue/prompt-mythmaker ↗</a><br />
-            13 条提示词方法论参考自 <a href="https://poteto.fyi/prompts/" target="_blank" rel="noopener noreferrer">poteto.fyi/prompts</a> 与 pstack · 本页为 Windows 10/11 正式桌面版发布页，完整传承原版方法论精神，仅供学习交流与效率提升。
+            13 条提示词方法论参考自 <a href="https://poteto.fyi/prompts/" target="_blank" rel="noopener noreferrer">poteto.fyi/prompts</a> 与 pstack · 本页为 Windows 10/11 正式桌面版发布页，完整传承原版方法论精神，开源免费交流。
           </div>
         </div>
       </div>
@@ -1027,88 +1256,221 @@
         themeBtn.textContent = next === 'dark' ? '☀ 浅色' : '🌙 暗色';
       });
 
-      // 公网 Release 直链配置（部署至 GitHub Pages 后自动切到 GitHub Releases 永久直链；本地预览自动走本地 /dist/）
-      const PUBLIC_RELEASE_URL = 'https://github.com/loudongxiao1-spec/prompt-mythmaker-win/releases/download/v6.2.0/PromptMythmaker-Setup-v6.2.0-win64.exe';
-      const PUBLIC_MANUAL_URL = 'https://github.com/loudongxiao1-spec/prompt-mythmaker-win/blob/main/docs/install-guide.md';
-      const dlBtn = document.getElementById('primaryDownloadBtn');
-      const manualDocLink = document.getElementById('manualDocLink');
-      const isLocalPreview = /^(127\.0\.0\.1|localhost)$/i.test(location.hostname);
-      if (PUBLIC_RELEASE_URL && dlBtn && !isLocalPreview) {
-        dlBtn.href = PUBLIC_RELEASE_URL;
-      }
-      if (PUBLIC_MANUAL_URL && manualDocLink && !isLocalPreview) {
-        manualDocLink.href = PUBLIC_MANUAL_URL;
-      }
+      // 本地预览（含 file://）与公网 GitHub Pages 路径自适应
+      const isLocalPreview = location.protocol === 'file:' || /^(127\.0\.0\.1|localhost)$/i.test(location.hostname);
+      const PACKS_BASE = isLocalPreview ? '../packs' : './packs';
+      document.querySelectorAll('.pack-dl-link').forEach(a => {
+        const fn = a.dataset.pack;
+        if (fn) a.href = `${PACKS_BASE}/${fn}`;
+      });
 
-      // 渲染 28 条真实常用词与纠错记忆库全景
-      const GLOSSARY_SHOWCASE = [
-        { c: 'DeepSeek', cat: 'model', a: ['迪普希克', '迪普西克', '迪西普', '深度求索', 'Deep Seek', 'DeepSick'], bl: ['sleep', 'seek'] },
-        { c: 'OpenAI', cat: 'model', a: ['欧喷AI', 'Open AI'], bl: ['open'] },
-        { c: 'Codex', cat: 'model', a: ['科德克斯', 'CodeX', 'Codexx'], bl: ['code', 'index'] },
-        { c: 'Gemini', cat: 'model', a: ['杰米尼', '吉米尼', '几米尼', '哲米尼', 'Gmini', 'Gimini'], bl: ['mini', 'menu'] },
-        { c: 'Claude', cat: 'model', a: ['克劳德', 'Claud', 'Cloud'], ctx: true, bl: ['loud', 'cloud service', 'cloud server', 'cloud 服务器', 'cloud 集群', '云服务器'] },
-        { c: 'Qwen', cat: 'model', a: ['通义千问', 'Q wen'], bl: ['when', 'queen'] },
-        { c: 'Kimi', cat: 'model', a: ['基米', '奇米'], bl: [] },
-        { c: 'GLM', cat: 'model', a: ['智谱GLM'], bl: [] },
-        { c: 'Prompt', cat: 'model', a: ['普朗特', '普罗姆特', 'Promt'], bl: ['promote', 'remote'] },
-        { c: '子模型', cat: 'model', a: ['字模型'], bl: [] },
-
-        { c: 'WoRKBUDDY', cat: 'dev', a: ['VoBody', 'WorkBody', 'Work Buddy', 'WorkBuddy', '沃克巴迪', '沃克帕迪'], bl: ['nobody', 'everybody', 'somebody', 'anybody', 'body'] },
-        { c: 'Agent', cat: 'dev', a: ['艾真特', '阿真特', 'A gent', 'Aigent'], bl: ['page', 'gentle', 'urgent'] },
-        { c: 'Skill', cat: 'dev', a: ['斯基尔', '斯凯欧', 'Skil', 'skew'], bl: ['kill', 'still', 'fill', 'bill', 'will', 'hill'] },
-        { c: 'Antigravity', cat: 'dev', a: ['反重力', 'Anti Gravity', 'AntiGravity'], bl: ['gravity'] },
-        { c: 'GitHub', cat: 'dev', a: ['吉特哈布', 'Git Hub', 'GetHub'], bl: [] },
-        { c: 'Liquid Glass', cat: 'dev', a: ['液态玻璃'], bl: [] },
-        { c: '子代理', cat: 'dev', a: ['紫代理', '子带理'], bl: [] },
-
-        { c: '验收', cat: 'zh', a: ['业收', '验搜', '业手', '验手'], ctx: true, bl: ['营业收入', '行业手册', '作业手册', '企业收购', '物业收费'] },
-        { c: '提示词', cat: 'zh', a: ['提示是', '提式词'], ctx: true, bl: ['提示是这样', '提示是指', '提示是否', '提示是说'] },
-        { c: '土豆姐', cat: 'zh', a: ['土豆解', '土豆结', '土豆界'], bl: [] },
-        { c: '翻译器', cat: 'zh', a: ['翻热器', '发译器', '番译器'], bl: [] },
-        { c: '完善度', cat: 'zh', a: ['玩伤度', '玩善度'], bl: [] },
-        { c: '联网搜索', cat: 'zh', a: ['连往搜索', '连网搜索'], bl: [] },
-        { c: '浮窗', cat: 'zh', a: ['浮冲'], bl: [] },
-        { c: '停麦', cat: 'zh', a: ['体脉', '停迈'], bl: [] },
-        { c: '皮肤', cat: 'zh', a: ['皮膚'], bl: [] },
-        { c: '苹果3D设计师', cat: 'zh', a: ['苹果3D设计时', '苹果3d设计时'], bl: [] },
-        { c: '安装包', cat: 'zh', a: ['按装包', '安装报'], bl: [] }
+      // ==================== 222 条词库折叠 + 缩放 + 标签云/详卡按需加载 ====================
+      const CAT_LABELS = {
+        model: 'AI 模型',
+        dev: '开发术语',
+        prompt: '提示词',
+        ui: 'UI 设计',
+        win: 'Win 运维',
+        zh: '中文纠偏',
+        creator: '自媒体/电商'
+      };
+      const FALLBACK_TERMS = [
+        { canonical: 'DeepSeek', category: 'model', aliases: ['迪普希克', '深度求索'], blacklist: ['sleep', 'seek'] },
+        { canonical: 'OpenAI', category: 'model', aliases: ['欧喷AI', 'Open AI'], blacklist: ['open'] },
+        { canonical: 'Gemini', category: 'model', aliases: ['杰米尼', 'Gimini'], blacklist: ['mini', 'menu'] },
+        { canonical: 'Claude', category: 'model', aliases: ['克劳德', 'Cloud'], contextRequiredAliases: ['Cloud'], blacklist: ['云服务器'] },
+        { canonical: 'WoRKBUDDY', category: 'dev', aliases: ['VoBody', 'WorkBody'], blacklist: ['nobody', 'body'] },
+        { canonical: 'Agent', category: 'dev', aliases: ['艾真特', 'Aigent'], blacklist: ['page', 'gentle'] },
+        { canonical: 'Skill', category: 'dev', aliases: ['斯基尔', 'Skil'], blacklist: ['kill', 'still'] },
+        { canonical: '验收', category: 'zh', aliases: ['业收', '验搜'], contextRequiredAliases: ['业收'], blacklist: ['营业收入'] },
+        { canonical: '提示词', category: 'zh', aliases: ['提示是', '提式词'], contextRequiredAliases: ['提示是'], blacklist: ['提示是这样'] },
+        { canonical: '完播率', category: 'creator', aliases: ['完波率', '玩播率'], blacklist: [] }
       ];
-      const CAT_LABELS = { model: 'AI 模型', dev: '开发术语', zh: '中文纠偏' };
-      const glGrid = document.getElementById('glossaryShowcaseGrid');
-      const glPills = document.getElementById('glFilterPills');
-      const glSearch = document.getElementById('glSearchInput');
-      let glCat = 'all';
 
-      function renderGlossaryShowcase() {
-        if (!glGrid) return;
-        const kw = (glSearch && glSearch.value ? glSearch.value.trim().toLowerCase() : '');
-        const rows = GLOSSARY_SHOWCASE.filter(it => {
-          if (glCat !== 'all' && it.cat !== glCat) return false;
-          if (!kw) return true;
-          return it.c.toLowerCase().includes(kw) || it.a.join(' ').toLowerCase().includes(kw) || it.bl.join(' ').toLowerCase().includes(kw);
-        });
-        if (!rows.length) {
-          glGrid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:24px;">未找到匹配的词条</div>';
+      let glossaryEntries = [];
+      let glossaryLoaded = false;
+      let glCat = 'all';
+      let glScale = '100';
+      let glView = 'cloud';
+      let selectedTermId = '';
+
+      const toggleBtn = document.getElementById('glToggleExpandBtn');
+      const expandedBody = document.getElementById('glExpandedBody');
+      const glCloudBox = document.getElementById('glCloudBox');
+      const glCardsBox = document.getElementById('glCardsBox');
+      const glInspectorBar = document.getElementById('glInspectorBar');
+      const glFilterPills = document.getElementById('glFilterPills');
+      const glSearchInput = document.getElementById('glSearchInput');
+      const glScaleGroup = document.getElementById('glScaleGroup');
+      const glViewGroup = document.getElementById('glViewGroup');
+      const glTotalCount = document.getElementById('glTotalCount');
+
+      function esc(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      async function ensureGlossaryLoaded() {
+        if (glossaryLoaded) return;
+        glossaryLoaded = true;
+        try {
+          const resp = await fetch(`${PACKS_BASE}/glossary-pack.json`, { cache: 'no-cache' });
+          if (resp.ok) {
+            const obj = await resp.json();
+            if (obj && Array.isArray(obj.entries) && obj.entries.length) {
+              glossaryEntries = obj.entries;
+            }
+          }
+        } catch (_) {}
+        if (!glossaryEntries.length) glossaryEntries = FALLBACK_TERMS;
+        if (glTotalCount) glTotalCount.textContent = String(glossaryEntries.length);
+        // 更新分类筛选按钮上的实时数量
+        if (glFilterPills) {
+          const counts = { all: glossaryEntries.length };
+          glossaryEntries.forEach(it => {
+            const c = it.category || 'dev';
+            counts[c] = (counts[c] || 0) + 1;
+          });
+          glFilterPills.querySelectorAll('.gl-pill').forEach(btn => {
+            const c = btn.dataset.cat;
+            const base = c === 'all' ? '全部' : (CAT_LABELS[c] || c);
+            btn.textContent = `${base} (${counts[c] || 0})`;
+          });
+        }
+      }
+
+      function renderInspector(entry) {
+        if (!glInspectorBar) return;
+        if (!entry) {
+          glInspectorBar.hidden = true;
           return;
         }
-        glGrid.innerHTML = rows.map(it => {
-          const aliasesHtml = it.a.map(x => `<span class="gl-alias-chip">${x}</span>`).join('');
-          const blHtml = it.bl.length ? `<div class="gl-bl"><b>防误伤保护：</b>${it.bl.join(' · ')}</div>` : '';
-          const tagHtml = it.ctx ? '<span class="gl-cat-tag ctx">上下文门禁</span>' : `<span class="gl-cat-tag">${CAT_LABELS[it.cat]}</span>`;
-          return `<article class="gl-card"><div class="gl-card-head"><strong>${it.c}</strong>${tagHtml}</div><div class="gl-aliases">${aliasesHtml}</div>${blHtml}</article>`;
-        }).join('');
+        const aliases = (entry.aliases || []).length ? entry.aliases.map(x => `<span class="gl-alias-chip">${esc(x)}</span>`).join(' ') : '<span style="color:var(--text-muted)">标准词 / 大小写规范</span>';
+        const bl = (entry.blacklist || []).length ? `<div style="margin-top:6px;font-size:12px;"><b>防误伤保护：</b>${esc(entry.blacklist.join(' · '))}</div>` : '';
+        const ctx = (entry.contextRequiredAliases || []).length ? `<span class="gl-cat-tag ctx" style="margin-left:8px;">上下文门禁：${esc(entry.contextRequiredAliases.join('/'))}</span>` : '';
+        glInspectorBar.innerHTML =
+          `<div><strong>${esc(entry.canonical)}</strong> <span class="gl-cat-tag">${esc(CAT_LABELS[entry.category] || '专业词')}</span>${ctx}</div>` +
+          `<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><span style="font-size:12px;color:var(--text-muted);">常见误听自动纠偏：</span>${aliases}</div>` +
+          bl;
+        glInspectorBar.hidden = false;
       }
-      renderGlossaryShowcase();
-      if (glPills) {
-        glPills.addEventListener('click', e => {
+
+      function renderGlossaryView() {
+        const kw = (glSearchInput && glSearchInput.value ? glSearchInput.value.trim().toLowerCase() : '');
+        const rows = glossaryEntries.filter(it => {
+          if (glCat !== 'all' && (it.category || 'dev') !== glCat) return false;
+          if (!kw) return true;
+          const hay = [it.canonical, ...(it.aliases || []), ...(it.blacklist || [])].join(' ').toLowerCase();
+          return hay.includes(kw);
+        });
+
+        const is85 = glScale === '85';
+        glCloudBox.classList.toggle('scale-85', is85);
+        glCardsBox.classList.toggle('scale-85', is85);
+
+        if (glView === 'cloud') {
+          glCloudBox.hidden = false;
+          glCardsBox.hidden = true;
+          if (!rows.length) {
+            glCloudBox.innerHTML = '<div style="width:100%;text-align:center;color:var(--text-muted);padding:18px;">未找到匹配的常用词</div>';
+            renderInspector(null);
+            return;
+          }
+          glCloudBox.innerHTML = rows.map(it => {
+            const tid = it.id || it.canonical;
+            const active = tid === selectedTermId ? ' selected' : '';
+            const ac = (it.aliases || []).length;
+            return `<button type="button" class="gl-cloud-chip${active}" data-tid="${esc(tid)}">${esc(it.canonical)}${ac ? `<small>${ac}</small>` : ''}</button>`;
+          }).join('');
+          const cur = rows.find(it => (it.id || it.canonical) === selectedTermId) || rows[0];
+          if (cur) {
+            selectedTermId = cur.id || cur.canonical;
+            renderInspector(cur);
+          }
+        } else {
+          glCloudBox.hidden = true;
+          glInspectorBar.hidden = true;
+          glCardsBox.hidden = false;
+          if (!rows.length) {
+            glCardsBox.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:20px;">未找到匹配的常用词</div>';
+            return;
+          }
+          glCardsBox.innerHTML = rows.map(it => {
+            const aliasesHtml = (it.aliases || []).map(x => `<span class="gl-alias-chip">${esc(x)}</span>`).join('');
+            const blHtml = (it.blacklist || []).length ? `<div class="gl-bl"><b>防误伤：</b>${esc(it.blacklist.join(' · '))}</div>` : '';
+            const tagHtml = (it.contextRequiredAliases || []).length
+              ? '<span class="gl-cat-tag ctx">上下文门禁</span>'
+              : `<span class="gl-cat-tag">${esc(CAT_LABELS[it.category] || '专业词')}</span>`;
+            return `<article class="gl-card"><div class="gl-card-head"><strong>${esc(it.canonical)}</strong>${tagHtml}</div><div class="gl-aliases">${aliasesHtml}</div>${blHtml}</article>`;
+          }).join('');
+        }
+      }
+
+      if (toggleBtn && expandedBody) {
+        toggleBtn.addEventListener('click', async () => {
+          const willExpand = expandedBody.hidden;
+          if (willExpand) {
+            await ensureGlossaryLoaded();
+            expandedBody.hidden = false;
+            toggleBtn.setAttribute('aria-expanded', 'true');
+            toggleBtn.textContent = `▴ 收起 ${glossaryEntries.length} 条常用词`;
+            renderGlossaryView();
+          } else {
+            expandedBody.hidden = true;
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn.textContent = `🔍 展开浏览全部 ${glossaryEntries.length || 222} 条常用词 ▾`;
+          }
+        });
+      }
+
+      if (glCloudBox) {
+        glCloudBox.addEventListener('click', e => {
+          const chip = e.target.closest('.gl-cloud-chip');
+          if (!chip) return;
+          selectedTermId = chip.dataset.tid || '';
+          glCloudBox.querySelectorAll('.gl-cloud-chip').forEach(b => b.classList.toggle('selected', b === chip));
+          const found = glossaryEntries.find(it => (it.id || it.canonical) === selectedTermId);
+          renderInspector(found || null);
+        });
+      }
+      if (glFilterPills) {
+        glFilterPills.addEventListener('click', e => {
           const btn = e.target.closest('.gl-pill');
           if (!btn) return;
           glCat = btn.dataset.cat || 'all';
-          glPills.querySelectorAll('.gl-pill').forEach(b => b.classList.toggle('active', b === btn));
-          renderGlossaryShowcase();
+          glFilterPills.querySelectorAll('.gl-pill').forEach(b => b.classList.toggle('active', b === btn));
+          renderGlossaryView();
         });
       }
-      if (glSearch) glSearch.addEventListener('input', renderGlossaryShowcase);
+      if (glSearchInput) glSearchInput.addEventListener('input', renderGlossaryView);
+      if (glScaleGroup) {
+        glScaleGroup.addEventListener('click', e => {
+          const btn = e.target.closest('.seg-btn');
+          if (!btn) return;
+          glScale = btn.dataset.scale || '100';
+          glScaleGroup.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+          renderGlossaryView();
+        });
+      }
+      if (glViewGroup) {
+        glViewGroup.addEventListener('click', e => {
+          const btn = e.target.closest('.seg-btn');
+          if (!btn) return;
+          glView = btn.dataset.view || 'cloud';
+          glViewGroup.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+          renderGlossaryView();
+        });
+      }
+
+      // 真实案例长提示词展开/收起
+      document.querySelectorAll('.case-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('.case-card');
+          const box = card && card.querySelector('.case-after');
+          if (!box) return;
+          const expanded = box.classList.toggle('expanded');
+          btn.textContent = expanded ? '收起提示词 ▴' : '展开完整改写结果 ▾';
+        });
+      });
 
       // 交互式皮肤演示切换
       const skinTabs = document.getElementById('skinDemoTabs');
@@ -1151,7 +1513,6 @@
         clearTimeout(toastTid);
         toastTid = setTimeout(() => { toast.hidden = true; }, 2600);
       }
-
       async function copyStr(txt, okMsg) {
         try { await navigator.clipboard.writeText(txt); }
         catch (_) {
@@ -1163,26 +1524,25 @@
       }
 
       const shareFriendText =
-        '安利一个超好用的 Windows 效率神器——「提示词翻译器（土豆姐版）v6.2 Windows 正式版」！\n' +
-        '平时对着电脑口述一段想法，按回车就能按 13 条土豆姐方法论 2 秒翻译成结构清晰、带验收标准的高水准 AI 提示词：\n' +
-        '✅ 4 档苹果液态玻璃皮肤 + 5 款 3D 角色桌宠（土豆姐/小猫/柴犬/机器人/雪狐）\n' +
-        '✅ 内置 Faster-Whisper + SenseVoice 双离线中英语音，免翻墙、上下实时同步、支持「整句丢弃」与 28 条防误伤术语记忆库自动纠错\n' +
-        '✅ 支持 DeepSeek / OpenAI / Gemini / Claude / Qwen / Kimi / GLM / 自定义接口 & 本机 Ollama 8 大模型，极速 2.27 秒出稿，也有 0 消耗离线模式\n' +
-        '✅ 内置 GitHub 一键检测更新、断点续传下载与 SHA-256 校验无损自动升级 + 独立双栏历史数据洞察 + 81MB 极轻待机，Win10/11 免管理员双击即用！\n' +
+        '安利一个超顺手的 Windows 效率神器——「提示词翻译器（土豆姐版）v7.0 Windows 正式版」！\n' +
+        '对着电脑随口说出想法，按回车就能按 13 条土豆姐方法论 2 秒翻译成结构清晰的高水准 AI 提示词：\n' +
+        '✅ 新增「个人常用库」与开头/结尾自动插槽 + 消息下方可自定义标题的快捷补充框\n' +
+        '✅ 词库扩容至 222 条（个人记忆库绝对优先于预置常用词），支持线上同步与 JSON/CSV/MD 独立下载\n' +
+        '✅ 新增语言习惯自学习：每段话后无打扰轻胶囊提醒收录高频专有名词并自动归一化\n' +
+        '✅ 支持 DeepSeek / OpenAI / Gemini / Claude 等 8 大模型 + 全 VPN/SOCKS5 自愈 + 地区科普 + 双离线语音 + 81MB 极轻待机\n' +
         'Windows 正式版下载与介绍页：https://loudongxiao1-spec.github.io/prompt-mythmaker-win/\n' +
         '（苹果电脑 macOS 原版仓库：https://github.com/do-tongxue/prompt-mythmaker）';
 
       const shareAuthorText =
-        '土豆姐 / do同学你好！非常喜欢你开源的「（土豆姐版）提示词翻译器」（prompt-mythmaker），我在 100% 保留你原版 13 条方法论、本机离线规则与出处溯源的基础上，针对 Windows 10/11 用户做了一版深度迭代的桌面浮窗版 v6.0，想跟你汇报交流一下升级内容：\n' +
-        '1. 跨平台落地：做成 Win10/11 免管理员权限单文件安装包，支持无边框苹果液态玻璃主浮窗 + 纯圆脸 3D 桌宠形态；\n' +
-        '2. 视觉与个性化：新增 4 档苹果 HIG 皮肤（星夜/晨雾浅色/暖琥珀/石墨）、5 款 3D 角色形象、窗口宽度/字号/字体设置，并全站消灭了 Windows 白色原生右键菜单；\n' +
-        '3. 多模型生态：扩展支持 DeepSeek、OpenAI/Codex（Responses+Chat 双协议）、Gemini、Claude、Qwen、Kimi、GLM 与自定义接口，提供独立模型下拉框、DPAPI 加密与长口述重译防截断容错；\n' +
-        '4. 实时语音闭环：内置 Faster-Whisper + SenseVoice 离线双引擎（仅中英硬过滤）、上下实时同步出字、「整句丢弃」9 边界状态机，以及四级多信号术语记忆库；\n' +
-        '5. 数据与低配优化：新增独立双栏「历史与数据洞察」工作台（4 KPI 仪表盘 + 批注导出）与低内存省电模式（待机私有内存仅 81MB）。\n' +
-        '附件是完整图文对比发布页和使用手册，再次感谢你的开源启发！';
+        '土豆姐 / do同学你好！非常喜欢你开源的「（土豆姐版）提示词翻译器」（prompt-mythmaker），我在 100% 保留你原版 13 条方法论、本机离线规则与出处溯源的基础上，持续迭代了 Windows 10/11 正式版 v7.0：\n' +
+        '1. 个人常用库与自动插槽：支持自定义开头/结尾/指定插槽与主窗消息下方自定义补充提示框；\n' +
+        '2. 222 条专业词库 + 记忆库绝对优先 + GitHub 线上三向同步与多格式独立下载；\n' +
+        '3. 语言习惯自动学习：每段话后无打扰轻提醒收录高频英文与专业术语并自动归一化；\n' +
+        '4. 8 大模型全协议与全 VPN/SOCKS5 自愈 + 模型支持地区权威科普 + 双离线中英语音 + 4 档苹果皮肤与 5 款 3D 桌宠 + GitHub 一键自动更新。\n' +
+        '发布页已显著标注原作者 Mac 版仓库入口，再次感谢你的开源启发！';
 
-      document.getElementById('copyShareHeroBtn').addEventListener('click', () => copyStr(shareFriendText, '✓ 已复制「分享给朋友的安利文案」，直接去微信粘贴即可！'));
-      document.getElementById('copyAuthorMsgBtn').addEventListener('click', () => copyStr(shareAuthorText, '✓ 已复制「发给原作者土豆姐的更新汇报文案」！'));
+      document.getElementById('copyShareHeroBtn').addEventListener('click', () => copyStr(shareFriendText, '✓ 已复制「分享给朋友的推荐语」！'));
+      document.getElementById('copyAuthorMsgBtn').addEventListener('click', () => copyStr(shareAuthorText, '✓ 已复制「发给原作者的更新说明」！'));
     })();
   </script>
 </body>

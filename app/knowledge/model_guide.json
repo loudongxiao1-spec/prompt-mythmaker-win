@@ -1,0 +1,373 @@
+{
+  "schemaVersion": 1,
+  "lastUpdated": "2026-12-31",
+  "disclaimer": "各模型厂商的地区政策、模型上下线及免费配额会动态调整；凡标注「待验证」的条目均建议以对应厂商最新官方文档与实时 /models 返回为准。",
+  "providers": [
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "shortTag": "HK分通道",
+      "quickTip": "香港网络可使用 Gemini 网页与 Google Cloud Vertex AI，但直连 Google AI Studio API 可能受地区限制；免费/新 Key 推荐选 gemini-3.5-flash-lite（实测 1.5s 出稿）。",
+      "channels": [
+        {
+          "name": "消费端网页 / App（gemini.google.com）",
+          "hongKong": "supported",
+          "note": "支持香港地区日常网页/App 使用（与开发者 API 地区策略相互独立）。"
+        },
+        {
+          "name": "Google Cloud（Vertex AI / Gemini Platform）",
+          "hongKong": "supported",
+          "note": "支持香港（本地 asia-east2 与全球端点），需企业/GCP 结算与服务账号鉴权。"
+        },
+        {
+          "name": "Google AI Studio 开发者 API（generativelanguage.googleapis.com）",
+          "hongKong": "unsupported",
+          "note": "官方可用地区清单不含香港/澳门/中国大陆，直连可能报 400 User location is not supported；建议切换日本/新加坡/美国/台湾节点。"
+        }
+      ],
+      "regions": {
+        "mainlandCN": "unsupported",
+        "hongKong": "endpoint_split",
+        "taiwan": "supported",
+        "global": "supported"
+      },
+      "billing": {
+        "freeTier": "AI Studio 提供免费层级（实测 gemini-3.5-flash-lite / gemini-3.1-flash-lite 可直接调用；Pro/Carbon 等高配型号对未绑卡 Key 可能返回 429）。",
+        "verificationStatus": "pending",
+        "verificationNote": "具体每分钟/每日免费限额与付费单价随 Google 政策调整（待验证，以官方定价页为准）。"
+      },
+      "capabilities": [
+        "完整兼容 2026 新版 AQ. 授权密钥与传统 AIza 密钥",
+        "实测 gemini-3.5-flash-lite / gemini-3.1-flash-lite 响应约 1~2 秒、中文结构化改写稳定",
+        "gemini-2.5 系列已对新用户下线（404），本软件已自动迁移并支持 404 自动切换推荐模型"
+      ],
+      "commonErrors": [
+        {
+          "code": "400 FAILED_PRECONDITION",
+          "cause": "当前出口 IP 位于 AI Studio API 不支持的地区（如香港/澳门/中国大陆）。",
+          "fix": "将 VPN 节点切换至日本、新加坡、美国或台湾；或使用支持地区的云网关/中转。"
+        },
+        {
+          "code": "404 NOT_FOUND",
+          "cause": "选用了已对新用户下线的旧模型（如 gemini-2.5-flash）。",
+          "fix": "切换为 gemini-3.5-flash-lite 或点击「拉取」获取当前 Key 真实可用模型。"
+        },
+        {
+          "code": "429 RESOURCE_EXHAUSTED",
+          "cause": "免费层调用高配 Pro/Carbon 模型配额为 0 或触发限流。",
+          "fix": "免费 Key 请改选 gemini-3.5-flash-lite 或 gemini-3.1-flash-lite。"
+        }
+      ],
+      "officialUrls": [
+        {"label": "Google AI Studio 密钥页", "url": "https://aistudio.google.com/apikey"},
+        {"label": "Gemini API 支持地区官方文档", "url": "https://ai.google.dev/gemini-api/docs/available-regions"}
+      ],
+      "lastVerifiedAt": "2026-12-31"
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI / Codex",
+      "shortTag": "需海外节点",
+      "quickTip": "OpenAI 官方 API 不支持香港/大陆节点；若使用第三方中转站 Key，请务必把「接口地址 (Base URL)」改为中转站地址。",
+      "channels": [
+        {
+          "name": "OpenAI 官方 API（api.openai.com）",
+          "hongKong": "unsupported",
+          "note": "官方支持国家与地区清单不含香港、澳门与中国大陆。"
+        },
+        {
+          "name": "Azure OpenAI / 合规企业网关",
+          "hongKong": "supported",
+          "note": "可通过「自定义接口」或修改 Base URL 接入兼容网关。"
+        }
+      ],
+      "regions": {
+        "mainlandCN": "unsupported",
+        "hongKong": "unsupported",
+        "taiwan": "supported",
+        "global": "supported"
+      },
+      "billing": {
+        "freeTier": "无长期免费公共 API 额度，需在 OpenAI Platform 充值按量付费。",
+        "verificationStatus": "pending",
+        "verificationNote": "GPT-6 / GPT-5.6 各档位账号权限与实时单价因组织 Tier 而异（待验证，以官方页面为准）。"
+      },
+      "capabilities": [
+        "本软件原生兼容 Responses API 与 Chat Completions 双协议",
+        "官方域名优先兼容新模型协议，第三方中转站直走 Chat Completions 避免等待超时",
+        "自动处理 max_completion_tokens / temperature / response_format 参数降级"
+      ],
+      "commonErrors": [
+        {
+          "code": "401 Incorrect API key",
+          "cause": "把第三方中转站 Key 或 DeepSeek 等其他厂商 Key 填到了官方 api.openai.com。",
+          "fix": "中转站 Key 请把 Base URL 改为中转站地址；其他厂商 Key 请切换对应卡片。"
+        },
+        {
+          "code": "403 unsupported_country_region_territory",
+          "cause": "当前 VPN 出口位于香港/澳门/国内等不受支持地区。",
+          "fix": "将 VPN 节点切至日本、新加坡、美国或台湾后重试。"
+        },
+        {
+          "code": "404 model_not_found",
+          "cause": "旧模型（如 gpt-5-mini）已停服或当前账号无权访问该型号。",
+          "fix": "点击「拉取」获取您账号真实有权调用的模型并切换。"
+        }
+      ],
+      "officialUrls": [
+        {"label": "OpenAI API Keys", "url": "https://platform.openai.com/api-keys"},
+        {"label": "OpenAI 支持国家与地区", "url": "https://platform.openai.com/docs/supported-countries"}
+      ],
+      "lastVerifiedAt": "2026-12-31"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek 官方",
+      "shortTag": "国内直连",
+      "quickTip": "中国大陆与香港均可原生直连，无需翻墙；实测 deepseek-flash 约 2 秒出稿，适合日常高频口述翻译。",
+      "channels": [
+        {
+          "name": "DeepSeek 官方 API（api.deepseek.com）",
+          "hongKong": "supported",
+          "note": "大陆与香港/海外均可直连访问，兼容 OpenAI 接口协议。"
+        }
+      ],
+      "regions": {
+        "mainlandCN": "supported",
+        "hongKong": "supported",
+        "taiwan": "supported",
+        "global": "supported"
+      },
+      "billing": {
+        "freeTier": "无长期免费公共 API 层，按量充值计费，支持缓存命中降价与峰谷错峰优惠。",
+        "verificationStatus": "pending",
+        "verificationNote": "具体每百万 Token 实时人民币单价与活动赠金政策（待验证，以 DeepSeek 官方价格页为准）。"
+      },
+      "capabilities": [
+        "中文口述理解与 13 条方法论结构化改写极稳",
+        "极速模式实测约 2 秒出稿；复杂长口述可按需开启深度思考模式"
+      ],
+      "commonErrors": [
+        {
+          "code": "402 Insufficient Balance",
+          "cause": "DeepSeek 开放平台余额不足。",
+          "fix": "前往 DeepSeek 开放平台充值后即可恢复。"
+        },
+        {
+          "code": "429 Rate Limit",
+          "cause": "短时间请求过密或平台高峰期并发限流。",
+          "fix": "稍等数秒重试，或关闭深度思考减少单次耗时。"
+        }
+      ],
+      "officialUrls": [
+        {"label": "DeepSeek 开放平台", "url": "https://platform.deepseek.com/"}
+      ],
+      "lastVerifiedAt": "2026-12-31"
+    },
+    {
+      "id": "claude",
+      "name": "Anthropic Claude",
+      "shortTag": "需海外节点",
+      "quickTip": "Anthropic 官方支持地区不含香港与大陆；中文严谨表达与代码类提示词质量极高。",
+      "channels": [
+        {
+          "name": "Anthropic 官方 Messages API（api.anthropic.com）",
+          "hongKong": "unsupported",
+          "note": "官方支持白名单不含香港与中国大陆（台湾在列）。"
+        }
+      ],
+      "regions": {
+        "mainlandCN": "unsupported",
+        "hongKong": "unsupported",
+        "taiwan": "supported",
+        "global": "supported"
+      },
+      "billing": {
+        "freeTier": "按量付费，无长期免费公共 API 层。",
+        "verificationStatus": "pending",
+        "verificationNote": "Claude 5.x 系列具体型号公开 ID 与最新单价（待验证，以 Anthropic 文档为准）。"
+      },
+      "capabilities": [
+        "本软件兼容原生 /v1/messages 与第三方 OpenAI 兼容中转回退",
+        "长文本指令约束遵循度与代码架构提示词质量极强"
+      ],
+      "commonErrors": [
+        {
+          "code": "401 / 403",
+          "cause": "密钥错误、中转地址未填或出口地区不在白名单内。",
+          "fix": "确认 Key 与 Base URL 匹配，并切换受支持地区节点。"
+        }
+      ],
+      "officialUrls": [
+        {"label": "Anthropic Console", "url": "https://console.anthropic.com/"}
+      ],
+      "lastVerifiedAt": "2026-12-31"
+    },
+    {
+      "id": "qwen",
+      "name": "阿里云百炼 (Qwen)",
+      "shortTag": "双站直连",
+      "quickTip": "国内站（大陆）与国际站（新加坡/海外）Key 与接口地址严格隔离，请勿混用。",
+      "channels": [
+        {
+          "name": "国内站（dashscope.aliyuncs.com/compatible-mode/v1）",
+          "hongKong": "supported",
+          "note": "中国大陆原生免代理直连。"
+        },
+        {
+          "name": "国际站（dashscope-intl.aliyuncs.com/compatible-mode/v1）",
+          "hongKong": "supported",
+          "note": "香港及海外账号请手动将 Base URL 改为国际站地址。"
+        }
+      ],
+      "regions": {
+        "mainlandCN": "supported",
+        "hongKong": "endpoint_split",
+        "taiwan": "supported",
+        "global": "supported"
+      },
+      "billing": {
+        "freeTier": "新用户通常提供一定期试用免费额度，超出后按量计费。",
+        "verificationStatus": "pending",
+        "verificationNote": "当期赠送额度与各型号实时单价（待验证，以阿里云百炼控制台为准）。"
+      },
+      "capabilities": [
+        "qwen-plus 均衡、qwen-flash 极速、qwen-max 旗舰、qwen-coder-plus 代码专精",
+        "国内免代理低延迟直连"
+      ],
+      "commonErrors": [
+        {
+          "code": "401 InvalidApiKey",
+          "cause": "把国际站 Key 填到国内站地址（或反之）。",
+          "fix": "核对账号所属站点并填写对应的 compatible-mode/v1 地址。"
+        }
+      ],
+      "officialUrls": [
+        {"label": "阿里云百炼控制台", "url": "https://bailian.console.aliyun.com/"}
+      ],
+      "lastVerifiedAt": "2026-12-31"
+    },
+    {
+      "id": "kimi",
+      "name": "月之暗面 (Kimi)",
+      "shortTag": "双站直连",
+      "quickTip": "大陆站（.cn）与国际/香港站（.ai）完全独立，Key 绝不互通；擅长超长口述整理。",
+      "channels": [
+        {
+          "name": "大陆站（api.moonshot.cn/v1）",
+          "hongKong": "endpoint_split",
+          "note": "大陆账号免代理直连。"
+        },
+        {
+          "name": "国际/香港站（api.moonshot.ai/v1）",
+          "hongKong": "supported",
+          "note": "国际站注册的 Key 请将 Base URL 改为 https://api.moonshot.ai/v1。"
+        }
+      ],
+      "regions": {
+        "mainlandCN": "supported",
+        "hongKong": "endpoint_split",
+        "taiwan": "supported",
+        "global": "supported"
+      },
+      "billing": {
+        "freeTier": "按量充值计费，支持上下文缓存折扣。",
+        "verificationStatus": "pending",
+        "verificationNote": "k3.2-flash / kimi-k3 最新价格与活动赠金（待验证，以官方平台为准）。"
+      },
+      "capabilities": [
+        "支持超长上下文口述全文梳理不丢细节",
+        "国内免代理访问稳定"
+      ],
+      "commonErrors": [
+        {
+          "code": "401 / 429",
+          "cause": "大陆/国际站混用 Key，或并发限频/余额不足。",
+          "fix": "核对 .cn 与 .ai 地址，检查平台余额。"
+        }
+      ],
+      "officialUrls": [
+        {"label": "Kimi 开放平台", "url": "https://platform.moonshot.cn/"}
+      ],
+      "lastVerifiedAt": "2026-12-31"
+    },
+    {
+      "id": "glm",
+      "name": "智谱 BigModel (GLM)",
+      "shortTag": "国内直连",
+      "quickTip": "国内免代理直连，注意官方接口路径为 /api/paas/v4（本软件已自动兼容，不会错拼 /v1）。",
+      "channels": [
+        {
+          "name": "智谱大陆站（open.bigmodel.cn/api/paas/v4）",
+          "hongKong": "supported",
+          "note": "国内免代理直连，海外可走国际平台。"
+        }
+      ],
+      "regions": {
+        "mainlandCN": "supported",
+        "hongKong": "supported",
+        "taiwan": "supported",
+        "global": "supported"
+      },
+      "billing": {
+        "freeTier": "含轻量化免费/低价档（如 glm-4-flash）与主力付费档。",
+        "verificationStatus": "pending",
+        "verificationNote": "glm-5.3 / glm-4-flash 当期免费策略与单价（待验证，以智谱开放平台为准）。"
+      },
+      "capabilities": [
+        "国内免代理直连，兼容 /api/paas/v4 接口规范",
+        "适合作为国内零代理备用主力模型"
+      ],
+      "commonErrors": [
+        {
+          "code": "1000 / 1003 / 1113 / 1302",
+          "cause": "鉴权失效、余额耗尽或并发超限。",
+          "fix": "核对智谱控制台 API Key 与剩余资源包。"
+        }
+      ],
+      "officialUrls": [
+        {"label": "智谱开放平台", "url": "https://open.bigmodel.cn/"}
+      ],
+      "lastVerifiedAt": "2026-12-31"
+    },
+    {
+      "id": "custom",
+      "name": "自定义接口 / 本机 Ollama",
+      "shortTag": "完全自由",
+      "quickTip": "支持任意 OpenAI 兼容中转站（One-API / New-API / OpenRouter）以及本机 Ollama（http://127.0.0.1:11434/v1 免 Key 直连）。",
+      "channels": [
+        {
+          "name": "任意 OpenAI 兼容网关 / 本机 Ollama",
+          "hongKong": "supported",
+          "note": "本机地址自动绕过一切 VPN 代理直连，不受代理开关影响。"
+        }
+      ],
+      "regions": {
+        "mainlandCN": "supported",
+        "hongKong": "supported",
+        "taiwan": "supported",
+        "global": "supported"
+      },
+      "billing": {
+        "freeTier": "本机 Ollama 完全免费且 100% 离线隐私；第三方中转按对应平台计费。",
+        "verificationStatus": "verified",
+        "verificationNote": "本机 Ollama 已实测免 Key 绕过代理直连。"
+      },
+      "capabilities": [
+        "支持点击「拉取」自动获取接口下全部模型并缓存到下拉框",
+        "内置 400 三态参数自动降级，兼容绝大多数开源与聚合网关"
+      ],
+      "commonErrors": [
+        {
+          "code": "404 / 401",
+          "cause": "Base URL 缺少 /v1 或模型 ID 与网关名称不一致。",
+          "fix": "确认中转站文档的 Base URL，点击「拉取」直接选取实际模型 ID。"
+        }
+      ],
+      "officialUrls": [
+        {"label": "Ollama 官网", "url": "https://ollama.com/"}
+      ],
+      "lastVerifiedAt": "2026-12-31"
+    }
+  ]
+}

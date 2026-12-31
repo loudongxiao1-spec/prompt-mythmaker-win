@@ -27,7 +27,7 @@ from pathlib import Path
 
 from net_transport import open_with_smart_routes
 
-APP_VERSION = "6.2.0"
+APP_VERSION = "7.0.0"
 GITHUB_REPO = "loudongxiao1-spec/prompt-mythmaker-win"
 GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 GITHUB_RELEASES_LATEST_WEB = f"https://github.com/{GITHUB_REPO}/releases/latest"

@@ -1,0 +1,7199 @@
+[
+  {
+    "id": "term_vertex_ai",
+    "canonical": "Vertex AI",
+    "category": "model",
+    "aliases": [
+      "VertexAI",
+      "Vertex A I",
+      "沃泰克斯AI",
+      "维泰克斯AI",
+      "Vertx AI"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Google",
+      "GCP",
+      "Gemini",
+      "模型",
+      "云",
+      "API",
+      "部署",
+      "调用"
+    ],
+    "blacklist": [
+      "vertex shader",
+      "vertical"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_ai_studio",
+    "canonical": "AI Studio",
+    "category": "model",
+    "aliases": [
+      "AIStudio",
+      "A I Studio",
+      "AI工作室",
+      "AI斯丢迪奥",
+      "AI Studo"
+    ],
+    "contextRequiredAliases": [
+      "AI工作室"
+    ],
+    "contextWords": [
+      "Google",
+      "Gemini",
+      "API",
+      "Key",
+      "模型",
+      "提示词",
+      "调试"
+    ],
+    "blacklist": [
+      "studio monitor",
+      "visual studio",
+      "android studio"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_anthropic",
+    "canonical": "Anthropic",
+    "category": "model",
+    "aliases": [
+      "安斯洛匹克",
+      "安索匹克",
+      "安思洛匹克",
+      "Anthopic",
+      "Antropic",
+      "Enthropic"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Claude",
+      "Sonnet",
+      "Opus",
+      "Haiku",
+      "API",
+      "模型",
+      "AI"
+    ],
+    "blacklist": [
+      "topic",
+      "tropical",
+      "atrophic",
+      "anthropology"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_dashscope",
+    "canonical": "DashScope",
+    "category": "model",
+    "aliases": [
+      "Dash Scope",
+      "达什斯科普",
+      "戴什斯科普",
+      "DashScop",
+      "Dash Scoop"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "阿里",
+      "百炼",
+      "Qwen",
+      "通义",
+      "API",
+      "Key",
+      "Base URL",
+      "模型"
+    ],
+    "blacklist": [
+      "dashboard",
+      "telescope",
+      "scope"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_moonshot",
+    "canonical": "Moonshot",
+    "category": "model",
+    "aliases": [
+      "Moon Shot",
+      "月之暗面",
+      "木恩肖特",
+      "蒙肖特",
+      "Munshot"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Kimi",
+      "API",
+      "Key",
+      "模型",
+      "AI",
+      "长文本",
+      "接口"
+    ],
+    "blacklist": [
+      "moon",
+      "shot",
+      "screenshot",
+      "snapshot"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_bigmodel",
+    "canonical": "BigModel",
+    "category": "model",
+    "aliases": [
+      "Big Model",
+      "比格莫德尔",
+      "BigModal",
+      "Big Modle"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "智谱",
+      "GLM",
+      "API",
+      "Key",
+      "模型",
+      "开放平台",
+      "AI"
+    ],
+    "blacklist": [
+      "big",
+      "modal",
+      "big data"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_ollama",
+    "canonical": "Ollama",
+    "category": "model",
+    "aliases": [
+      "欧拉玛",
+      "奥拉玛",
+      "O Lama",
+      "Oh Lama",
+      "Olama",
+      "Ollma"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "本地模型",
+      "部署",
+      "Llama",
+      "Qwen",
+      "DeepSeek",
+      "GPU",
+      "命令行"
+    ],
+    "blacklist": [
+      "alarm",
+      "alpha",
+      "drama",
+      "obama",
+      "mama"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_token",
+    "canonical": "Token",
+    "category": "model",
+    "aliases": [
+      "托肯",
+      "头肯",
+      "Tokin",
+      "Tocken",
+      "To ken"
+    ],
+    "contextRequiredAliases": [
+      "头肯",
+      "To ken"
+    ],
+    "contextWords": [
+      "模型",
+      "上下文",
+      "消耗",
+      "计费",
+      "输入",
+      "输出",
+      "API",
+      "额度",
+      "词元"
+    ],
+    "blacklist": [
+      "taken",
+      "broken",
+      "spoken",
+      "open",
+      "tokyo",
+      "tokenism"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_rag",
+    "canonical": "RAG",
+    "category": "model",
+    "aliases": [
+      "R A G",
+      "瑞格",
+      "拉格",
+      "检索增强",
+      "检索增强生成"
+    ],
+    "contextRequiredAliases": [
+      "瑞格",
+      "拉格"
+    ],
+    "contextWords": [
+      "知识库",
+      "向量",
+      "Embedding",
+      "召回",
+      "模型",
+      "文档",
+      "问答",
+      "切片"
+    ],
+    "blacklist": [
+      "bag",
+      "tag",
+      "big",
+      "leg",
+      "lag",
+      "log",
+      "rug",
+      "hug",
+      "mug",
+      "bug",
+      "dig",
+      "rig",
+      "raw",
+      "ran",
+      "run",
+      "red",
+      "ragtime",
+      "拉格朗日",
+      "拉格啤酒"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_mcp",
+    "canonical": "MCP",
+    "category": "model",
+    "aliases": [
+      "M C P",
+      "艾姆西皮",
+      "模型上下文协议"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Agent",
+      "工具",
+      "插件",
+      "Server",
+      "Claude",
+      "客户端",
+      "调用",
+      "协议"
+    ],
+    "blacklist": [
+      "map",
+      "cap",
+      "cup",
+      "mob",
+      "mac",
+      "mp3",
+      "mp4",
+      "mvp",
+      "mcu",
+      "mca",
+      "tcp",
+      "udp"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_lora",
+    "canonical": "LoRA",
+    "category": "model",
+    "aliases": [
+      "罗拉",
+      "Lola",
+      "Laura",
+      "LowRA",
+      "Lo RA"
+    ],
+    "contextRequiredAliases": [
+      "罗拉",
+      "Lola",
+      "Laura"
+    ],
+    "contextWords": [
+      "微调",
+      "Fine-tuning",
+      "模型",
+      "权重",
+      "训练",
+      "显存",
+      "Adapter",
+      "出图"
+    ],
+    "blacklist": [
+      "low",
+      "lore",
+      "flora",
+      "哆啦",
+      "lorawan"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_embedding",
+    "canonical": "Embedding",
+    "category": "model",
+    "aliases": [
+      "因贝丁",
+      "恩贝丁",
+      "Embeding",
+      "Imbedding",
+      "向量化"
+    ],
+    "contextRequiredAliases": [
+      "向量化"
+    ],
+    "contextWords": [
+      "向量",
+      "RAG",
+      "知识库",
+      "相似度",
+      "检索",
+      "模型",
+      "API",
+      "维度"
+    ],
+    "blacklist": [
+      "bed",
+      "wedding",
+      "heading",
+      "reading",
+      "loading",
+      "ending"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_finetuning",
+    "canonical": "Fine-tuning",
+    "category": "model",
+    "aliases": [
+      "Fine tuning",
+      "FineTuning",
+      "范图宁",
+      "法因图宁",
+      "Fine Tuneing"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "模型",
+      "训练",
+      "LoRA",
+      "数据集",
+      "微调",
+      "参数",
+      "权重",
+      "显存"
+    ],
+    "blacklist": [
+      "fine",
+      "tuning",
+      "fortune",
+      "tuning fork"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_openrouter",
+    "canonical": "OpenRouter",
+    "category": "model",
+    "aliases": [
+      "Open Router",
+      "欧喷劳特",
+      "欧喷路由",
+      "OpenRooter",
+      "Open Ruter"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "API",
+      "Key",
+      "中转",
+      "模型",
+      "Base URL",
+      "聚合",
+      "Claude",
+      "DeepSeek"
+    ],
+    "blacklist": [
+      "router",
+      "open",
+      "outer",
+      "rooter"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_midjourney",
+    "canonical": "Midjourney",
+    "category": "model",
+    "aliases": [
+      "Mid Journey",
+      "米德杰尼",
+      "密德杰尼",
+      "Midjorney",
+      "MidJorney"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "AI绘画",
+      "生图",
+      "出图",
+      "Prompt",
+      "提示词",
+      "Discord",
+      "风格",
+      "参数"
+    ],
+    "blacklist": [
+      "journey",
+      "midnight",
+      "midday",
+      "morning"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_sora",
+    "canonical": "Sora",
+    "category": "model",
+    "aliases": [
+      "索拉",
+      "搜拉",
+      "Soraa",
+      "So ra"
+    ],
+    "contextRequiredAliases": [
+      "索拉",
+      "搜拉"
+    ],
+    "contextWords": [
+      "OpenAI",
+      "视频生成",
+      "文生视频",
+      "AI视频",
+      "模型",
+      "分镜",
+      "提示词"
+    ],
+    "blacklist": [
+      "sofa",
+      "soda",
+      "sore",
+      "sorry",
+      "solar",
+      "flora",
+      "aura",
+      "索拉非尼"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_doubao",
+    "canonical": "豆包",
+    "category": "model",
+    "aliases": [
+      "斗包",
+      "逗包",
+      "都包",
+      "窦包",
+      "抖包"
+    ],
+    "contextRequiredAliases": [
+      "都包",
+      "窦包"
+    ],
+    "contextWords": [
+      "字节",
+      "火山引擎",
+      "模型",
+      "API",
+      "AI",
+      "语音",
+      "对话框",
+      "助手"
+    ],
+    "blacklist": [
+      "粘豆包",
+      "黏豆包",
+      "红豆包",
+      "甜豆包",
+      "豆包饭",
+      "豆沙包",
+      "抖包袱"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_bailian",
+    "canonical": "百炼",
+    "category": "model",
+    "aliases": [
+      "白练",
+      "百练",
+      "拜炼",
+      "白炼"
+    ],
+    "contextRequiredAliases": [
+      "白练",
+      "百练",
+      "拜炼",
+      "白炼"
+    ],
+    "contextWords": [
+      "阿里",
+      "通义",
+      "Qwen",
+      "DashScope",
+      "模型",
+      "API",
+      "Key",
+      "平台"
+    ],
+    "blacklist": [
+      "百炼成钢",
+      "白练一条",
+      "百练不厌",
+      "白莲",
+      "百念",
+      "白脸"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_wenxin",
+    "canonical": "文心一言",
+    "category": "model",
+    "aliases": [
+      "文芯一言",
+      "温心一言",
+      "文信一言",
+      "文星一言",
+      "文心一颜"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "百度",
+      "模型",
+      "API",
+      "AI",
+      "千帆",
+      "大模型",
+      "对话"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_hunyuan",
+    "canonical": "混元",
+    "category": "model",
+    "aliases": [
+      "浑元",
+      "昏元",
+      "魂元",
+      "混原",
+      "混源"
+    ],
+    "contextRequiredAliases": [
+      "浑元",
+      "昏元",
+      "魂元",
+      "混原",
+      "混源"
+    ],
+    "contextWords": [
+      "腾讯",
+      "模型",
+      "API",
+      "AI",
+      "3D",
+      "大模型",
+      "微信",
+      "元宝"
+    ],
+    "blacklist": [
+      "混元形意",
+      "浑元太极",
+      "混元珠",
+      "混元霹雳",
+      "混元功"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_whisper",
+    "canonical": "Whisper",
+    "category": "model",
+    "aliases": [
+      "威斯珀",
+      "维斯帕",
+      "维斯珀",
+      "Wisper",
+      "Whispr",
+      "惠斯普"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "语音",
+      "转写",
+      "听写",
+      "模型",
+      "OpenAI",
+      "识别",
+      "热词",
+      "ASR"
+    ],
+    "blacklist": [
+      "wisp",
+      "crisp",
+      "whistle",
+      "whispering"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_fastapi",
+    "canonical": "FastAPI",
+    "category": "dev",
+    "aliases": [
+      "Fast API",
+      "法斯特API",
+      "法斯特 API",
+      "First API",
+      "FastApy"
+    ],
+    "contextRequiredAliases": [
+      "First API"
+    ],
+    "contextWords": [
+      "Python",
+      "后端",
+      "接口",
+      "Uvicorn",
+      "路由",
+      "服务",
+      "异步",
+      "文档"
+    ],
+    "blacklist": [
+      "fast",
+      "first",
+      "api"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_nextjs",
+    "canonical": "Next.js",
+    "category": "dev",
+    "aliases": [
+      "Next js",
+      "NextJS",
+      "奈克斯JS",
+      "耐克斯特JS",
+      "Next dot js"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "React",
+      "前端",
+      "SSR",
+      "Vercel",
+      "路由",
+      "页面",
+      "打包",
+      "Node.js"
+    ],
+    "blacklist": [
+      "next",
+      "nest",
+      "text"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_react",
+    "canonical": "React",
+    "category": "dev",
+    "aliases": [
+      "里亚克特",
+      "瑞亚克特",
+      "Re act",
+      "Reack",
+      "Reakt"
+    ],
+    "contextRequiredAliases": [
+      "Re act"
+    ],
+    "contextWords": [
+      "前端",
+      "组件",
+      "Hook",
+      "Next.js",
+      "TypeScript",
+      "渲染",
+      "状态",
+      "页面"
+    ],
+    "blacklist": [
+      "read",
+      "real",
+      "reach",
+      "reject",
+      "enact",
+      "erect",
+      "exact",
+      "recent",
+      "recipe",
+      "record",
+      "reaction"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_typescript",
+    "canonical": "TypeScript",
+    "category": "dev",
+    "aliases": [
+      "Type Script",
+      "泰普斯克瑞普特",
+      "Typescipt",
+      "TypeSript",
+      "TS语言"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "前端",
+      "类型",
+      "React",
+      "Next.js",
+      "Node.js",
+      "编译",
+      "接口",
+      "代码"
+    ],
+    "blacklist": [
+      "type",
+      "script",
+      "transcript",
+      "javascript"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_python",
+    "canonical": "Python",
+    "category": "dev",
+    "aliases": [
+      "派森",
+      "帕森",
+      "白森",
+      "Pyhton",
+      "Piton",
+      "Pyson"
+    ],
+    "contextRequiredAliases": [
+      "白森",
+      "帕森"
+    ],
+    "contextWords": [
+      "脚本",
+      "代码",
+      "FastAPI",
+      "环境",
+      "依赖",
+      "pip",
+      "后端",
+      "报错"
+    ],
+    "blacklist": [
+      "piston",
+      "patron",
+      "photon",
+      "option",
+      "portion",
+      "pardon",
+      "帕森斯"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_nodejs",
+    "canonical": "Node.js",
+    "category": "dev",
+    "aliases": [
+      "Node js",
+      "NodeJS",
+      "诺德JS",
+      "诺德 js",
+      "Node dot js"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "npm",
+      "前端",
+      "服务端",
+      "Next.js",
+      "JavaScript",
+      "运行时",
+      "依赖",
+      "打包"
+    ],
+    "blacklist": [
+      "node",
+      "note",
+      "nose",
+      "mode"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_powershell",
+    "canonical": "PowerShell",
+    "category": "dev",
+    "aliases": [
+      "Power Shell",
+      "保尔谢尔",
+      "鲍尔谢尔",
+      "PoweShell",
+      "PowerShel"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Windows",
+      "终端",
+      "命令",
+      "脚本",
+      "管理员",
+      "环境变量",
+      "执行"
+    ],
+    "blacklist": [
+      "power",
+      "shell",
+      "shower",
+      "powerful"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_webview2",
+    "canonical": "WebView2",
+    "category": "dev",
+    "aliases": [
+      "WebView 2",
+      "Web View 2",
+      "Web View Two",
+      "Webview Two",
+      "WebVew2"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Windows",
+      "桌面",
+      "内嵌",
+      "浏览器",
+      "Edge",
+      "浮窗",
+      "控件",
+      "运行时"
+    ],
+    "blacklist": [
+      "webview1",
+      "review",
+      "preview"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_docker",
+    "canonical": "Docker",
+    "category": "dev",
+    "aliases": [
+      "道克",
+      "多克",
+      "Dokcer",
+      "Dockr",
+      "Doker"
+    ],
+    "contextRequiredAliases": [
+      "道克",
+      "多克"
+    ],
+    "contextWords": [
+      "容器",
+      "镜像",
+      "部署",
+      "Compose",
+      "端口",
+      "Linux",
+      "服务",
+      "运维"
+    ],
+    "blacklist": [
+      "doctor",
+      "darker",
+      "dock",
+      "locker",
+      "rocker",
+      "worker",
+      "poker",
+      "多克多",
+      "道克托"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_kubernetes",
+    "canonical": "Kubernetes",
+    "category": "dev",
+    "aliases": [
+      "库伯内蒂斯",
+      "库伯尼特斯",
+      "库伯耐提斯",
+      "Cubernetes",
+      "Kubernets",
+      "Kuber Netes"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "K8s",
+      "容器",
+      "集群",
+      "Docker",
+      "Pod",
+      "部署",
+      "节点",
+      "运维"
+    ],
+    "blacklist": [
+      "cabinets",
+      "subordinates"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_postgresql",
+    "canonical": "PostgreSQL",
+    "category": "dev",
+    "aliases": [
+      "Postgres",
+      "Postgres SQL",
+      "Postgre SQL",
+      "波斯特格瑞SQL",
+      "PostGresQL"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "数据库",
+      "表",
+      "查询",
+      "索引",
+      "后端",
+      "连接",
+      "迁移",
+      "Redis"
+    ],
+    "blacklist": [
+      "post",
+      "progress",
+      "mysql",
+      "sqlite"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_redis",
+    "canonical": "Redis",
+    "category": "dev",
+    "aliases": [
+      "瑞迪斯",
+      "雷迪斯",
+      "Red is",
+      "Reddis",
+      "Readis"
+    ],
+    "contextRequiredAliases": [
+      "Red is"
+    ],
+    "contextWords": [
+      "缓存",
+      "队列",
+      "数据库",
+      "键",
+      "过期",
+      "内存",
+      "连接",
+      "后端"
+    ],
+    "blacklist": [
+      "read",
+      "ready",
+      "red",
+      "media",
+      "edit",
+      "redo",
+      "radius",
+      "reddit",
+      "ladies"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_nginx",
+    "canonical": "Nginx",
+    "category": "dev",
+    "aliases": [
+      "恩金克斯",
+      "英金克斯",
+      "Engine X",
+      "EngineX",
+      "N ginx",
+      "Enginx"
+    ],
+    "contextRequiredAliases": [
+      "Engine X"
+    ],
+    "contextWords": [
+      "反向代理",
+      "转发",
+      "配置",
+      "证书",
+      "域名",
+      "端口",
+      "服务器",
+      "部署"
+    ],
+    "blacklist": [
+      "engine",
+      "begin",
+      "again",
+      "origin",
+      "angina"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_graphql",
+    "canonical": "GraphQL",
+    "category": "dev",
+    "aliases": [
+      "Graph QL",
+      "格拉夫QL",
+      "Graph Q L",
+      "GrafQL",
+      "GrapQL"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "接口",
+      "查询",
+      "Schema",
+      "API",
+      "REST API",
+      "前端",
+      "后端",
+      "字段"
+    ],
+    "blacklist": [
+      "graph",
+      "graphic",
+      "mysql"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_rest_api",
+    "canonical": "REST API",
+    "category": "dev",
+    "aliases": [
+      "RestAPI",
+      "Rest API",
+      "瑞斯特API",
+      "RESTful API",
+      "Rast API"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "接口",
+      "HTTP",
+      "GET",
+      "POST",
+      "JSON",
+      "后端",
+      "请求",
+      "FastAPI"
+    ],
+    "blacklist": [
+      "rest",
+      "reset",
+      "test",
+      "arrest"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_websocket",
+    "canonical": "WebSocket",
+    "category": "dev",
+    "aliases": [
+      "Web Socket",
+      "韦伯索基特",
+      "维伯索凯特",
+      "WebSokit",
+      "WebSoccet"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "长连接",
+      "实时",
+      "推送",
+      "SSE",
+      "断开",
+      "重连",
+      "通信",
+      "消息"
+    ],
+    "blacklist": [
+      "socket",
+      "pocket",
+      "rocket",
+      "web"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_sse",
+    "canonical": "SSE",
+    "category": "dev",
+    "aliases": [
+      "S S E",
+      "艾斯艾斯E",
+      "Server-Sent Events",
+      "服务端推送"
+    ],
+    "contextRequiredAliases": [
+      "服务端推送"
+    ],
+    "contextWords": [
+      "流式",
+      "推送",
+      "WebSocket",
+      "HTTP",
+      "响应",
+      "长连接",
+      "断流",
+      "AI"
+    ],
+    "blacklist": [
+      "see",
+      "sea",
+      "say",
+      "she",
+      "yes",
+      "use",
+      "sue",
+      "css",
+      "aws",
+      "sso",
+      "ssh",
+      "ssd"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_json",
+    "canonical": "JSON",
+    "category": "dev",
+    "aliases": [
+      "杰森",
+      "J Son",
+      "J S O N",
+      "Jsun",
+      "Jsan"
+    ],
+    "contextRequiredAliases": [
+      "杰森",
+      "J Son"
+    ],
+    "contextWords": [
+      "格式",
+      "解析",
+      "字段",
+      "接口",
+      "数组",
+      "对象",
+      "API",
+      "配置文件",
+      "校验"
+    ],
+    "blacklist": [
+      "jason",
+      "join",
+      "jones",
+      "zone",
+      "son",
+      "reason",
+      "season",
+      "lesson",
+      "person",
+      "杰森斯坦森",
+      "杰森·斯坦森"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_yaml",
+    "canonical": "YAML",
+    "category": "dev",
+    "aliases": [
+      "雅默",
+      "亚默",
+      "亚马尔",
+      "Y A M L",
+      "Yamel",
+      "YML"
+    ],
+    "contextRequiredAliases": [
+      "雅默",
+      "亚默",
+      "亚马尔"
+    ],
+    "contextWords": [
+      "配置",
+      "文件",
+      "缩进",
+      "Docker",
+      "Workflow",
+      "CI/CD",
+      "解析"
+    ],
+    "blacklist": [
+      "mail",
+      "mall",
+      "yam",
+      "yard",
+      "html",
+      "xml",
+      "yale",
+      "palm",
+      "calm",
+      "male"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_markdown",
+    "canonical": "Markdown",
+    "category": "dev",
+    "aliases": [
+      "Mark Down",
+      "马克当",
+      "马可当",
+      "MarkDwon",
+      "Markdonw"
+    ],
+    "contextRequiredAliases": [
+      "马克当",
+      "马可当"
+    ],
+    "contextWords": [
+      "文档",
+      "标题",
+      "排版",
+      "渲染",
+      "MD",
+      "表格",
+      "代码块",
+      "SKILL.md"
+    ],
+    "blacklist": [
+      "mark",
+      "down",
+      "market",
+      "countdown"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_regex",
+    "canonical": "Regex",
+    "category": "dev",
+    "aliases": [
+      "瑞杰克斯",
+      "瑞格克斯",
+      "Reg Ex",
+      "Regx",
+      "Regxp"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "正则",
+      "匹配",
+      "替换",
+      "表达式",
+      "文本",
+      "校验",
+      "提取",
+      "模式"
+    ],
+    "blacklist": [
+      "reject",
+      "relax",
+      "regen",
+      "reg",
+      "region",
+      "reset",
+      "reflex",
+      "direct"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_webhook",
+    "canonical": "Webhook",
+    "category": "dev",
+    "aliases": [
+      "Web Hook",
+      "韦伯虎克",
+      "网页钩子",
+      "WebHok",
+      "网络钩子"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "回调",
+      "通知",
+      "推送",
+      "接口",
+      "事件",
+      "GitHub",
+      "签名",
+      "URL"
+    ],
+    "blacklist": [
+      "hook",
+      "book",
+      "look",
+      "cook",
+      "took"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_oauth",
+    "canonical": "OAuth",
+    "category": "dev",
+    "aliases": [
+      "O Auth",
+      "欧奥斯",
+      "欧阿斯",
+      "Oath",
+      "O-Auth"
+    ],
+    "contextRequiredAliases": [
+      "Oath"
+    ],
+    "contextWords": [
+      "登录",
+      "授权",
+      "Token",
+      "回调",
+      "JWT",
+      "鉴权",
+      "第三方",
+      "Client"
+    ],
+    "blacklist": [
+      "both",
+      "out",
+      "auth",
+      "auto",
+      "youth",
+      "mouth",
+      "south",
+      "path",
+      "math",
+      "bath"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_jwt",
+    "canonical": "JWT",
+    "category": "dev",
+    "aliases": [
+      "J W T",
+      "杰达布留T",
+      "JSON Web Token"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "鉴权",
+      "Token",
+      "登录",
+      "签名",
+      "过期",
+      "Header",
+      "刷新",
+      "OAuth"
+    ],
+    "blacklist": [
+      "jet",
+      "just",
+      "get",
+      "yet",
+      "wet",
+      "set",
+      "let",
+      "net",
+      "job",
+      "jaw"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_dpapi",
+    "canonical": "DPAPI",
+    "category": "dev",
+    "aliases": [
+      "D P A P I",
+      "DP API",
+      "迪皮API",
+      "D P API"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Windows",
+      "加密",
+      "密钥",
+      "凭据",
+      "API Key",
+      "存储",
+      "解密",
+      "安全"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_sha256",
+    "canonical": "SHA-256",
+    "category": "dev",
+    "aliases": [
+      "SHA256",
+      "SHA 256",
+      "夏256",
+      "沙256",
+      "哈希256"
+    ],
+    "contextRequiredAliases": [
+      "夏256",
+      "沙256"
+    ],
+    "contextWords": [
+      "哈希",
+      "校验",
+      "签名",
+      "完整性",
+      "摘要",
+      "备份",
+      "文件",
+      "安装包"
+    ],
+    "blacklist": [
+      "sha1",
+      "sha512",
+      "md5"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_cicd",
+    "canonical": "CI/CD",
+    "category": "dev",
+    "aliases": [
+      "CICD",
+      "CI CD",
+      "C I C D",
+      "持续集成部署"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "GitHub",
+      "流水线",
+      "构建",
+      "部署",
+      "测试",
+      "Actions",
+      "YAML",
+      "发布"
+    ],
+    "blacklist": [
+      "cd",
+      "dvd",
+      "ci"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_pull_request",
+    "canonical": "Pull Request",
+    "category": "dev",
+    "aliases": [
+      "PullRequest",
+      "普尔瑞奎斯特",
+      "拉取请求",
+      "PR请求",
+      "Pull Reqeust"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "GitHub",
+      "分支",
+      "Branch",
+      "Commit",
+      "合并",
+      "评审",
+      "代码",
+      "PR"
+    ],
+    "blacklist": [
+      "pull",
+      "request",
+      "pull up"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_commit",
+    "canonical": "Commit",
+    "category": "dev",
+    "aliases": [
+      "科米特",
+      "卡米特",
+      "Comit",
+      "Comitt",
+      "Commmit"
+    ],
+    "contextRequiredAliases": [
+      "科米特",
+      "卡米特"
+    ],
+    "contextWords": [
+      "Git",
+      "GitHub",
+      "Branch",
+      "代码",
+      "提交",
+      "记录",
+      "回滚",
+      "PR"
+    ],
+    "blacklist": [
+      "comment",
+      "common",
+      "comic",
+      "coming",
+      "summit",
+      "omit",
+      "emit",
+      "submit",
+      "permit",
+      "limit"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_branch",
+    "canonical": "Branch",
+    "category": "dev",
+    "aliases": [
+      "布兰奇",
+      "布朗奇",
+      "Brench",
+      "Brach",
+      "Brnch"
+    ],
+    "contextRequiredAliases": [
+      "布兰奇",
+      "布朗奇"
+    ],
+    "contextWords": [
+      "Git",
+      "GitHub",
+      "Commit",
+      "PR",
+      "合并",
+      "分支",
+      "切换",
+      "main"
+    ],
+    "blacklist": [
+      "brand",
+      "bench",
+      "brunch",
+      "beach",
+      "brain",
+      "breach",
+      "launch",
+      "ranch",
+      "bunch",
+      "french"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_refactor",
+    "canonical": "Refactor",
+    "category": "dev",
+    "aliases": [
+      "瑞法克特",
+      "Re factor",
+      "Refacter",
+      "Refacor"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "重构",
+      "代码",
+      "函数",
+      "模块",
+      "结构",
+      "优化",
+      "解耦",
+      "PR"
+    ],
+    "blacklist": [
+      "factor",
+      "reactor",
+      "factory",
+      "sector",
+      "vector",
+      "refer",
+      "reflect"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_debug",
+    "canonical": "Debug",
+    "category": "dev",
+    "aliases": [
+      "迪巴格",
+      "De bug",
+      "Dee bug",
+      "Debag",
+      "打断点"
+    ],
+    "contextRequiredAliases": [
+      "迪巴格",
+      "打断点"
+    ],
+    "contextWords": [
+      "调试",
+      "报错",
+      "Bug",
+      "日志",
+      "断点",
+      "排查",
+      "根因",
+      "代码"
+    ],
+    "blacklist": [
+      "bug",
+      "dug",
+      "dog",
+      "drug",
+      "depot",
+      "debut",
+      "big",
+      "dig",
+      "beg",
+      "debate"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_unit_test",
+    "canonical": "Unit Test",
+    "category": "dev",
+    "aliases": [
+      "UnitTest",
+      "单元测试",
+      "优尼特测试",
+      "尤尼特Test",
+      "Unit Tes"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "测试",
+      "断言",
+      "回归测试",
+      "覆盖率",
+      "pytest",
+      "用例",
+      "代码",
+      "CI/CD"
+    ],
+    "blacklist": [
+      "unit",
+      "unity"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_playwright",
+    "canonical": "Playwright",
+    "category": "dev",
+    "aliases": [
+      "Play Wright",
+      "PlayWrite",
+      "Play Right",
+      "普莱莱特",
+      "普雷瑞特"
+    ],
+    "contextRequiredAliases": [
+      "Play Right"
+    ],
+    "contextWords": [
+      "自动化",
+      "Chromium",
+      "浏览器",
+      "截图",
+      "端到端",
+      "验收",
+      "Puppeteer",
+      "脚本"
+    ],
+    "blacklist": [
+      "playwrights",
+      "right",
+      "write",
+      "bright",
+      "flight",
+      "light",
+      "night",
+      "fight",
+      "slight"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_puppeteer",
+    "canonical": "Puppeteer",
+    "category": "dev",
+    "aliases": [
+      "帕皮提尔",
+      "普佩提尔",
+      "Puppet Ear",
+      "Puppeter",
+      "Pupeteer"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "自动化",
+      "Chromium",
+      "浏览器",
+      "截图",
+      "Playwright",
+      "Node.js",
+      "无头"
+    ],
+    "blacklist": [
+      "puppet",
+      "paper",
+      "pepper",
+      "peter",
+      "pioneer",
+      "volunteer"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_chromium",
+    "canonical": "Chromium",
+    "category": "dev",
+    "aliases": [
+      "克洛米姆",
+      "克罗米姆",
+      "Chromeium",
+      "Chromum",
+      "Chromiun"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "浏览器",
+      "Playwright",
+      "Puppeteer",
+      "内核",
+      "视口",
+      "截图",
+      "WebView2",
+      "Edge"
+    ],
+    "blacklist": [
+      "chrome",
+      "chromic",
+      "calcium",
+      "sodium",
+      "stadium",
+      "medium",
+      "premium"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_subagent_en",
+    "canonical": "Subagent",
+    "category": "dev",
+    "aliases": [
+      "Sub Agent",
+      "Sub-agent",
+      "萨布艾真特",
+      "SubAigent",
+      "Sub Agent端"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Agent",
+      "子代理",
+      "并发",
+      "委托",
+      "任务",
+      "Skill",
+      "Workflow",
+      "验收"
+    ],
+    "blacklist": [
+      "sub",
+      "subject",
+      "submit",
+      "subtle"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_workflow",
+    "canonical": "Workflow",
+    "category": "dev",
+    "aliases": [
+      "Work Flow",
+      "沃克弗洛",
+      "Workflw",
+      "WordFlow",
+      "WalkFlow"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "工作流",
+      "Agent",
+      "自动化",
+      "节点",
+      "YAML",
+      "GitHub",
+      "CI/CD",
+      "编排"
+    ],
+    "blacklist": [
+      "flow",
+      "wolf",
+      "world",
+      "overflow",
+      "follow"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_skill_md",
+    "canonical": "SKILL.md",
+    "category": "dev",
+    "aliases": [
+      "skill.md",
+      "Skill MD",
+      "SKILL MD",
+      "Skill点MD",
+      "斯基尔点MD"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Skill",
+      "Agent",
+      "规则",
+      "指令",
+      "Markdown",
+      "目录",
+      "插件",
+      "读取"
+    ],
+    "blacklist": [
+      "readme.md",
+      "agents.md",
+      "claude.md"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_base_url",
+    "canonical": "Base URL",
+    "category": "dev",
+    "aliases": [
+      "BaseURL",
+      "Base U R L",
+      "贝斯URL",
+      "Beis URL",
+      "Base URl"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "API",
+      "Key",
+      "接口",
+      "地址",
+      "中转",
+      "OpenAI",
+      "模型",
+      "配置"
+    ],
+    "blacklist": [
+      "base",
+      "url",
+      "basic",
+      "case",
+      "based",
+      "database"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_api_key",
+    "canonical": "API Key",
+    "category": "dev",
+    "aliases": [
+      "APIKey",
+      "A P I Key",
+      "API 密钥",
+      "API ki",
+      "Apikey"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "接口",
+      "Base URL",
+      "模型",
+      "鉴权",
+      "配置",
+      "环境变量",
+      "泄漏",
+      "额度"
+    ],
+    "blacklist": [
+      "api",
+      "key",
+      "monkey",
+      "donkey",
+      "turkey",
+      "keyboard"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_endpoint",
+    "canonical": "Endpoint",
+    "category": "dev",
+    "aliases": [
+      "End Point",
+      "恩德波因特",
+      "Endpoit",
+      "And point",
+      "Endponit"
+    ],
+    "contextRequiredAliases": [
+      "And point"
+    ],
+    "contextWords": [
+      "API",
+      "接口",
+      "路由",
+      "Base URL",
+      "请求",
+      "FastAPI",
+      "回调",
+      "地址"
+    ],
+    "blacklist": [
+      "point",
+      "end",
+      "print",
+      "paint",
+      "joint",
+      "appoint",
+      "disappoint"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_timeout",
+    "canonical": "Timeout",
+    "category": "dev",
+    "aliases": [
+      "Time Out",
+      "泰姆奥特",
+      "Timeot",
+      "Timout"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "超时",
+      "报错",
+      "请求",
+      "API",
+      "连接",
+      "重试",
+      "网络",
+      "接口"
+    ],
+    "blacklist": [
+      "time",
+      "out",
+      "timed",
+      "takeoff",
+      "timely",
+      "timer",
+      "runtime"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_rate_limit",
+    "canonical": "Rate Limit",
+    "category": "dev",
+    "aliases": [
+      "RateLimit",
+      "瑞特利米特",
+      "Red Limit",
+      "Right Limit",
+      "RateLimt"
+    ],
+    "contextRequiredAliases": [
+      "Red Limit",
+      "Right Limit"
+    ],
+    "contextWords": [
+      "限流",
+      "429",
+      "频率",
+      "配额",
+      "API",
+      "并发",
+      "重试",
+      "退避"
+    ],
+    "blacklist": [
+      "rate",
+      "limit",
+      "late",
+      "date",
+      "gate",
+      "wait",
+      "right",
+      "unlimited"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_sensevoice",
+    "canonical": "SenseVoice",
+    "category": "dev",
+    "aliases": [
+      "Sense Voice",
+      "森斯沃伊斯",
+      "SensVoice",
+      "SenseVoce",
+      "SenceVoice"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "语音",
+      "识别",
+      "听写",
+      "Whisper",
+      "ASR",
+      "模型",
+      "离线",
+      "本地"
+    ],
+    "blacklist": [
+      "sense",
+      "voice",
+      "since",
+      "invoice",
+      "choice"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_reproduce",
+    "canonical": "复现",
+    "category": "prompt",
+    "aliases": [
+      "服现",
+      "弗现",
+      "福现",
+      "赴现"
+    ],
+    "contextRequiredAliases": [
+      "服现",
+      "弗现",
+      "福现",
+      "赴现"
+    ],
+    "contextWords": [
+      "Bug",
+      "问题",
+      "报错",
+      "步骤",
+      "场景",
+      "测试",
+      "现象",
+      "排查",
+      "稳定",
+      "环境"
+    ],
+    "blacklist": [
+      "浮现",
+      "复线",
+      "副线",
+      "负线",
+      "弧线",
+      "付现",
+      "付钱",
+      "赴县",
+      "腹泻",
+      "复兴",
+      "呼吸"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_root_cause",
+    "canonical": "根因",
+    "category": "prompt",
+    "aliases": [
+      "跟因",
+      "各因",
+      "耿因"
+    ],
+    "contextRequiredAliases": [
+      "跟因",
+      "各因",
+      "耿因"
+    ],
+    "contextWords": [
+      "排查",
+      "Bug",
+      "报错",
+      "定位",
+      "分析",
+      "复现",
+      "问题",
+      "日志",
+      "修复",
+      "原因"
+    ],
+    "blacklist": [
+      "根音",
+      "跟音",
+      "跟您",
+      "根源",
+      "跟进",
+      "感恩",
+      "隔音",
+      "各营",
+      "鸽印"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_benchmark",
+    "canonical": "基准测试",
+    "category": "prompt",
+    "aliases": [
+      "机制测试",
+      "基砖测试",
+      "机准测试",
+      "几准测试",
+      "积准测试"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "性能",
+      "对比",
+      "模型",
+      "耗时",
+      "指标",
+      "跑分",
+      "回归测试",
+      "基线"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_to_verify",
+    "canonical": "待验证",
+    "category": "prompt",
+    "aliases": [
+      "带验证",
+      "代验证",
+      "戴验证",
+      "待严证",
+      "带严证"
+    ],
+    "contextRequiredAliases": [
+      "代验证"
+    ],
+    "contextWords": [
+      "验收",
+      "结论",
+      "清单",
+      "假设",
+      "实测",
+      "测试",
+      "待办",
+      "状态"
+    ],
+    "blacklist": [
+      "代孕",
+      "带病"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_constraint",
+    "canonical": "约束",
+    "category": "prompt",
+    "aliases": [
+      "约速",
+      "月速",
+      "跃诉"
+    ],
+    "contextRequiredAliases": [
+      "约速",
+      "月速",
+      "跃诉"
+    ],
+    "contextWords": [
+      "提示词",
+      "边界条件",
+      "规则",
+      "要求",
+      "红线",
+      "输出",
+      "格式",
+      "限制"
+    ],
+    "blacklist": [
+      "约数",
+      "越诉",
+      "月数",
+      "乐素",
+      "粤语",
+      "月租",
+      "越俎",
+      "悦耳",
+      "跃升"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_deliverable",
+    "canonical": "交付物",
+    "category": "prompt",
+    "aliases": [
+      "交复物",
+      "交服务",
+      "浇付物",
+      "交付务",
+      "交服物"
+    ],
+    "contextRequiredAliases": [
+      "交服务"
+    ],
+    "contextWords": [
+      "验收",
+      "清单",
+      "项目",
+      "文档",
+      "安装包",
+      "产出",
+      "汇报",
+      "阶段"
+    ],
+    "blacklist": [
+      "服务费",
+      "售后服务"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_edge_case",
+    "canonical": "边界条件",
+    "category": "prompt",
+    "aliases": [
+      "边接条件",
+      "变界条件",
+      "编界条件",
+      "便捷条件",
+      "边阶条件"
+    ],
+    "contextRequiredAliases": [
+      "便捷条件"
+    ],
+    "contextWords": [
+      "测试",
+      "异常",
+      "空值",
+      "溢出",
+      "兜底",
+      "输入",
+      "校验",
+      "极端"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_regression",
+    "canonical": "回归测试",
+    "category": "prompt",
+    "aliases": [
+      "毁归测试",
+      "汇归测试",
+      "会归测试",
+      "回轨测试",
+      "回规测试"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "验收",
+      "改版",
+      "上线",
+      "缺陷",
+      "用例",
+      "自动化",
+      "Playwright",
+      "自测"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_structured",
+    "canonical": "结构化",
+    "category": "prompt",
+    "aliases": [
+      "结垢化",
+      "结够化",
+      "界构化",
+      "结果话"
+    ],
+    "contextRequiredAliases": [
+      "结果话"
+    ],
+    "contextWords": [
+      "输出",
+      "JSON",
+      "提示词",
+      "字段",
+      "格式",
+      "提取",
+      "表格",
+      "模板"
+    ],
+    "blacklist": [
+      "解构化",
+      "解构主义",
+      "结垢"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_cot",
+    "canonical": "思维链",
+    "category": "prompt",
+    "aliases": [
+      "思为链",
+      "四维链",
+      "私维链",
+      "思维连",
+      "思维练"
+    ],
+    "contextRequiredAliases": [
+      "四维链"
+    ],
+    "contextWords": [
+      "提示词",
+      "推理",
+      "模型",
+      "思考",
+      "步骤",
+      "CoT",
+      "DeepSeek",
+      "拆解"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_context_zh",
+    "canonical": "上下文",
+    "category": "prompt",
+    "aliases": [
+      "上虾文",
+      "上霞文",
+      "尚下文",
+      "上夏文",
+      "上下闻"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Token",
+      "模型",
+      "对话",
+      "窗口",
+      "记忆",
+      "提示词",
+      "摘要",
+      "截断"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_hallucination",
+    "canonical": "幻觉",
+    "category": "prompt",
+    "aliases": [
+      "换觉",
+      "唤觉",
+      "患觉",
+      "宦觉",
+      "焕觉"
+    ],
+    "contextRequiredAliases": [
+      "换觉",
+      "唤觉",
+      "患觉"
+    ],
+    "contextWords": [
+      "模型",
+      "AI",
+      "编造",
+      "事实",
+      "RAG",
+      "核验",
+      "提示词",
+      "误报"
+    ],
+    "blacklist": [
+      "视觉",
+      "听觉",
+      "嗅觉",
+      "味觉",
+      "触觉",
+      "错觉",
+      "感觉",
+      "缓解",
+      "换角",
+      "患病"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_prompt_injection",
+    "canonical": "提示词注入",
+    "category": "prompt",
+    "aliases": [
+      "提示词住入",
+      "提示词助入",
+      "提示词柱入",
+      "提示词逐入",
+      "提示是注入"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "安全",
+      "攻击",
+      "越狱",
+      "护栏",
+      "过滤",
+      "模型",
+      "防误伤",
+      "系统提示"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_checklist",
+    "canonical": "验收清单",
+    "category": "prompt",
+    "aliases": [
+      "业收清单",
+      "验搜清单",
+      "厌收清单",
+      "验收轻单",
+      "验收清但"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "交付",
+      "自测",
+      "截图",
+      "逐项",
+      "通过",
+      "回归测试",
+      "核对",
+      "门禁"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_self_test",
+    "canonical": "自测",
+    "category": "prompt",
+    "aliases": [
+      "字测",
+      "自策",
+      "自册",
+      "滋测",
+      "资测"
+    ],
+    "contextRequiredAliases": [
+      "字测",
+      "自策",
+      "自册",
+      "滋测",
+      "资测"
+    ],
+    "contextWords": [
+      "验收",
+      "回归测试",
+      "交付",
+      "开发",
+      "实测",
+      "截图",
+      "脚本",
+      "门禁"
+    ],
+    "blacklist": [
+      "字词",
+      "自称",
+      "自嘲",
+      "自查",
+      "政策",
+      "注册",
+      "紫菜",
+      "资历",
+      "姿色",
+      "资产",
+      "自持",
+      "致词",
+      "纸册"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_blind_test",
+    "canonical": "盲测",
+    "category": "prompt",
+    "aliases": [
+      "忙测",
+      "漫测",
+      "满测",
+      "芒测",
+      "盲策"
+    ],
+    "contextRequiredAliases": [
+      "忙测",
+      "漫测",
+      "满测",
+      "芒测",
+      "盲策"
+    ],
+    "contextWords": [
+      "评测",
+      "对比",
+      "模型",
+      "基准测试",
+      "打分",
+      "评审",
+      "样本",
+      "准确率"
+    ],
+    "blacklist": [
+      "满册",
+      "蛮横",
+      "盲区",
+      "盲人",
+      "盲目",
+      "忙碌",
+      "漫步",
+      "满车"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_fallback",
+    "canonical": "兜底",
+    "category": "prompt",
+    "aliases": [
+      "都底",
+      "抖底",
+      "斗底",
+      "豆底",
+      "兜地"
+    ],
+    "contextRequiredAliases": [
+      "都底",
+      "抖底",
+      "斗底",
+      "豆底",
+      "兜地"
+    ],
+    "contextWords": [
+      "容错",
+      "降级",
+      "方案",
+      "异常",
+      "超时",
+      "保底",
+      "机制",
+      "策略"
+    ],
+    "blacklist": [
+      "都得",
+      "抖动",
+      "斗地主",
+      "兜风",
+      "豆豉",
+      "都在",
+      "逗你",
+      "豆丁"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_fault_tolerance",
+    "canonical": "容错",
+    "category": "prompt",
+    "aliases": [
+      "荣错",
+      "融错",
+      "溶错",
+      "容措",
+      "容挫"
+    ],
+    "contextRequiredAliases": [
+      "荣错",
+      "融错",
+      "溶错",
+      "容措",
+      "容挫"
+    ],
+    "contextWords": [
+      "兜底",
+      "降级",
+      "异常",
+      "重试",
+      "稳定性",
+      "边界条件",
+      "系统",
+      "恢复"
+    ],
+    "blacklist": [
+      "容许",
+      "容易",
+      "融合",
+      "溶化",
+      "荣耀",
+      "融洽",
+      "溶洞",
+      "荣幸"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_degrade",
+    "canonical": "降级",
+    "category": "prompt",
+    "aliases": [
+      "僵级",
+      "浆级",
+      "强级",
+      "将级"
+    ],
+    "contextRequiredAliases": [
+      "僵级",
+      "浆级",
+      "强级",
+      "将级"
+    ],
+    "contextWords": [
+      "兜底",
+      "容错",
+      "限流",
+      "熔断",
+      "回退",
+      "模型",
+      "报错",
+      "异常"
+    ],
+    "blacklist": [
+      "剪辑",
+      "简历",
+      "见机",
+      "间接",
+      "检举",
+      "简洁",
+      "简介",
+      "捡起",
+      "奸计",
+      "间谍",
+      "奖级",
+      "将计就计",
+      "将就",
+      "僵局",
+      "坚毅",
+      "兼职",
+      "建交",
+      "渐进",
+      "坚决",
+      "见解",
+      "舰机",
+      "间距"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_idempotent",
+    "canonical": "幂等",
+    "category": "prompt",
+    "aliases": [
+      "密等",
+      "秘等",
+      "迷等",
+      "米等",
+      "觅等"
+    ],
+    "contextRequiredAliases": [
+      "密等",
+      "秘等",
+      "迷等",
+      "米等",
+      "觅等"
+    ],
+    "contextWords": [
+      "接口",
+      "重试",
+      "请求",
+      "防重",
+      "事务",
+      "写入",
+      "支付",
+      "去重"
+    ],
+    "blacklist": [
+      "密室",
+      "秘密",
+      "密度",
+      "米粒",
+      "米饭",
+      "迷瞪",
+      "眯瞪",
+      "秘籍",
+      "弥勒"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_apple_hig",
+    "canonical": "Apple HIG",
+    "category": "ui",
+    "aliases": [
+      "苹果HIG",
+      "Apple H I G",
+      "苹果设计规范",
+      "Apple设计规范",
+      "苹果HI G"
+    ],
+    "contextRequiredAliases": [
+      "苹果设计规范"
+    ],
+    "contextWords": [
+      "UI",
+      "交互",
+      "留白",
+      "圆角",
+      "毛玻璃",
+      "Liquid Glass",
+      "排版",
+      "规范"
+    ],
+    "blacklist": [
+      "hig",
+      "high",
+      "pig",
+      "big"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_frosted_glass",
+    "canonical": "毛玻璃",
+    "category": "ui",
+    "aliases": [
+      "猫玻璃",
+      "锚玻璃",
+      "茅玻璃",
+      "冒玻璃"
+    ],
+    "contextRequiredAliases": [
+      "猫玻璃"
+    ],
+    "contextWords": [
+      "UI",
+      "Liquid Glass",
+      "半透明",
+      "背景",
+      "模糊",
+      "弹窗",
+      "浮窗",
+      "苹果"
+    ],
+    "blacklist": [
+      "磨玻璃",
+      "磨玻璃结节",
+      "玻璃杯",
+      "玻璃窗"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_whitespace",
+    "canonical": "留白",
+    "category": "ui",
+    "aliases": [
+      "流白",
+      "刘白",
+      "榴白",
+      "柳白",
+      "琉白"
+    ],
+    "contextRequiredAliases": [
+      "流白",
+      "刘白",
+      "榴白",
+      "柳白",
+      "琉白"
+    ],
+    "contextWords": [
+      "排版",
+      "间距",
+      "呼吸感",
+      "UI",
+      "视觉",
+      "布局",
+      "卡片",
+      "Apple HIG"
+    ],
+    "blacklist": [
+      "牛白",
+      "扭摆",
+      "牛奶",
+      "纽带",
+      "明白",
+      "流拍",
+      "留学",
+      "流行",
+      "刘邦",
+      "琉璃"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_contrast",
+    "canonical": "对比度",
+    "category": "ui",
+    "aliases": [
+      "对笔度",
+      "队比度",
+      "对比例度",
+      "对壁度",
+      "兑比度"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "文字",
+      "背景",
+      "可读性",
+      "颜色",
+      "深色",
+      "UI",
+      "无障碍",
+      "暗黑模式"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_border_radius",
+    "canonical": "圆角",
+    "category": "ui",
+    "aliases": [
+      "原角",
+      "源角",
+      "元角",
+      "园角",
+      "缘角"
+    ],
+    "contextRequiredAliases": [
+      "原角",
+      "源角",
+      "元角",
+      "园角",
+      "缘角"
+    ],
+    "contextWords": [
+      "UI",
+      "卡片",
+      "按钮",
+      "边框",
+      "像素",
+      "弹窗",
+      "胶囊",
+      "CSS"
+    ],
+    "blacklist": [
+      "元角分",
+      "远郊",
+      "缘觉",
+      "原教旨",
+      "源头",
+      "圆桌",
+      "圆规",
+      "远景",
+      "远距"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_dark_mode",
+    "canonical": "暗黑模式",
+    "category": "ui",
+    "aliases": [
+      "按黑模式",
+      "安黑模式",
+      "暗黒模式",
+      "暗黑魔式",
+      "俺黑模式"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "深色",
+      "主题",
+      "皮肤",
+      "对比度",
+      "切换",
+      "UI",
+      "配色",
+      "背景"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_responsive",
+    "canonical": "响应式",
+    "category": "ui",
+    "aliases": [
+      "想应式",
+      "响影式",
+      "乡应式",
+      "项应式",
+      "响硬式"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "布局",
+      "视口",
+      "自适应",
+      "移动端",
+      "屏幕",
+      "缩放",
+      "CSS",
+      "UI"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_typography",
+    "canonical": "排版",
+    "category": "ui",
+    "aliases": [
+      "排板",
+      "牌版",
+      "派版",
+      "盘版"
+    ],
+    "contextRequiredAliases": [
+      "排板",
+      "牌版",
+      "派版",
+      "盘版"
+    ],
+    "contextWords": [
+      "字号",
+      "行高",
+      "留白",
+      "对齐",
+      "字体",
+      "UI",
+      "页面",
+      "视觉"
+    ],
+    "blacklist": [
+      "拍板",
+      "牌匾",
+      "拍片",
+      "排名",
+      "排队",
+      "派别",
+      "排班",
+      "排便",
+      "旁白"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_drawer",
+    "canonical": "抽屉",
+    "category": "ui",
+    "aliases": [
+      "抽体",
+      "仇屉",
+      "丑屉",
+      "抽替",
+      "抽剔"
+    ],
+    "contextRequiredAliases": [
+      "抽体",
+      "仇屉",
+      "丑屉",
+      "抽替",
+      "抽剔"
+    ],
+    "contextWords": [
+      "侧边栏",
+      "弹窗",
+      "面板",
+      "展开",
+      "收起",
+      "交互",
+      "UI",
+      "动效"
+    ],
+    "blacklist": [
+      "丑题",
+      "愁绪",
+      "筹集",
+      "抽筋",
+      "抽象",
+      "抽血",
+      "抽烟",
+      "抽奖",
+      "抽签"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_popup",
+    "canonical": "弹窗",
+    "category": "ui",
+    "aliases": [
+      "谈窗",
+      "探窗",
+      "滩窗",
+      "坛窗",
+      "坦窗"
+    ],
+    "contextRequiredAliases": [
+      "谈窗",
+      "探窗",
+      "滩窗",
+      "坛窗",
+      "坦窗"
+    ],
+    "contextWords": [
+      "遮罩",
+      "居中",
+      "关闭",
+      "按钮",
+      "模态框",
+      "UI",
+      "交互",
+      "提示"
+    ],
+    "blacklist": [
+      "弹床",
+      "弹琴",
+      "弹簧",
+      "弹幕",
+      "弹力",
+      "弹珠",
+      "弹道",
+      "探视",
+      "贪婪"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_micro_interaction",
+    "canonical": "微交互",
+    "category": "ui",
+    "aliases": [
+      "维交互",
+      "威交互",
+      "为交互",
+      "微胶互",
+      "微交户"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "动效",
+      "悬停",
+      "点击",
+      "反馈",
+      "UI",
+      "过渡",
+      "手感",
+      "细节"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_pill",
+    "canonical": "胶囊",
+    "category": "ui",
+    "aliases": [
+      "胶难",
+      "交囊",
+      "角囊",
+      "浇囊",
+      "娇囊"
+    ],
+    "contextRequiredAliases": [
+      "胶难",
+      "交囊",
+      "角囊",
+      "浇囊",
+      "娇囊"
+    ],
+    "contextWords": [
+      "按钮",
+      "标签",
+      "圆角",
+      "UI",
+      "样式",
+      "浮窗",
+      "徽章",
+      "样式"
+    ],
+    "blacklist": [
+      "较难",
+      "叫难",
+      "教难",
+      "交南",
+      "江南",
+      "胶粘",
+      "胶带",
+      "娇嫩",
+      "郊游",
+      "交代",
+      "交流"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_sidebar",
+    "canonical": "侧边栏",
+    "category": "ui",
+    "aliases": [
+      "策边栏",
+      "测边栏",
+      "侧边兰",
+      "侧边男",
+      "侧边难"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "导航栏",
+      "展开",
+      "收起",
+      "布局",
+      "宽度",
+      "UI",
+      "菜单",
+      "抽屉"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_navbar",
+    "canonical": "导航栏",
+    "category": "ui",
+    "aliases": [
+      "道航栏",
+      "到航栏",
+      "导航兰",
+      "导肮栏",
+      "岛航栏"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "顶部",
+      "底部",
+      "菜单",
+      "Tab",
+      "侧边栏",
+      "工具栏",
+      "UI",
+      "固定"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_toolbar",
+    "canonical": "工具栏",
+    "category": "ui",
+    "aliases": [
+      "共具栏",
+      "功具栏",
+      "工具兰",
+      "攻具栏",
+      "供具栏"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "按钮",
+      "图标",
+      "顶部",
+      "快捷",
+      "导航栏",
+      "UI",
+      "浮窗",
+      "操作"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_placeholder",
+    "canonical": "占位符",
+    "category": "ui",
+    "aliases": [
+      "战位符",
+      "站位符",
+      "占未符",
+      "占位服",
+      "占维符"
+    ],
+    "contextRequiredAliases": [
+      "站位符"
+    ],
+    "contextWords": [
+      "输入框",
+      "提示",
+      "模板",
+      "变量",
+      "UI",
+      "灰色",
+      "文案",
+      "替换"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_focus",
+    "canonical": "焦点",
+    "category": "ui",
+    "aliases": [
+      "胶点",
+      "教点",
+      "浇点",
+      "焦典"
+    ],
+    "contextRequiredAliases": [
+      "胶点",
+      "教点",
+      "浇点",
+      "焦典"
+    ],
+    "contextWords": [
+      "输入框",
+      "高亮",
+      "键盘",
+      "失焦",
+      "选中",
+      "无障碍",
+      "悬停",
+      "Tab"
+    ],
+    "blacklist": [
+      "交点",
+      "角点",
+      "脚垫",
+      "交谈",
+      "教典",
+      "胶卷",
+      "交代",
+      "交通",
+      "交流",
+      "搅拌"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_hover",
+    "canonical": "悬停",
+    "category": "ui",
+    "aliases": [
+      "选停",
+      "旋停",
+      "宣停",
+      "玄停",
+      "悬庭"
+    ],
+    "contextRequiredAliases": [
+      "选停",
+      "旋停",
+      "宣停",
+      "玄停",
+      "悬庭"
+    ],
+    "contextWords": [
+      "鼠标",
+      "高亮",
+      "微交互",
+      "态",
+      "按钮",
+      "动效",
+      "焦点",
+      "UI"
+    ],
+    "blacklist": [
+      "选定",
+      "旋转",
+      "悬念",
+      "悬挂",
+      "悬崖",
+      "宣布",
+      "选拔",
+      "喧哗",
+      "玄关",
+      "绚丽"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_skeleton",
+    "canonical": "骨架屏",
+    "category": "ui",
+    "aliases": [
+      "股架屏",
+      "古架屏",
+      "顾架屏",
+      "骨价屏",
+      "骨架平"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "加载",
+      "占位",
+      "闪烁",
+      "列表",
+      "首屏",
+      "UI",
+      "体验",
+      "渲染"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_modal",
+    "canonical": "模态框",
+    "category": "ui",
+    "aliases": [
+      "模太框",
+      "魔态框",
+      "膜态框",
+      "莫态框",
+      "模态矿"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "弹窗",
+      "遮罩",
+      "居中",
+      "确认",
+      "关闭",
+      "UI",
+      "抽屉",
+      "焦点"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_viewport",
+    "canonical": "视口",
+    "category": "ui",
+    "aliases": [
+      "试口",
+      "示口",
+      "势口",
+      "是口"
+    ],
+    "contextRequiredAliases": [
+      "试口",
+      "示口",
+      "势口",
+      "是口"
+    ],
+    "contextWords": [
+      "尺寸",
+      "375",
+      "390",
+      "移动端",
+      "屏幕",
+      "缩放",
+      "响应式",
+      "截图"
+    ],
+    "blacklist": [
+      "适口",
+      "丝扣",
+      "死口",
+      "四口",
+      "私口",
+      "撕口",
+      "狮口",
+      "失口",
+      "矢口",
+      "市口"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_pixel",
+    "canonical": "像素",
+    "category": "ui",
+    "aliases": [
+      "项素",
+      "像塑",
+      "相素",
+      "象素",
+      "向素"
+    ],
+    "contextRequiredAliases": [
+      "项素",
+      "像塑",
+      "相素",
+      "象素",
+      "向素"
+    ],
+    "contextWords": [
+      "px",
+      "字号",
+      "圆角",
+      "分辨率",
+      "高分屏",
+      "清晰度",
+      "间距",
+      "图片"
+    ],
+    "blacklist": [
+      "限速",
+      "线索",
+      "香酥",
+      "乡俗",
+      "现速",
+      "仙素",
+      "显露",
+      "享受",
+      "迅速",
+      "严肃",
+      "因素"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_antialiasing",
+    "canonical": "抗锯齿",
+    "category": "ui",
+    "aliases": [
+      "抗巨齿",
+      "康锯齿",
+      "抗句齿",
+      "抗剧齿",
+      "扛锯齿"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "字体",
+      "渲染",
+      "毛边",
+      "清晰",
+      "图标",
+      "高分屏",
+      "圆角",
+      "发虚"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_motion",
+    "canonical": "动效",
+    "category": "ui",
+    "aliases": [
+      "东效",
+      "冻效",
+      "栋效",
+      "动笑"
+    ],
+    "contextRequiredAliases": [
+      "东效",
+      "冻效",
+      "栋效",
+      "动笑"
+    ],
+    "contextWords": [
+      "过渡",
+      "动画",
+      "微交互",
+      "帧率",
+      "卡顿",
+      "UI",
+      "曲线",
+      "弹出"
+    ],
+    "blacklist": [
+      "动销",
+      "洞晓",
+      "动摇",
+      "动静",
+      "动机",
+      "动作",
+      "动脉",
+      "动身",
+      "东校",
+      "动向"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_hidpi",
+    "canonical": "高分屏",
+    "category": "ui",
+    "aliases": [
+      "高分平",
+      "高份屏",
+      "高分拼",
+      "高分凭",
+      "稿分屏"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "缩放",
+      "DPI",
+      "清晰",
+      "发糊",
+      "模糊",
+      "像素",
+      "抗锯齿",
+      "Windows"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_win10",
+    "canonical": "Windows 10",
+    "category": "win",
+    "aliases": [
+      "Win10",
+      "Win 10",
+      "Windows10",
+      "温10",
+      "文10",
+      "闻10"
+    ],
+    "contextRequiredAliases": [
+      "温10",
+      "文10",
+      "闻10"
+    ],
+    "contextWords": [
+      "系统",
+      "电脑",
+      "安装",
+      "兼容性",
+      "更新",
+      "桌面",
+      "驱动",
+      "Windows"
+    ],
+    "blacklist": [
+      "windows 11",
+      "win11"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_win11",
+    "canonical": "Windows 11",
+    "category": "win",
+    "aliases": [
+      "Win11",
+      "Win 11",
+      "Windows11",
+      "温11",
+      "文11",
+      "闻11"
+    ],
+    "contextRequiredAliases": [
+      "温11",
+      "文11",
+      "闻11"
+    ],
+    "contextWords": [
+      "系统",
+      "电脑",
+      "安装",
+      "任务栏",
+      "更新",
+      "桌面",
+      "圆角",
+      "Windows"
+    ],
+    "blacklist": [
+      "windows 10",
+      "win10"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_task_manager",
+    "canonical": "任务管理器",
+    "category": "win",
+    "aliases": [
+      "任务管理其",
+      "任务管理气",
+      "任务管理期",
+      "仁务管理器",
+      "任物管理器"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "进程",
+      "CPU",
+      "内存占用",
+      "卡死",
+      "结束",
+      "开机自启",
+      "Windows",
+      "性能"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_silent_update",
+    "canonical": "静默更新",
+    "category": "win",
+    "aliases": [
+      "静末更新",
+      "敬默更新",
+      "净默更新",
+      "静莫更新",
+      "进默更新"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "升级",
+      "后台",
+      "无感",
+      "安装包",
+      "版本号",
+      "覆盖安装",
+      "客户端",
+      "重启"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_resumable_dl",
+    "canonical": "断点续传",
+    "category": "win",
+    "aliases": [
+      "断电续传",
+      "短点续传",
+      "断点序传",
+      "断点续船",
+      "段点续传"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "下载",
+      "模型",
+      "重试",
+      "网络",
+      "分片",
+      "超时",
+      "安装包",
+      "进度"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_env_var",
+    "canonical": "环境变量",
+    "category": "win",
+    "aliases": [
+      "换境变量",
+      "环镜变量",
+      "环境变亮",
+      "环境变俩",
+      "幻境变量"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "PATH",
+      "Windows",
+      "配置",
+      "API Key",
+      "终端",
+      "PowerShell",
+      "重启",
+      "系统"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_registry",
+    "canonical": "注册表",
+    "category": "win",
+    "aliases": [
+      "注测表",
+      "助册表",
+      "住册表",
+      "铸册表",
+      "驻册表"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Windows",
+      "键值",
+      "开机自启",
+      "系统代理",
+      "卸载",
+      "修改",
+      "权限",
+      "备份"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_system_tray",
+    "canonical": "系统托盘",
+    "category": "win",
+    "aliases": [
+      "系统拖盘",
+      "系统拓盘",
+      "系统脱盘",
+      "系统坨盘",
+      "戏统托盘"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "右下角",
+      "图标",
+      "右键",
+      "退出",
+      "隐藏",
+      "浮窗",
+      "Windows",
+      "后台"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_admin_priv",
+    "canonical": "管理员权限",
+    "category": "win",
+    "aliases": [
+      "管理员全限",
+      "管理员权现",
+      "管理元权限",
+      "管理原权限",
+      "关理员权限"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "Windows",
+      "运行",
+      "UAC",
+      "PowerShell",
+      "安装",
+      "拒绝访问",
+      "提权",
+      "防火墙"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_firewall",
+    "canonical": "防火墙",
+    "category": "win",
+    "aliases": [
+      "防火强",
+      "防火抢",
+      "防火腔",
+      "访火墙",
+      "房火墙"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "拦截",
+      "放行",
+      "端口号",
+      "Windows",
+      "规则",
+      "入站",
+      "连接",
+      "公网访问"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_virtual_nic",
+    "canonical": "虚拟网卡",
+    "category": "win",
+    "aliases": [
+      "需拟网卡",
+      "虚你网卡",
+      "虚拟往卡",
+      "虚拟望卡",
+      "虚泥网卡"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "TUN",
+      "Fake-IP",
+      "代理",
+      "驱动",
+      "Windows",
+      "流量",
+      "接管",
+      "VPN"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_system_proxy",
+    "canonical": "系统代理",
+    "category": "win",
+    "aliases": [
+      "系统带理",
+      "系统待理",
+      "系统代力",
+      "系统代利",
+      "戏统代理"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "SOCKS5",
+      "端口号",
+      "绕过",
+      "Windows",
+      "网络",
+      "超时",
+      "代理",
+      "直连"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_socks5",
+    "canonical": "SOCKS5",
+    "category": "win",
+    "aliases": [
+      "Socks 5",
+      "SOCK 5",
+      "Sock5",
+      "萨克斯5",
+      "索克斯5"
+    ],
+    "contextRequiredAliases": [
+      "萨克斯5"
+    ],
+    "contextWords": [
+      "代理",
+      "端口号",
+      "协议",
+      "系统代理",
+      "HTTP",
+      "转发",
+      "连接",
+      "超时"
+    ],
+    "blacklist": [
+      "socks",
+      "sock",
+      "萨克斯",
+      "萨克斯风"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_fake_ip",
+    "canonical": "Fake-IP",
+    "category": "win",
+    "aliases": [
+      "Fake IP",
+      "FakeIP",
+      "费克IP",
+      "菲克IP",
+      "假IP"
+    ],
+    "contextRequiredAliases": [
+      "假IP"
+    ],
+    "contextWords": [
+      "DNS",
+      "虚拟网卡",
+      "TUN",
+      "解析",
+      "域名",
+      "分流",
+      "198.18",
+      "代理"
+    ],
+    "blacklist": [
+      "fake news",
+      "fake"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_port_num",
+    "canonical": "端口号",
+    "category": "win",
+    "aliases": [
+      "段口号",
+      "短口号",
+      "端扣号",
+      "端口好",
+      "断口号"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "占用",
+      "监听",
+      "防火墙",
+      "本地",
+      "8080",
+      "转发",
+      "服务",
+      "冲突"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_process",
+    "canonical": "进程",
+    "category": "win",
+    "aliases": [
+      "进成",
+      "近成",
+      "尽成",
+      "进层"
+    ],
+    "contextRequiredAliases": [
+      "进成",
+      "近成",
+      "尽成",
+      "进层"
+    ],
+    "contextWords": [
+      "任务管理器",
+      "内存占用",
+      "CPU",
+      "结束",
+      "后台",
+      "PID",
+      "残留",
+      "启动"
+    ],
+    "blacklist": [
+      "进城",
+      "晋城",
+      "金城",
+      "近程",
+      "里程",
+      "工程",
+      "教程",
+      "课程",
+      "流程",
+      "编程",
+      "远程"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_mem_usage",
+    "canonical": "内存占用",
+    "category": "win",
+    "aliases": [
+      "内纯占用",
+      "内村占用",
+      "内存站用",
+      "内存战用",
+      "内寸占用"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "泄漏",
+      "进程",
+      "任务管理器",
+      "卡顿",
+      "回收",
+      "释放",
+      "GB",
+      "MB"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_cache",
+    "canonical": "缓存",
+    "category": "win",
+    "aliases": [
+      "环存",
+      "换存",
+      "缓唇",
+      "唤存",
+      "涣存"
+    ],
+    "contextRequiredAliases": [
+      "环存",
+      "换存",
+      "缓唇",
+      "唤存",
+      "涣存"
+    ],
+    "contextWords": [
+      "清理",
+      "Redis",
+      "过期",
+      "命中",
+      "临时",
+      "目录",
+      "磁盘",
+      "浏览器"
+    ],
+    "blacklist": [
+      "生存",
+      "保存",
+      "寄存",
+      "留存",
+      "存在",
+      "内存",
+      "显存",
+      "闪存",
+      "缓冲",
+      "缓解",
+      "缓慢",
+      "幻灯"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_autostart",
+    "canonical": "开机自启",
+    "category": "win",
+    "aliases": [
+      "开机自起",
+      "开机字启",
+      "开鸡自启",
+      "开机自企",
+      "开积自启"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "注册表",
+      "启动项",
+      "任务管理器",
+      "Windows",
+      "后台",
+      "开关",
+      "快捷方式"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_shortcut_key",
+    "canonical": "快捷键",
+    "category": "win",
+    "aliases": [
+      "块捷键",
+      "快接键",
+      "快节键",
+      "快解键",
+      "快捷见"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "热键",
+      "组合键",
+      "冲突",
+      "按住",
+      "全局",
+      "绑定",
+      "自定义",
+      "键盘"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_clipboard",
+    "canonical": "剪贴板",
+    "category": "win",
+    "aliases": [
+      "剪贴版",
+      "减贴板",
+      "检贴板",
+      "简贴板",
+      "粘帖板"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "复制",
+      "粘贴",
+      "读取",
+      "写入",
+      "自动粘贴",
+      "内容",
+      "清空",
+      "历史"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_encoding",
+    "canonical": "编码",
+    "category": "win",
+    "aliases": [
+      "边码",
+      "编吗",
+      "遍码",
+      "便码",
+      "鞭码"
+    ],
+    "contextRequiredAliases": [
+      "边码",
+      "编吗",
+      "遍码",
+      "便码",
+      "鞭码"
+    ],
+    "contextWords": [
+      "UTF-8",
+      "BOM",
+      "乱码",
+      "GBK",
+      "文件",
+      "文本",
+      "解码",
+      "字符"
+    ],
+    "blacklist": [
+      "号码",
+      "密码",
+      "代码",
+      "数码",
+      "尺码",
+      "页码",
+      "条码",
+      "筹码",
+      "砝码",
+      "变卖",
+      "贬值",
+      "编造",
+      "编号",
+      "编辑",
+      "编制"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_utf8",
+    "canonical": "UTF-8",
+    "category": "win",
+    "aliases": [
+      "UTF 8",
+      "UTF8",
+      "U T F 8",
+      "尤TF8",
+      "UF8"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "编码",
+      "BOM",
+      "乱码",
+      "GBK",
+      "PowerShell",
+      "文件",
+      "字符",
+      "中文"
+    ],
+    "blacklist": [
+      "utf-16",
+      "utf-32",
+      "gbk"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_bom",
+    "canonical": "BOM",
+    "category": "win",
+    "aliases": [
+      "B O M",
+      "爆姆",
+      "波姆",
+      "包姆",
+      "BOM头"
+    ],
+    "contextRequiredAliases": [
+      "爆姆",
+      "波姆",
+      "包姆"
+    ],
+    "contextWords": [
+      "UTF-8",
+      "编码",
+      "文件头",
+      "乱码",
+      "JSON",
+      "解析",
+      "去掉",
+      "PowerShell"
+    ],
+    "blacklist": [
+      "boy",
+      "box",
+      "bob",
+      "boom",
+      "bomb",
+      "bot",
+      "dom",
+      "rom",
+      "com",
+      "mom",
+      "tom",
+      "bow",
+      "bpm",
+      "物料清单"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_archive",
+    "canonical": "压缩包",
+    "category": "win",
+    "aliases": [
+      "压琐包",
+      "压说包",
+      "鸭缩包",
+      "压缩报",
+      "压所包"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "解压",
+      "ZIP",
+      "RAR",
+      "7z",
+      "打包",
+      "下载",
+      "直链",
+      "交付"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_retranslate",
+    "canonical": "重译",
+    "category": "zh",
+    "aliases": [
+      "重一",
+      "重易",
+      "从译",
+      "宠译"
+    ],
+    "contextRequiredAliases": [
+      "重一",
+      "重易",
+      "从译",
+      "宠译"
+    ],
+    "contextWords": [
+      "翻译器",
+      "提示词",
+      "撤回",
+      "听写",
+      "模型",
+      "重新",
+      "润色",
+      "切换"
+    ],
+    "blacklist": [
+      "重意",
+      "虫蚁",
+      "崇义",
+      "重义",
+      "充溢",
+      "重疑",
+      "重衣",
+      "同意",
+      "争议",
+      "综艺",
+      "中意",
+      "转移",
+      "总共",
+      "重要",
+      "重新",
+      "重写",
+      "众议",
+      "从一",
+      "中医"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_undo",
+    "canonical": "撤回",
+    "category": "zh",
+    "aliases": [
+      "车回",
+      "扯回",
+      "彻回",
+      "撤慧"
+    ],
+    "contextRequiredAliases": [
+      "车回",
+      "扯回",
+      "彻回",
+      "撤慧"
+    ],
+    "contextWords": [
+      "误替换",
+      "防误伤",
+      "按钮",
+      "还原",
+      "撤销",
+      "重译",
+      "记录",
+      "操作"
+    ],
+    "blacklist": [
+      "测绘",
+      "策划",
+      "策会",
+      "撤退",
+      "撤销",
+      "撤离",
+      "撤换",
+      "彻查",
+      "车费",
+      "车位",
+      "侧位",
+      "社会"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_common_lib",
+    "canonical": "常用库",
+    "category": "zh",
+    "aliases": [
+      "常拥库",
+      "长用库",
+      "尝用库",
+      "常用酷",
+      "常用裤"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "提示词",
+      "术语",
+      "记忆库",
+      "收藏",
+      "模板",
+      "管理",
+      "导入",
+      "导出"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_memory_lib",
+    "canonical": "记忆库",
+    "category": "zh",
+    "aliases": [
+      "记一库",
+      "记艺库",
+      "机忆库",
+      "纪艺库",
+      "记忆酷"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "术语",
+      "热词",
+      "防误伤",
+      "词条",
+      "别名",
+      "黑名单",
+      "常用库",
+      "沉淀"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_floating_ball",
+    "canonical": "悬浮球",
+    "category": "zh",
+    "aliases": [
+      "选浮球",
+      "悬符球",
+      "悬浮求",
+      "旋浮球",
+      "玄浮球"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "桌面",
+      "浮窗",
+      "置顶",
+      "拖动",
+      "皮肤",
+      "右键",
+      "停麦",
+      "唤醒"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_hotword",
+    "canonical": "热词",
+    "category": "zh",
+    "aliases": [
+      "热瓷",
+      "惹词",
+      "热次"
+    ],
+    "contextRequiredAliases": [
+      "热瓷",
+      "惹词",
+      "热次"
+    ],
+    "contextWords": [
+      "Whisper",
+      "听写",
+      "记忆库",
+      "偏置",
+      "注入",
+      "词表",
+      "识别",
+      "术语"
+    ],
+    "blacklist": [
+      "热刺",
+      "热气",
+      "热情",
+      "热点",
+      "热门",
+      "热衷",
+      "热恋",
+      "歌词",
+      "措辞",
+      "名词",
+      "动词"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_dictation",
+    "canonical": "听写",
+    "category": "zh",
+    "aliases": [
+      "听谢",
+      "挺写",
+      "挺斜"
+    ],
+    "contextRequiredAliases": [
+      "听谢",
+      "挺写",
+      "挺斜"
+    ],
+    "contextWords": [
+      "语音",
+      "录音",
+      "停麦",
+      "识别",
+      "Whisper",
+      "SenseVoice",
+      "热词",
+      "转写"
+    ],
+    "blacklist": [
+      "停歇",
+      "亭榭",
+      "谢谢",
+      "撰写",
+      "倾斜",
+      "威胁",
+      "妥协",
+      "协调",
+      "机械",
+      "听觉",
+      "倾泻"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_danmaku",
+    "canonical": "弹幕",
+    "category": "zh",
+    "aliases": [
+      "但幕",
+      "淡幕",
+      "担幕",
+      "蛋幕",
+      "单幕"
+    ],
+    "contextRequiredAliases": [
+      "但幕",
+      "淡幕",
+      "担幕",
+      "蛋幕",
+      "单幕"
+    ],
+    "contextWords": [
+      "直播间",
+      "B站",
+      "互动",
+      "滚动",
+      "评论",
+      "提示",
+      "动态",
+      "遮挡"
+    ],
+    "blacklist": [
+      "淡漠",
+      "旦暮",
+      "弹床",
+      "弹琴",
+      "弹力",
+      "弹簧",
+      "屏幕",
+      "字幕",
+      "开幕",
+      "闭幕",
+      "落幕",
+      "序幕",
+      "银幕"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_soundcheck",
+    "canonical": "试音",
+    "category": "zh",
+    "aliases": [
+      "室音",
+      "事音",
+      "示音",
+      "试因"
+    ],
+    "contextRequiredAliases": [
+      "室音",
+      "事音",
+      "示音",
+      "试因"
+    ],
+    "contextWords": [
+      "麦克风",
+      "录音",
+      "音量",
+      "听写",
+      "语音",
+      "设备",
+      "波形",
+      "杂音"
+    ],
+    "blacklist": [
+      "死因",
+      "私银",
+      "丝印",
+      "失音",
+      "适宜",
+      "适应",
+      "私营",
+      "声音",
+      "静音",
+      "录音",
+      "噪音",
+      "杂音",
+      "语音",
+      "抖音",
+      "配音",
+      "音频",
+      "原因",
+      "阴影",
+      "视力",
+      "示意",
+      "事宜"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_anti_false_pos",
+    "canonical": "防误伤",
+    "category": "zh",
+    "aliases": [
+      "防无伤",
+      "防误商",
+      "放误伤",
+      "房误伤",
+      "防务商"
+    ],
+    "contextRequiredAliases": [
+      "防务商"
+    ],
+    "contextWords": [
+      "黑名单",
+      "护栏",
+      "记忆库",
+      "别名",
+      "撤回",
+      "同音",
+      "替换",
+      "门禁"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_normalize",
+    "canonical": "归一化",
+    "category": "zh",
+    "aliases": [
+      "规一化",
+      "贵一化",
+      "鬼一化",
+      "硅一化"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "拼音",
+      "模糊",
+      "清洗",
+      "格式",
+      "对齐",
+      "数据",
+      "分数",
+      "音素"
+    ],
+    "blacklist": [
+      "归依",
+      "皈依",
+      "归依化"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_multi_model",
+    "canonical": "多模型",
+    "category": "zh",
+    "aliases": [
+      "多魔型",
+      "多膜型",
+      "夺模型",
+      "躲模型",
+      "多模形"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "切换",
+      "路由",
+      "交叉评审",
+      "对比",
+      "兜底",
+      "降级",
+      "API",
+      "协作"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_cross_review",
+    "canonical": "交叉评审",
+    "category": "zh",
+    "aliases": [
+      "教差评审",
+      "交插评审",
+      "交叉平审",
+      "交叉屏审",
+      "焦差评审"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "多模型",
+      "盲测",
+      "复核",
+      "验收",
+      "子代理",
+      "结论",
+      "比对",
+      "打分"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_lightweight",
+    "canonical": "轻量化",
+    "category": "zh",
+    "aliases": [
+      "轻亮化",
+      "清量化",
+      "青量化",
+      "轻凉化",
+      "晴量化"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "安装包",
+      "体积",
+      "内存占用",
+      "模型",
+      "精简",
+      "加速",
+      "架构",
+      "版本"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_persistence",
+    "canonical": "持久化",
+    "category": "zh",
+    "aliases": [
+      "持九化",
+      "迟久化",
+      "池久化",
+      "齿久化",
+      "持就化"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "落盘",
+      "保存",
+      "重启",
+      "JSON",
+      "配置",
+      "记忆库",
+      "历史",
+      "数据库"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_overwrite_install",
+    "canonical": "覆盖安装",
+    "category": "zh",
+    "aliases": [
+      "副盖安装",
+      "付盖安装",
+      "复盖安装",
+      "富盖安装",
+      "覆盖按装"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "安装包",
+      "升级",
+      "静默更新",
+      "保留",
+      "配置",
+      "版本号",
+      "旧版",
+      "卸载"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_public_access",
+    "canonical": "公网访问",
+    "category": "zh",
+    "aliases": [
+      "工网访问",
+      "宫网访问",
+      "功网访问",
+      "公往访问",
+      "公望访问"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "内网穿透",
+      "直链",
+      "防火墙",
+      "端口号",
+      "HTTPS",
+      "域名",
+      "外网",
+      "安全"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_direct_link",
+    "canonical": "直链",
+    "category": "zh",
+    "aliases": [
+      "执链",
+      "职链",
+      "值链",
+      "纸链"
+    ],
+    "contextRequiredAliases": [
+      "执链",
+      "职链",
+      "值链",
+      "纸链"
+    ],
+    "contextWords": [
+      "下载",
+      "分享",
+      "安装包",
+      "压缩包",
+      "公网访问",
+      "CDN",
+      "过期",
+      "地址"
+    ],
+    "blacklist": [
+      "直连",
+      "自恋",
+      "之恋",
+      "智联",
+      "支链",
+      "直线",
+      "直流",
+      "治理",
+      "质量",
+      "智力",
+      "值班",
+      "链接",
+      "外链",
+      "断链"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_oss_repo",
+    "canonical": "开源仓库",
+    "category": "zh",
+    "aliases": [
+      "开原仓库",
+      "开元仓库",
+      "开缘仓库",
+      "开源仓酷",
+      "开圆仓库"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "GitHub",
+      "Star",
+      "源码",
+      "协议",
+      "PR",
+      "Issue",
+      "分支",
+      "调研"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_version_num",
+    "canonical": "版本号",
+    "category": "zh",
+    "aliases": [
+      "板本号",
+      "班本号",
+      "颁本号",
+      "伴本号",
+      "版本好"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "升级",
+      "发布",
+      "静默更新",
+      "安装包",
+      "覆盖安装",
+      "日志",
+      "回退",
+      "标签"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_completion_rate",
+    "canonical": "完播率",
+    "category": "creator",
+    "aliases": [
+      "玩播率",
+      "万播率",
+      "晚播率",
+      "完波率",
+      "碗播率"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "短视频",
+      "黄金三秒",
+      "钩子",
+      "流量",
+      "抖音",
+      "视频号",
+      "复盘",
+      "脚本"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_conversion_rate",
+    "canonical": "转化率",
+    "category": "creator",
+    "aliases": [
+      "专化率",
+      "砖化率",
+      "转话率",
+      "撰化率",
+      "钻化率"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "成交",
+      "下单",
+      "详情页",
+      "直播间",
+      "私域",
+      "ROI",
+      "CVR",
+      "复盘"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_repurchase_rate",
+    "canonical": "复购率",
+    "category": "creator",
+    "aliases": [
+      "副购率",
+      "付购率",
+      "富购率",
+      "服购率",
+      "负购率"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "老客",
+      "私域",
+      "客单价",
+      "GMV",
+      "会员",
+      "留存",
+      "电商",
+      "复盘"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_aov",
+    "canonical": "客单价",
+    "category": "creator",
+    "aliases": [
+      "克单价",
+      "课单价",
+      "刻单价",
+      "科单价",
+      "客但价"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "GMV",
+      "转化率",
+      "复购率",
+      "SKU",
+      "直播间",
+      "连带",
+      "定价",
+      "满减"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_ad_spend",
+    "canonical": "投流",
+    "category": "creator",
+    "aliases": [
+      "头流",
+      "投刘",
+      "透流"
+    ],
+    "contextRequiredAliases": [
+      "头流",
+      "投刘",
+      "透流"
+    ],
+    "contextWords": [
+      "千川",
+      "信息流",
+      "ROI",
+      "素材",
+      "消耗",
+      "出价",
+      "抖音",
+      "直播间"
+    ],
+    "blacklist": [
+      "头牛",
+      "偷溜",
+      "投入",
+      "投诉",
+      "投降",
+      "投资",
+      "投票",
+      "投递",
+      "偷懒",
+      "透亮",
+      "头颅",
+      "河流"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_qianchuan",
+    "canonical": "千川",
+    "category": "creator",
+    "aliases": [
+      "牵川",
+      "前川",
+      "迁川",
+      "钱川",
+      "谦川"
+    ],
+    "contextRequiredAliases": [
+      "前川",
+      "钱川"
+    ],
+    "contextWords": [
+      "巨量",
+      "抖店",
+      "投流",
+      "ROI",
+      "消耗",
+      "直播间",
+      "出价",
+      "计划"
+    ],
+    "blacklist": [
+      "山川",
+      "四川",
+      "冰川",
+      "银川",
+      "前川先生"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_info_feed",
+    "canonical": "信息流",
+    "category": "creator",
+    "aliases": [
+      "信喜流",
+      "心息流",
+      "信西流",
+      "新息流",
+      "信息刘"
+    ],
+    "contextRequiredAliases": [
+      "信息刘"
+    ],
+    "contextWords": [
+      "广告",
+      "投流",
+      "千川",
+      "素材",
+      "CTR",
+      "曝光",
+      "点击",
+      "落地页"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_hook",
+    "canonical": "钩子",
+    "category": "creator",
+    "aliases": [
+      "勾子",
+      "构子",
+      "购子"
+    ],
+    "contextRequiredAliases": [
+      "勾子",
+      "构子",
+      "购子"
+    ],
+    "contextWords": [
+      "黄金三秒",
+      "开头",
+      "完播率",
+      "脚本",
+      "痛点",
+      "留存",
+      "引流",
+      "话术"
+    ],
+    "blacklist": [
+      "狗子",
+      "沟子",
+      "扣子",
+      "豆子",
+      "猴子",
+      "桌子",
+      "椅子",
+      "柜子",
+      "盘子",
+      "稿子",
+      "勺子",
+      "刀子"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_golden_3s",
+    "canonical": "黄金三秒",
+    "category": "creator",
+    "aliases": [
+      "黄精三秒",
+      "皇金三秒",
+      "黄金3秒",
+      "黄巾三秒",
+      "黄金三苗"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "钩子",
+      "开头",
+      "完播率",
+      "脚本",
+      "短视频",
+      "留人",
+      "口播",
+      "爆款"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_talking_head",
+    "canonical": "口播",
+    "category": "creator",
+    "aliases": [
+      "口薄",
+      "口伯",
+      "扣播",
+      "抠播",
+      "寇播"
+    ],
+    "contextRequiredAliases": [
+      "口薄",
+      "口伯",
+      "扣播",
+      "抠播",
+      "寇播"
+    ],
+    "contextWords": [
+      "脚本",
+      "提词器",
+      "出镜",
+      "短视频",
+      "镜头",
+      "语速",
+      "剪映",
+      "黄金三秒"
+    ],
+    "blacklist": [
+      "口红",
+      "口罩",
+      "口音",
+      "口气",
+      "口袋",
+      "口味",
+      "口感",
+      "广播",
+      "传播",
+      "主播",
+      "直播",
+      "录播",
+      "转播"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_storyboard",
+    "canonical": "分镜",
+    "category": "creator",
+    "aliases": [
+      "分境",
+      "分敬",
+      "芬镜",
+      "纷镜",
+      "份镜"
+    ],
+    "contextRequiredAliases": [
+      "分境",
+      "分敬",
+      "芬镜",
+      "纷镜",
+      "份镜"
+    ],
+    "contextWords": [
+      "脚本",
+      "景别",
+      "画面",
+      "拍摄",
+      "运镜",
+      "机位",
+      "剪辑",
+      "转场",
+      "口播"
+    ],
+    "blacklist": [
+      "很近",
+      "很紧",
+      "狠劲",
+      "恒进",
+      "痕近",
+      "恨尽",
+      "痕迹",
+      "环境",
+      "盆景",
+      "风景",
+      "场景",
+      "背景",
+      "前景",
+      "透镜",
+      "眼镜",
+      "墨镜",
+      "滤镜"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_script",
+    "canonical": "脚本",
+    "category": "creator",
+    "aliases": [
+      "角本",
+      "胶本",
+      "脚笨",
+      "较本"
+    ],
+    "contextRequiredAliases": [
+      "角本",
+      "胶本",
+      "脚笨",
+      "较本"
+    ],
+    "contextWords": [
+      "口播",
+      "分镜",
+      "黄金三秒",
+      "钩子",
+      "拍摄",
+      "文案",
+      "短视频",
+      "直播间"
+    ],
+    "blacklist": [
+      "教本",
+      "校本",
+      "脚盆",
+      "课本",
+      "原本",
+      "样本",
+      "副本",
+      "账本",
+      "绘本",
+      "成本",
+      "根本",
+      "本质",
+      "日本",
+      "脚步",
+      "脚跟"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_subtitle",
+    "canonical": "字幕",
+    "category": "creator",
+    "aliases": [
+      "自幕",
+      "资幕",
+      "紫幕",
+      "姿幕",
+      "字目"
+    ],
+    "contextRequiredAliases": [
+      "自幕",
+      "资幕",
+      "紫幕",
+      "姿幕",
+      "字目"
+    ],
+    "contextWords": [
+      "花字",
+      "配音",
+      "剪映",
+      "对齐",
+      "时间轴",
+      "视频",
+      "口播",
+      "导出"
+    ],
+    "blacklist": [
+      "字母",
+      "子母",
+      "自募",
+      "滋木",
+      "屏幕",
+      "弹幕",
+      "开幕",
+      "闭幕",
+      "落幕",
+      "序幕",
+      "银幕",
+      "内幕",
+      "目的",
+      "目标"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_voiceover",
+    "canonical": "配音",
+    "category": "creator",
+    "aliases": [
+      "陪音",
+      "赔音",
+      "佩音",
+      "胚音",
+      "沛音"
+    ],
+    "contextRequiredAliases": [
+      "陪音",
+      "赔音",
+      "佩音",
+      "胚音",
+      "沛音"
+    ],
+    "contextWords": [
+      "字幕",
+      "剪映",
+      "音色",
+      "旁白",
+      "口播",
+      "语速",
+      "BGM",
+      "短视频"
+    ],
+    "blacklist": [
+      "陪饮",
+      "培因",
+      "录音",
+      "声音",
+      "语音",
+      "抖音",
+      "静音",
+      "噪音",
+      "音乐",
+      "音色",
+      "音量",
+      "音质",
+      "配合",
+      "配套"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_capcut_zh",
+    "canonical": "剪映",
+    "category": "creator",
+    "aliases": [
+      "简映",
+      "减映",
+      "检映",
+      "健映",
+      "见映"
+    ],
+    "contextRequiredAliases": [
+      "简映",
+      "减映",
+      "检映",
+      "健映",
+      "见映"
+    ],
+    "contextWords": [
+      "剪辑",
+      "字幕",
+      "配音",
+      "草稿",
+      "导出",
+      "卡点",
+      "模板",
+      "抖音"
+    ],
+    "blacklist": [
+      "剪影",
+      "坚硬",
+      "减音",
+      "见影",
+      "建银",
+      "简印",
+      "监印",
+      "检验",
+      "简便",
+      "简要",
+      "简介",
+      "建议",
+      "反映",
+      "倒映"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_douyin",
+    "canonical": "抖音",
+    "category": "creator",
+    "aliases": [
+      "斗音",
+      "豆音",
+      "窦音",
+      "陡音",
+      "都音"
+    ],
+    "contextRequiredAliases": [
+      "都音",
+      "窦音",
+      "陡音"
+    ],
+    "contextWords": [
+      "短视频",
+      "千川",
+      "直播间",
+      "完播率",
+      "抖店",
+      "投流",
+      "账号",
+      "爆款"
+    ],
+    "blacklist": [
+      "抖动",
+      "豆奶",
+      "豆浆",
+      "豆腐",
+      "兜里",
+      "逗你",
+      "录音",
+      "声音",
+      "语音",
+      "配音",
+      "噪音",
+      "音频",
+      "谐音",
+      "音调"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_xiaohongshu",
+    "canonical": "小红书",
+    "category": "creator",
+    "aliases": [
+      "小洪书",
+      "晓红书",
+      "小红舒",
+      "小虹书",
+      "小红叔"
+    ],
+    "contextRequiredAliases": [
+      "小红叔"
+    ],
+    "contextWords": [
+      "笔记",
+      "种草",
+      "封面",
+      "标题",
+      "图文",
+      "赞藏",
+      "博主",
+      "矩阵"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_channels_wx",
+    "canonical": "视频号",
+    "category": "creator",
+    "aliases": [
+      "试频号",
+      "室频号",
+      "事频号",
+      "视频好",
+      "视平号"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "微信",
+      "公众号",
+      "私域",
+      "直播间",
+      "完播率",
+      "转发",
+      "加热",
+      "短视频"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_bilibili",
+    "canonical": "B站",
+    "category": "creator",
+    "aliases": [
+      "逼站",
+      "毕站",
+      "壁站",
+      "必站",
+      "比站"
+    ],
+    "contextRequiredAliases": [
+      "必站",
+      "比站",
+      "壁站"
+    ],
+    "contextWords": [
+      "UP主",
+      "弹幕",
+      "三连",
+      "投稿",
+      "长视频",
+      "封面",
+      "粉丝",
+      "完播率"
+    ],
+    "blacklist": [
+      "车站",
+      "驿站",
+      "网站",
+      "站立",
+      "站点",
+      "站长",
+      "站台"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_wechat_oa",
+    "canonical": "公众号",
+    "category": "creator",
+    "aliases": [
+      "工众号",
+      "宫众号",
+      "功众号",
+      "公众好",
+      "公重号"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "微信",
+      "推文",
+      "阅读量",
+      "视频号",
+      "排版",
+      "私域",
+      "粉丝",
+      "关注"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_private_traffic",
+    "canonical": "私域",
+    "category": "creator",
+    "aliases": [
+      "司域",
+      "丝域",
+      "斯域",
+      "似域"
+    ],
+    "contextRequiredAliases": [
+      "司域",
+      "丝域",
+      "斯域",
+      "似域"
+    ],
+    "contextWords": [
+      "引流",
+      "微信",
+      "朋友圈",
+      "复购率",
+      "社群",
+      "企微",
+      "转化率",
+      "公域"
+    ],
+    "blacklist": [
+      "思域",
+      "四语",
+      "失语",
+      "私语",
+      "私欲",
+      "丝雨",
+      "死鱼",
+      "施予",
+      "诗语",
+      "师玉",
+      "公域",
+      "领域",
+      "地域",
+      "区域",
+      "域名",
+      "域外",
+      "适宜"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_traffic_gen",
+    "canonical": "引流",
+    "category": "creator",
+    "aliases": [
+      "饮流",
+      "银流",
+      "隐流",
+      "印流",
+      "莹流"
+    ],
+    "contextRequiredAliases": [
+      "饮流",
+      "银流",
+      "隐流",
+      "印流",
+      "莹流"
+    ],
+    "contextWords": [
+      "私域",
+      "钩子",
+      "导流",
+      "微信",
+      "爆款",
+      "涨粉",
+      "话术",
+      "转化率"
+    ],
+    "blacklist": [
+      "饮牛",
+      "银牛",
+      "引诱",
+      "隐忧",
+      "引路",
+      "音律",
+      "引领",
+      "引导",
+      "引起",
+      "引用",
+      "流行",
+      "流量",
+      "流畅",
+      "流程",
+      "流域"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_matrix",
+    "canonical": "矩阵",
+    "category": "creator",
+    "aliases": [
+      "句阵",
+      "聚阵",
+      "巨阵",
+      "具阵"
+    ],
+    "contextRequiredAliases": [
+      "句阵",
+      "聚阵",
+      "巨阵",
+      "具阵"
+    ],
+    "contextWords": [
+      "账号",
+      "分发",
+      "多号",
+      "抖音",
+      "小红书",
+      "混剪",
+      "批量",
+      "流量"
+    ],
+    "blacklist": [
+      "举证",
+      "剧震",
+      "巨震",
+      "拒诊",
+      "居住",
+      "拒收",
+      "拒绝",
+      "具备",
+      "距离",
+      "聚集",
+      "阵地",
+      "阵容",
+      "阵营",
+      "阵列"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_sku",
+    "canonical": "SKU",
+    "category": "creator",
+    "aliases": [
+      "S K U",
+      "艾斯凯优",
+      "艾斯K优",
+      "S Q U"
+    ],
+    "contextRequiredAliases": [
+      "S Q U"
+    ],
+    "contextWords": [
+      "SPU",
+      "规格",
+      "库存",
+      "商品",
+      "主图",
+      "定价",
+      "客单价",
+      "链接"
+    ],
+    "blacklist": [
+      "sky",
+      "ski",
+      "ask",
+      "sue",
+      "sun",
+      "sea",
+      "sum",
+      "sub",
+      "sql",
+      "sso"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_spu",
+    "canonical": "SPU",
+    "category": "creator",
+    "aliases": [
+      "S P U",
+      "艾斯皮优",
+      "艾斯P优"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "SKU",
+      "商品",
+      "款号",
+      "类目",
+      "详情页",
+      "主图",
+      "库存",
+      "上架"
+    ],
+    "blacklist": [
+      "spy",
+      "spa",
+      "cpu",
+      "gpu",
+      "sup",
+      "sun",
+      "sum",
+      "sub",
+      "sql",
+      "app"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_gmv",
+    "canonical": "GMV",
+    "category": "creator",
+    "aliases": [
+      "G M V",
+      "吉艾姆威",
+      "G M B",
+      "GM B"
+    ],
+    "contextRequiredAliases": [
+      "G M B",
+      "GM B"
+    ],
+    "contextWords": [
+      "成交额",
+      "直播间",
+      "客单价",
+      "千川",
+      "ROI",
+      "大促",
+      "电商",
+      "复盘"
+    ],
+    "blacklist": [
+      "gov",
+      "gym",
+      "give",
+      "gun",
+      "gem",
+      "gap",
+      "git",
+      "gui",
+      "gmp"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_roi",
+    "canonical": "ROI",
+    "category": "creator",
+    "aliases": [
+      "R O I",
+      "阿欧爱",
+      "阿欧艾",
+      "R O Y"
+    ],
+    "contextRequiredAliases": [
+      "R O Y"
+    ],
+    "contextWords": [
+      "投流",
+      "千川",
+      "GMV",
+      "投产比",
+      "消耗",
+      "转化率",
+      "回本",
+      "投放"
+    ],
+    "blacklist": [
+      "row",
+      "raw",
+      "roy",
+      "role",
+      "oil",
+      "run",
+      "red",
+      "rod",
+      "rip",
+      "rib"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_ctr",
+    "canonical": "CTR",
+    "category": "creator",
+    "aliases": [
+      "C T R",
+      "西T阿",
+      "C D R"
+    ],
+    "contextRequiredAliases": [
+      "C D R"
+    ],
+    "contextWords": [
+      "点击率",
+      "主图",
+      "信息流",
+      "千川",
+      "曝光",
+      "封面",
+      "CVR",
+      "素材"
+    ],
+    "blacklist": [
+      "car",
+      "cat",
+      "cut",
+      "city",
+      "ctrl",
+      "ptr",
+      "str",
+      "cdr",
+      "css",
+      "csv"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_cvr",
+    "canonical": "CVR",
+    "category": "creator",
+    "aliases": [
+      "C V R",
+      "西威阿",
+      "C B R"
+    ],
+    "contextRequiredAliases": [
+      "C B R"
+    ],
+    "contextWords": [
+      "转化率",
+      "CTR",
+      "详情页",
+      "下单",
+      "信息流",
+      "千川",
+      "客单价",
+      "复盘"
+    ],
+    "blacklist": [
+      "car",
+      "cover",
+      "core",
+      "csr",
+      "csv",
+      "cbr",
+      "css",
+      "cpu"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_detail_page",
+    "canonical": "详情页",
+    "category": "creator",
+    "aliases": [
+      "详请页",
+      "翔情页",
+      "详青页",
+      "详情夜",
+      "详情也"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "主图",
+      "卖点",
+      "转化率",
+      "SKU",
+      "电商",
+      "排版",
+      "痛点",
+      "背书"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_hero_img",
+    "canonical": "主图",
+    "category": "creator",
+    "aliases": [
+      "阻图",
+      "煮图",
+      "助图",
+      "住图"
+    ],
+    "contextRequiredAliases": [
+      "阻图",
+      "煮图",
+      "助图",
+      "住图"
+    ],
+    "contextWords": [
+      "详情页",
+      "点击率",
+      "CTR",
+      "封面",
+      "SKU",
+      "电商",
+      "卖点",
+      "测图"
+    ],
+    "blacklist": [
+      "组图",
+      "猪头",
+      "足途",
+      "租途",
+      "族图",
+      "主题",
+      "主体",
+      "主流",
+      "主角",
+      "主播",
+      "图片",
+      "地图",
+      "意图",
+      "试图",
+      "构图"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_livestream",
+    "canonical": "直播间",
+    "category": "creator",
+    "aliases": [
+      "直驳间",
+      "值播间",
+      "执播间",
+      "直播建",
+      "直播肩"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "投流",
+      "千川",
+      "话术",
+      "停留",
+      "转化率",
+      "GMV",
+      "福袋",
+      "主播"
+    ],
+    "blacklist": [],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_retro",
+    "canonical": "复盘",
+    "category": "creator",
+    "aliases": [
+      "副盘",
+      "付盘",
+      "富盘",
+      "负盘",
+      "服盘"
+    ],
+    "contextRequiredAliases": [
+      "副盘",
+      "付盘",
+      "富盘",
+      "负盘",
+      "服盘"
+    ],
+    "contextWords": [
+      "数据",
+      "直播间",
+      "完播率",
+      "转化率",
+      "ROI",
+      "总结",
+      "优化",
+      "迭代"
+    ],
+    "blacklist": [
+      "湖畔",
+      "虎斑",
+      "互判",
+      "呼盼",
+      "复习",
+      "复杂",
+      "恢复",
+      "重复",
+      "盘子",
+      "盘点",
+      "磁盘",
+      "键盘",
+      "硬盘",
+      "算盘",
+      "托盘",
+      "楼盘",
+      "大盘"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_sop",
+    "canonical": "SOP",
+    "category": "creator",
+    "aliases": [
+      "S O P",
+      "艾斯欧皮",
+      "S O B"
+    ],
+    "contextRequiredAliases": [
+      "S O B"
+    ],
+    "contextWords": [
+      "流程",
+      "标准",
+      "文档",
+      "模板",
+      "执行",
+      "验收清单",
+      "运营",
+      "培训"
+    ],
+    "blacklist": [
+      "top",
+      "pop",
+      "cop",
+      "mop",
+      "hop",
+      "soup",
+      "soap",
+      "shop",
+      "stop",
+      "soft",
+      "spot",
+      "sort",
+      "step",
+      "sob"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_kpi",
+    "canonical": "KPI",
+    "category": "creator",
+    "aliases": [
+      "K P I",
+      "开皮爱",
+      "K P 1"
+    ],
+    "contextRequiredAliases": [
+      "K P 1"
+    ],
+    "contextWords": [
+      "考核",
+      "指标",
+      "目标",
+      "OKR",
+      "绩效",
+      "GMV",
+      "完成率",
+      "季度"
+    ],
+    "blacklist": [
+      "key",
+      "keep",
+      "api",
+      "cup",
+      "kip",
+      "cap",
+      "kit",
+      "kid",
+      "kfc"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_okr",
+    "canonical": "OKR",
+    "category": "creator",
+    "aliases": [
+      "O K R",
+      "欧开阿",
+      "欧K阿"
+    ],
+    "contextRequiredAliases": [],
+    "contextWords": [
+      "目标",
+      "关键结果",
+      "KPI",
+      "复盘",
+      "对齐",
+      "季度",
+      "拆解",
+      "考核"
+    ],
+    "blacklist": [
+      "our",
+      "ok",
+      "okay",
+      "oar",
+      "order",
+      "offer",
+      "ocr",
+      "orb",
+      "orc"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_ppt",
+    "canonical": "PPT",
+    "category": "creator",
+    "aliases": [
+      "P P T",
+      "皮皮T",
+      "批批T",
+      "P P D"
+    ],
+    "contextRequiredAliases": [
+      "P P D"
+    ],
+    "contextWords": [
+      "汇报",
+      "幻灯片",
+      "模板",
+      "演示",
+      "排版",
+      "导出",
+      "PDF",
+      "Excel"
+    ],
+    "blacklist": [
+      "put",
+      "pet",
+      "pot",
+      "pat",
+      "pit",
+      "pop",
+      "pdf",
+      "php",
+      "pip",
+      "app",
+      "pad",
+      "pay",
+      "pdd"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  },
+  {
+    "id": "term_excel",
+    "canonical": "Excel",
+    "category": "creator",
+    "aliases": [
+      "艾克塞尔",
+      "埃克塞尔",
+      "Excell",
+      "Exel",
+      "X cel"
+    ],
+    "contextRequiredAliases": [
+      "X cel"
+    ],
+    "contextWords": [
+      "表格",
+      "公式",
+      "透视表",
+      "CSV",
+      "数据",
+      "导出",
+      "统计",
+      "PPT"
+    ],
+    "blacklist": [
+      "excess",
+      "except",
+      "accept",
+      "cell",
+      "axis",
+      "exit",
+      "exact",
+      "access",
+      "excelent"
+    ],
+    "caseSensitive": false,
+    "enabled": true,
+    "hitCount": 0,
+    "origin": "preset",
+    "userModified": false
+  }
+]

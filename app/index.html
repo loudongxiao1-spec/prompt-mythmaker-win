@@ -65,6 +65,7 @@
 
         <div class="entry-wrap">
           <textarea id="entryInput" class="entry-input" rows="1" placeholder="说出或输入你的想法，交给土豆姐翻译成高水准提示词…" aria-label="原句输入框" spellcheck="false" autofocus></textarea>
+          <span class="attached-habits-badge" id="attachedHabitsBadge" hidden title="本次翻译将自动融入已挂载的固定习惯，绝不弄脏原话"></span>
           <div class="thinking-dots" id="thinkingDots" aria-live="polite" hidden>
             <span class="apple-spinner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <em id="thinkingLabel">正在深度改写…</em>
@@ -125,6 +126,38 @@
         <button type="button" class="status-close" id="statusClose" aria-label="关闭提示">×</button>
       </div>
 
+      <!-- 阶段 A（译前输入完未翻译）：单行 38px 消息下方补充提示框（录音或译文展开时强制隐藏，永不与译后栏双条叠压） -->
+      <div class="action-aux-bar" id="preSupplementBar" data-phase="pre" hidden>
+        <div class="aux-left">
+          <span class="aux-title" id="preSupplementTitle" title="可在设置或点右侧铅笔自定义标题">还需要补充什么？</span>
+          <div class="aux-chips" id="preSupplementChips"></div>
+          <button type="button" class="aux-more-btn" id="preSupplementMoreBtn" hidden>+0 ▾</button>
+          <button type="button" class="aux-edit-btn" id="preSupplementEditBtn" title="自定义补充框标题或快速新增常用语" aria-label="编辑补充框">✎</button>
+        </div>
+      </div>
+
+      <!-- 向上附着弹出浮层（+N 更多补充项，限高 132px 内部滚动，绝不顶高主窗） -->
+      <div class="supplement-more-popover" id="supplementMorePopover" hidden></div>
+
+      <!-- 就地 1 行内联快编抽屉（不弹遮挡居中大窗） -->
+      <div class="supplement-quick-editor" id="supplementQuickEditor" hidden>
+        <div class="sqe-row">
+          <input type="text" id="sqeTitleInput" class="apple-input sm" placeholder="补充框标题（如：还需要补充什么？）" maxlength="16" />
+          <input type="text" id="sqeNewName" class="apple-input sm" placeholder="速增习惯短标（如：附截图）" maxlength="12" />
+          <select id="sqeNewPos" class="apple-input sm sqe-pos-sel">
+            <option value="suffix">插结尾</option>
+            <option value="prefix">插开头</option>
+            <option value="manual">仅点选</option>
+          </select>
+        </div>
+        <div class="sqe-row">
+          <input type="text" id="sqeNewContent" class="apple-input sm" placeholder="填写要自动追加的固定话术内容（只改标题可留空）…" />
+          <button type="button" class="dock-btn active-btn" id="sqeSaveBtn">保存</button>
+          <button type="button" class="dock-btn" id="sqeManageBtn" title="前往独立设置窗管理全部常用库与插槽">完整管理 ↗</button>
+          <button type="button" class="dock-btn" id="sqeCloseBtn">收起</button>
+        </div>
+      </div>
+
       <!-- 改写结果可视化工作台 -->
       <div class="result-panel" id="resultPanel" hidden>
         <div class="hairline-sep" aria-hidden="true"></div>
@@ -154,12 +187,20 @@
 
         <div class="ref-chips-bar" id="refChipsBar" hidden></div>
 
-        <!-- 快捷二次精修条 -->
-        <div class="refine-bar" id="refineBar" hidden>
-          <span class="refine-label">一键深化：</span>
-          <button type="button" class="refine-chip" data-refine="请把上面这条指令压缩得更精炼直接，保留全部硬约束与验收标准，删掉冗余解释：">✦ 更精简</button>
-          <button type="button" class="refine-chip" data-refine="请在保留原意基础上，补齐可量化验证的交付清单、边界条件与逐项验收标准：">✓ 补验收标准</button>
-          <button type="button" class="refine-chip" data-refine="请按资深系统架构师视角重新整理上述需求，明确模块边界、性能指标与回归测试要求：">⚙ 偏技术架构</button>
+        <!-- 阶段 B（译后）：单行 38px 智能融合栏（原 refineBar + 消息下方补充提示框合二为一，死守 786px 净高不拥挤） -->
+        <div class="action-aux-bar post-mode" id="refineBar" data-phase="post" hidden>
+          <div class="aux-left">
+            <span class="aux-title" id="postSupplementTitle" title="点击补充常用语，右侧可一键重译融入">还需要补充什么？</span>
+            <div class="aux-chips" id="postSupplementChips"></div>
+            <button type="button" class="aux-more-btn" id="postSupplementMoreBtn" hidden>+0 ▾</button>
+            <button type="button" class="aux-edit-btn" id="postSupplementEditBtn" title="自定义补充框标题或管理常用语" aria-label="编辑补充框">✎</button>
+          </div>
+          <div class="aux-right">
+            <span class="aux-divider" aria-hidden="true"></span>
+            <button type="button" class="refine-chip" data-refine="请把上面这条指令压缩得更精炼直接，保留全部硬约束与验收标准，删掉冗余解释：">✦ 精简</button>
+            <button type="button" class="refine-chip" data-refine="请在保留原意基础上，补齐可量化验证的交付清单、边界条件与逐项验收标准：">✓ 补验收</button>
+            <button type="button" class="refine-chip accent-retranslate" id="auxRetranslateBlendBtn" hidden title="带着刚勾选的补充常用语让模型重新融合润色">↻ 重译融入</button>
+          </div>
         </div>
 
         <footer class="result-footer">
@@ -186,6 +227,26 @@
         </footer>
       </div>
 
+      <!-- 任务七：34px 单行内联非阻塞习惯/术语捕获微胶囊（同屏最多1条，0抢焦点，12秒后自动归档待确认箱，绝不遮挡按钮） -->
+      <div class="habit-suggest-pill" id="habitSuggestPill" role="status" aria-live="polite" hidden>
+        <div class="habit-pill-main">
+          <span class="habit-pill-text" id="habitPillText"></span>
+          <div class="habit-pill-actions">
+            <button type="button" class="habit-act-btn primary" id="habitAcceptBtn">+ 加入记忆库</button>
+            <button type="button" class="habit-act-btn" id="habitEditBtn">编辑</button>
+            <button type="button" class="habit-act-btn" id="habitIgnoreBtn">不再提示</button>
+            <button type="button" class="habit-close-btn" id="habitDismissBtn" title="收进待确认习惯箱" aria-label="关闭">×</button>
+          </div>
+        </div>
+        <div class="habit-inline-editor" id="habitInlineEditor" hidden>
+          <input type="text" id="habitEditMainInput" class="apple-input sm" placeholder="标准写法 / 习惯正文" />
+          <input type="text" id="habitEditAliasInput" class="apple-input sm" placeholder="错词变体（逗号分隔，自动归一化）" />
+          <button type="button" class="dock-btn active-btn" id="habitEditSaveBtn">确认加入</button>
+          <button type="button" class="dock-btn" id="habitEditCancelBtn">取消</button>
+        </div>
+        <div class="habit-timer-bar" aria-hidden="true"><i id="habitTimerFill"></i></div>
+      </div>
+
       <!-- 底部极简悬浮 Dock -->
       <footer class="command-dock" id="commandDock">
         <div class="dock-left">
@@ -193,10 +254,10 @@
             <option value="offline">🥔 本机土豆姐</option>
             <option value="deepseek:deepseek-flash">⚡ DeepSeek V4.1</option>
             <option value="deepseek:deepseek-v4-pro">🧠 DeepSeek V4 Pro</option>
-            <option value="openai:gpt-4.1">🌐 OpenAI GPT-4.1</option>
-            <option value="openai:gpt-5-mini">🌐 OpenAI GPT-5 Mini</option>
-            <option value="openai:gpt-5.3-codex">💻 Codex GPT-5.3</option>
-            <option value="gemini:gemini-flash-latest">✨ Gemini Flash</option>
+            <option value="openai:gpt-6-luna">🌐 OpenAI GPT-6 Luna</option>
+            <option value="openai:gpt-6-sol">🌐 OpenAI GPT-6 Sol</option>
+            <option value="gemini:gemini-3.5-flash-lite">✨ Gemini 3.5 Lite</option>
+            <option value="gemini:gemini-3.1-flash-lite">✨ Gemini 3.1 Lite</option>
             <option value="claude:claude-sonnet-5-6">🎭 Claude Sonnet 5.6</option>
             <option value="open-settings">⚙ 在独立窗口配置全部模型…</option>
           </select>
@@ -217,6 +278,7 @@
           <button type="button" class="dock-btn" id="clearBtn" title="清空当前内容 (Ctrl+N)">清空</button>
           <button type="button" class="dock-icon-btn" id="settingsBtn" title="打开独立 macOS 偏好设置窗口" aria-label="打开偏好设置">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 12.75a2.75 2.75 0 1 0 0-5.5 2.75 2.75 0 0 0 0 5.5Z" stroke="currentColor" stroke-width="1.5"/><path d="M16.15 12.2a1.35 1.35 0 0 0 .27 1.49l.05.05a1.64 1.64 0 1 1-2.32 2.32l-.05-.05a1.35 1.35 0 0 0-1.49-.27 1.35 1.35 0 0 0-.82 1.24v.14a1.64 1.64 0 0 1-3.28 0v-.07a1.35 1.35 0 0 0-.88-1.24 1.35 1.35 0 0 0-1.49.27l-.05.05a1.64 1.64 0 1 1-2.32-2.32l.05-.05a1.35 1.35 0 0 0 .27-1.49 1.35 1.35 0 0 0-1.24-.82H2.64a1.64 1.64 0 0 1 0-3.28h.07a1.35 1.35 0 0 0 1.24-.88 1.35 1.35 0 0 0-.27-1.49l-.05-.05a1.64 1.64 0 1 1 2.32-2.32l.05.05a1.35 1.35 0 0 0 1.49.27h.06a1.35 1.35 0 0 0 .82-1.24V2.64a1.64 1.64 0 0 1 3.28 0v.07a1.35 1.35 0 0 0 .82 1.24 1.35 1.35 0 0 0 1.49-.27l.05-.05a1.64 1.64 0 1 1 2.32 2.32l-.05.05a1.35 1.35 0 0 0-.27 1.49v.06a1.35 1.35 0 0 0 1.24.82h.14a1.64 1.64 0 0 1 0 3.28h-.07a1.35 1.35 0 0 0-1.24.82Z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="settings-habit-dot" id="settingsHabitDot" hidden title="待确认习惯箱有新候选"></span>
           </button>
         </div>
       </footer>
@@ -416,7 +478,7 @@
         <div class="sidebar-brand">
           <img src="./assets/Avatar.png" alt="角色 Logo" class="sidebar-logo js-brand-avatar" draggable="false" />
           <div class="sidebar-brand-name">提示词翻译器</div>
-          <span class="sidebar-brand-badge" id="appVersionBadge">土豆姐版 · v6.1.0</span>
+          <span class="sidebar-brand-badge" id="appVersionBadge">土豆姐版 · v7.0.0</span>
         </div>
 
         <nav class="sidebar-nav" id="settingsTabs" role="tablist" aria-label="偏好设置分类">
@@ -431,6 +493,11 @@
           <button type="button" class="sidebar-item" role="tab" aria-selected="false" data-tab="voice">
             <span class="mac-app-icon icon-cyan" aria-hidden="true">🎙</span>
             <span>语音与仅中英</span>
+          </button>
+          <button type="button" class="sidebar-item" role="tab" aria-selected="false" data-tab="snippets">
+            <span class="mac-app-icon icon-indigo" aria-hidden="true">★</span>
+            <span>常用库与习惯</span>
+            <span class="sidebar-count-pill" id="tabHabitsBadge" hidden>0</span>
           </button>
           <button type="button" class="sidebar-item" role="tab" aria-selected="false" data-tab="window">
             <span class="mac-app-icon icon-amber" aria-hidden="true">⌘</span>
@@ -465,7 +532,24 @@
                 <strong id="activeModelTitle">当前使用：DeepSeek 官方 · deepseek-flash</strong>
                 <span id="activeModelSub">智能优先模式 · 各服务商密钥经 Windows DPAPI 独立加密</span>
               </div>
+              <button type="button" class="dock-btn active-btn" id="openModelGuideBtn" title="查看各模型支持地区（含香港分通道说明）、免费/付费与常见报错排查">地区与科普指南 ↗</button>
             </div>
+
+            <!-- 断点自适应不透明实色科普指南子视图（窄窗平滑整页切换，零透字重影与遮挡） -->
+            <div class="model-guide-view" id="modelGuideView" hidden>
+              <div class="guide-topbar">
+                <button type="button" class="dock-btn" id="closeModelGuideBtn">← 返回模型设置</button>
+                <div class="guide-filter-pills" id="guideFilterPills">
+                  <button type="button" class="tab-chip active" data-gf="all">全部</button>
+                  <button type="button" class="tab-chip" data-gf="cn">国内直连</button>
+                  <button type="button" class="tab-chip" data-gf="hk">香港可用/分通道</button>
+                </div>
+              </div>
+              <div class="guide-disclaimer" id="guideDisclaimer"></div>
+              <div class="guide-list" id="modelGuideList"></div>
+            </div>
+
+            <div class="model-form-wrap" id="modelFormWrap">
 
             <div class="provider-status-grid prov-grid-4" id="providerStatusGrid">
               <button type="button" class="prov-stat-card" data-prov="deepseek">
@@ -516,7 +600,7 @@
                 <select id="setProvider" class="native-select-hidden">
                   <option value="deepseek">DeepSeek 官方（V4.1-Flash / V4-Pro）</option>
                   <option value="openai">OpenAI / Codex 官方（Responses + Chat 双协议）</option>
-                  <option value="gemini">Google Gemini 官方（3.8 Flash / 4 系列）</option>
+                  <option value="gemini">Google Gemini 官方（3.5/3.1 Flash Lite · 支持 AQ. 密钥）</option>
                   <option value="claude">Anthropic Claude 官方（Sonnet / Opus / Haiku）</option>
                   <option value="qwen">阿里云百炼 DashScope（Qwen Max / Plus / Flash）</option>
                   <option value="kimi">月之暗面 Moonshot（Kimi K3 / K2.6）</option>
@@ -532,6 +616,7 @@
                   <button type="button" class="dock-btn danger-btn" id="clearKeyBtn" title="清空当前服务商已保存的 Key">清空</button>
                 </div>
               </div>
+              <div class="provider-quick-tip" id="providerQuickTipBanner"></div>
               <div class="mac-row">
                 <label for="setModelSelect">选择具体模型</label>
                 <div class="model-row-wrap">
@@ -581,6 +666,7 @@
                 <span class="api-test-msg" id="apiTestMsg"></span>
               </div>
             </div>
+            </div><!-- /modelFormWrap -->
           </section>
 
           <!-- 分区 2：外观与形象（4 档苹果皮肤 + 5 款 3D 液态玻璃形象 + 宽度/字号/字体排版） -->
@@ -768,12 +854,32 @@
                 <div class="glossary-test-result" id="glossaryTestResult" hidden></div>
               </div>
 
-              <!-- 词条工具栏 + 新增/编辑表单 -->
+              <!-- 词条工具栏 + 搜索筛选 + 双端同步/导出导入 -->
+              <div class="glossary-priority-note">⚡ 优先级规则：<strong>个人记忆库（您新增或改过的术语）＞ 预置/线上常用词</strong>，同名冲突永远以您的记忆库为准</div>
+              <div class="glossary-filter-row">
+                <input type="text" id="glossarySearchInput" class="apple-input sm" placeholder="搜索 220+ 术语、别名或分类…" />
+                <select id="glossaryCatFilter" class="apple-input sm gl-cat-sel">
+                  <option value="all">全部分类</option>
+                  <option value="memory">★ 个人记忆库</option>
+                  <option value="model">AI 模型</option>
+                  <option value="dev">Agent与开发</option>
+                  <option value="prompt">提示词方法</option>
+                  <option value="ui">UI与体验</option>
+                  <option value="win">Win与运维</option>
+                  <option value="creator">自媒体/电商/办公</option>
+                  <option value="zh">中文纠偏</option>
+                </select>
+              </div>
               <div class="glossary-bar">
                 <span class="glossary-count-label" id="glossaryCountLabel">已加载 0 条术语</span>
                 <div class="glossary-bar-actions">
-                  <button type="button" class="dock-btn" id="glossaryResetBtn" title="恢复默认高价值术语词库">恢复默认</button>
-                  <button type="button" class="dock-btn active-btn" id="glossaryAddBtn">+ 新增术语</button>
+                  <button type="button" class="dock-btn" id="glossarySyncOnlineBtn" title="从 GitHub 同步最新线上词库（绝不覆盖个人记忆库）">同步线上</button>
+                  <a class="dock-btn" href="/api/packs/export?target=glossary&format=json" download="glossary-pack.json" title="下载 JSON 术语包">JSON</a>
+                  <a class="dock-btn" href="/api/packs/export?target=glossary&format=csv" download="glossary-pack.csv" title="下载 Excel 可直接编辑的 CSV 词表">CSV</a>
+                  <button type="button" class="dock-btn" id="glossaryImportBtn" title="导入 JSON/CSV 词库包（合并保留现有）">导入</button>
+                  <input type="file" id="glossaryImportFile" accept=".json,.csv" hidden />
+                  <button type="button" class="dock-btn" id="glossaryResetBtn" title="恢复默认 222 条深度术语词库">恢复默认</button>
+                  <button type="button" class="dock-btn active-btn" id="glossaryAddBtn">+ 新增记忆</button>
                 </div>
               </div>
 
@@ -804,6 +910,157 @@
               </div>
 
               <div class="glossary-list" id="glossaryList"></div>
+            </div>
+          </section>
+
+          <!-- 新增分区 4：常用库与习惯（3 段式：常用语与插槽 / 消息下方补充框 / 待确认习惯箱） -->
+          <section class="settings-pane" data-pane="snippets" hidden>
+            <div class="snippets-sub-nav" id="snippetsSubTabs" role="tablist">
+              <button type="button" class="sub-seg-btn active" data-sub="library">常用语与插槽</button>
+              <button type="button" class="sub-seg-btn" data-sub="bar">消息下方补充框</button>
+              <button type="button" class="sub-seg-btn" data-sub="inbox">待确认习惯箱 <span class="sub-badge" id="inboxCountBadge" hidden>0</span></button>
+            </div>
+
+            <!-- 子页 1：常用语与插槽 -->
+            <div class="snippets-subpane" data-subpane="library">
+              <div class="mac-group-card">
+                <div class="mac-switch-row">
+                  <div class="mac-switch-copy">
+                    <strong>启用个人常用库与固定习惯自动追加</strong>
+                    <span>按位置（开头/结尾/指定插槽）自动无重复拼入，重译多次也只追加 1 次且绝不污染原话</span>
+                  </div>
+                  <label class="ios-switch-track">
+                    <input type="checkbox" class="ios-switch-input" id="setSnippetsEnabled" checked />
+                    <span class="ios-switch-thumb"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="mac-group-card">
+                <div class="snippets-toolbar">
+                  <div class="snippets-pos-filters" id="snippetsPosFilters">
+                    <button type="button" class="tab-chip active" data-pos="all">全部</button>
+                    <button type="button" class="tab-chip" data-pos="prefix">开头语</button>
+                    <button type="button" class="tab-chip" data-pos="suffix">结尾语</button>
+                    <button type="button" class="tab-chip" data-pos="anchor">指定插槽</button>
+                    <button type="button" class="tab-chip" data-pos="manual">仅点选</button>
+                  </div>
+                  <div class="glossary-bar-actions">
+                    <button type="button" class="dock-btn" id="snippetsSyncOnlineBtn" title="从 GitHub 同步线上常用库基线（保留个人条目）">同步线上</button>
+                    <a class="dock-btn" href="/api/packs/export?target=snippets&format=json" download="snippets-pack.json">导出JSON</a>
+                    <a class="dock-btn" href="/api/packs/export?target=snippets&format=md" download="snippets-pack.md">MD</a>
+                    <button type="button" class="dock-btn" id="snippetsImportBtn">导入</button>
+                    <input type="file" id="snippetsImportFile" accept=".json,.csv" hidden />
+                    <button type="button" class="dock-btn active-btn" id="snippetAddBtn">+ 新增条目</button>
+                  </div>
+                </div>
+
+                <!-- 常用语新增/编辑内联表单 -->
+                <div class="glossary-editor" id="snippetEditor" hidden>
+                  <input type="hidden" id="snEditId" />
+                  <div class="gl-edit-grid">
+                    <input type="text" id="snEditTitle" class="apple-input sm" placeholder="标题（如：多模型协作与验收）" maxlength="32" />
+                    <input type="text" id="snEditChip" class="apple-input sm" placeholder="消息下方短标（≤10字，如：多模型）" maxlength="10" />
+                    <select id="snEditPos" class="apple-input sm">
+                      <option value="suffix">插入位置：对话结尾（最常用）</option>
+                      <option value="prefix">插入位置：对话开头（角色/背景前）</option>
+                      <option value="anchor">插入位置：指定插槽（如【验收前）</option>
+                      <option value="manual">插入位置：仅消息下方手动点选</option>
+                    </select>
+                    <select id="snEditStage" class="apple-input sm">
+                      <option value="post_append">注入轨道：译后一字不差直拼（0 Token）</option>
+                      <option value="pre_translate">注入轨道：译前作为改写约束注入</option>
+                      <option value="hybrid">注入轨道：译前译后双轨生效</option>
+                    </select>
+                  </div>
+                  <div class="gl-edit-grid" id="snAnchorRow" hidden>
+                    <input type="text" id="snEditAnchor" class="apple-input sm" placeholder="指定锚点关键词（如：【验收 或 {{验收要求}}）" maxlength="48" />
+                    <select id="snEditFallback" class="apple-input sm">
+                      <option value="suffix">未找到锚点时回退至：结尾</option>
+                      <option value="prefix">未找到锚点时回退至：开头</option>
+                      <option value="skip">未找到锚点时：跳过</option>
+                    </select>
+                  </div>
+                  <textarea id="snEditContent" class="apple-input sn-textarea" rows="3" placeholder="填写要自动插入的开头语、结尾语或固定习惯正文…"></textarea>
+                  <div class="sn-check-row">
+                    <label><input type="checkbox" id="snEditAuto" checked /> 默认自动插入</label>
+                    <label><input type="checkbox" id="snEditShowChip" checked /> 显示在消息下方补充框</label>
+                    <div class="gl-edit-actions">
+                      <button type="button" class="dock-btn" id="snEditCancelBtn">取消</button>
+                      <button type="button" class="dock-btn active-btn" id="snEditSaveBtn">保存条目</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="snippets-list" id="snippetsList"></div>
+              </div>
+            </div>
+
+            <!-- 子页 2：消息下方补充框配置 -->
+            <div class="snippets-subpane" data-subpane="bar" hidden>
+              <div class="mac-group-card">
+                <div class="mac-row">
+                  <label for="setSupplementBarMode">显示时机</label>
+                  <select id="setSupplementBarMode" class="apple-input sm">
+                    <option value="both">译前 + 译后均显示（推荐）</option>
+                    <option value="post">仅翻译完成后显示</option>
+                    <option value="off">隐藏消息下方补充框</option>
+                  </select>
+                </div>
+                <div class="mac-row">
+                  <label for="setSupplementBarTitle">自定义框标题</label>
+                  <input type="text" id="setSupplementBarTitle" class="apple-input" value="还需要补充什么？" maxlength="16" placeholder="2~12字，如：还需要补充什么？ / 写代码必补：" />
+                </div>
+                <div class="mac-row">
+                  <label for="setSupplementClickAction">点击胶囊行为</label>
+                  <select id="setSupplementClickAction" class="apple-input sm">
+                    <option value="append">无损直接追加并更新剪贴板（0等待，可再点重译融入）</option>
+                    <option value="retranslate">立即带着补充内容重新融合润色</option>
+                  </select>
+                </div>
+                <div class="mac-action-row">
+                  <button type="button" class="secondary-action-btn" id="saveSupplementBarBtn">保存补充框配置</button>
+                  <button type="button" class="dock-btn" id="snippetsResetBtn">恢复默认 8 条习惯模板</button>
+                  <span class="api-test-msg" id="snippetsSaveMsg"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 子页 3：待确认习惯箱 -->
+            <div class="snippets-subpane" data-subpane="inbox" hidden>
+              <div class="mac-group-card">
+                <div class="mac-switch-row">
+                  <div class="mac-switch-copy">
+                    <strong>自动记录个人语言习惯与专业术语</strong>
+                    <span>每段话结束后纯本地异步分析（5 道日志/代码防噪闸门，0 额外大模型消耗），绝不弹窗遮挡</span>
+                  </div>
+                  <label class="ios-switch-track">
+                    <input type="checkbox" class="ios-switch-input" id="setHabitsEnabled" checked />
+                    <span class="ios-switch-thumb"></span>
+                  </label>
+                </div>
+                <div class="mac-switch-row">
+                  <div class="mac-switch-copy">
+                    <strong>主窗 34px 非阻塞轻提示微胶囊</strong>
+                    <span>发现高频新术语或固定句尾时在底栏上方轻显 12 秒（每日最多 2 次），无操作自动收入下方列表</span>
+                  </div>
+                  <label class="ios-switch-track">
+                    <input type="checkbox" class="ios-switch-input" id="setHabitsProactive" checked />
+                    <span class="ios-switch-thumb"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="mac-group-card">
+                <div class="glossary-bar">
+                  <span class="glossary-count-label" id="habitInboxSummary">暂无待确认的新术语或习惯</span>
+                  <div class="glossary-bar-actions">
+                    <button type="button" class="dock-btn" id="habitRefreshBtn">刷新</button>
+                    <button type="button" class="dock-btn danger-btn" id="habitClearAllBtn">清空全部</button>
+                  </div>
+                </div>
+                <div class="habit-inbox-list" id="habitInboxList"></div>
+              </div>
             </div>
           </section>
 
@@ -882,10 +1139,10 @@
             <div class="mac-group-card update-hero-card">
               <div class="update-head-row">
                 <div>
-                  <strong id="updStatusTitle">当前版本：v6.1.0</strong>
+                  <strong id="updStatusTitle">当前版本：v7.0.0</strong>
                   <p class="update-sub" id="updStatusSub">直连 GitHub 官方发布源，支持断点续传、SHA-256 完整性校验与无损覆盖升级（保留全部密钥、历史与术语库）。</p>
                 </div>
-                <span class="set-info-pill" id="updVersionTag">v6.1.0</span>
+                <span class="set-info-pill" id="updVersionTag">v7.0.0</span>
               </div>
 
               <div class="update-progress-wrap" id="updProgressWrap" hidden>
@@ -1092,5 +1349,6 @@
   <script src="./js/translator.js"></script>
   <script src="./js/motion-kit.js"></script>
   <script src="./js/app.js"></script>
+  <script src="./js/v7-features.js"></script>
 </body>
 </html>

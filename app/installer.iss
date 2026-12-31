@@ -3,7 +3,7 @@
 ; 权限策略：默认免管理员权限安装至 %LOCALAPPDATA%\Programs\PromptMythmaker，用户数据独立保存在 %LOCALAPPDATA%\PromptMythmaker
 
 #define MyAppName "提示词翻译器（土豆姐版）"
-#define MyAppVersion "6.2.0"
+#define MyAppVersion "7.0.0"
 #define MyAppPublisher "Prompt Mythmaker Win Edition"
 #define MyAppExeName "PromptMythmaker.exe"
 #define StagingDir "build_staging"
