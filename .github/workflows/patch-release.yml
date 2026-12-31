@@ -100,7 +100,7 @@ jobs:
             (Join-Path $unpacked 'habit_engine.py')
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed" }
 
-          & $py -B -c "import json, pathlib; p = pathlib.Path(r'$unpacked') / 'knowledge'; assert len(json.loads((p/'model_guide.json').read_text(encoding='utf-8'))['providers']) >= 8; assert len(json.loads((p/'glossary_extra_v7.json').read_text(encoding='utf-8'))['entries']) >= 190; print('KNOWLEDGE_PACKS_OK')"
+          & $py -B -c "import json, pathlib; p = pathlib.Path(r'$unpacked') / 'knowledge'; assert len(json.loads((p/'model_guide.json').read_text(encoding='utf-8'))['providers']) >= 8; gx = json.loads((p/'glossary_extra_v7.json').read_text(encoding='utf-8')); n = len(gx['entries']) if isinstance(gx, dict) else len(gx); assert n >= 190; print('KNOWLEDGE_PACKS_OK', n)"
           if ($LASTEXITCODE -ne 0) { throw "Knowledge pack validation failed" }
 
           Remove-Item (Join-Path $unpacked '__pycache__') -Recurse -Force -ErrorAction SilentlyContinue
