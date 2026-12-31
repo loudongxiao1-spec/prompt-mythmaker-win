@@ -33,6 +33,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from glossary_engine import GlossaryManager
+from net_transport import RETRYABLE_NET_ERRORS, get_network_summary, safe_http_json
 from updater import APP_VERSION, UpdateManager
 
 
@@ -247,24 +248,25 @@ PRESET_MODELS = {
         {"id": "deepseek-flash", "label": "DeepSeek-V4.1-Flash (deepseek-flash · 极速推荐)"},
         {"id": "deepseek-v4-pro", "label": "DeepSeek-V4-Pro (deepseek-v4-pro · 深度推理)"},
         {"id": "deepseek-v4-flash", "label": "DeepSeek-V4-Flash (deepseek-v4-flash · 兼容路由)"},
-        {"id": "deepseek-chat", "label": "DeepSeek Chat (deepseek-chat · 通用兼容)"},
+        {"id": "deepseek-chat", "label": "DeepSeek Chat (deepseek-chat · 兼容旧中转)"},
         {"id": "deepseek-reasoner", "label": "DeepSeek Reasoner (deepseek-reasoner · 兼容推理)"}
     ],
     "openai": [
-        {"id": "gpt-5-mini", "label": "GPT-5 Mini (gpt-5-mini · 极速性价比推荐)"},
-        {"id": "gpt-5", "label": "GPT-5 (gpt-5 · 旗舰推理)"},
-        {"id": "gpt-5.3-codex", "label": "GPT-5.3 Codex (gpt-5.3-codex · 编码专精)"},
-        {"id": "gpt-6-luna", "label": "GPT-6 Luna (gpt-6-luna · 新一代极速)"},
-        {"id": "gpt-6.3-astra", "label": "GPT-6.3 Astra (gpt-6.3-astra · 旗舰编码/推理)"},
+        {"id": "gpt-6-luna", "label": "GPT-6 Luna (gpt-6-luna · 极速性价比推荐)"},
+        {"id": "gpt-6-sol", "label": "GPT-6 Sol (gpt-6-sol · 均衡主力)"},
+        {"id": "gpt-6.3-astra", "label": "GPT-6.3 Astra (gpt-6.3-astra · 旗舰推理/编码)"},
+        {"id": "gpt-5.6-luna", "label": "GPT-5.6 Luna (gpt-5.6-luna · 轻量稳定)"},
+        {"id": "gpt-5.6-sol", "label": "GPT-5.6 Sol (gpt-5.6-sol · 稳定兼容)"},
+        {"id": "gpt-4.1-mini", "label": "GPT-4.1 Mini (gpt-4.1-mini · 兼容旧中转)"},
         {"id": "gpt-4.1", "label": "GPT-4.1 (gpt-4.1 · 兼容旧中转)"},
-        {"id": "gpt-4o-mini", "label": "GPT-4o Mini (gpt-4o-mini · 轻量兼容)"}
+        {"id": "gpt-4o-mini", "label": "GPT-4o Mini (gpt-4o-mini · 兼容旧中转)"}
     ],
     "gemini": [
-        {"id": "gemini-flash-latest", "label": "Gemini Flash 最新版 (gemini-flash-latest · 极速)"},
-        {"id": "gemini-pro-latest", "label": "Gemini Pro 最新版 (gemini-pro-latest · 强推理)"},
-        {"id": "gemini-3.8-flash", "label": "Gemini 3.8 Flash (gemini-3.8-flash · 推荐)"},
-        {"id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash Lite (gemini-3.5-flash-lite · 超轻)"},
-        {"id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash (gemini-2.5-flash · 兼容中转)"}
+        {"id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash Lite (gemini-3.5-flash-lite · 极速推荐/免费可用)"},
+        {"id": "gemini-3.1-flash-lite", "label": "Gemini 3.1 Flash Lite (gemini-3.1-flash-lite · 1.5s 超快稳定)"},
+        {"id": "gemini-flash-lite-latest", "label": "Gemini Flash-Lite 最新版 (gemini-flash-lite-latest · 动态极速)"},
+        {"id": "gemini-3-flash-preview", "label": "Gemini 3 Flash Preview (gemini-3-flash-preview · 深度平衡)"},
+        {"id": "gemini-3.7-flash", "label": "Gemini 3.7 Flash (gemini-3.7-flash · 进阶推理)"}
     ],
     "claude": [
         {"id": "claude-sonnet-5-6", "label": "Claude Sonnet 5.6 (claude-sonnet-5-6 · 平衡主力)"},
@@ -278,26 +280,27 @@ PRESET_MODELS = {
         {"id": "qwen-coder-plus", "label": "通义千问 Coder Plus (qwen-coder-plus · 代码)"}
     ],
     "kimi": [
+        {"id": "k3.2-flash", "label": "Kimi K3.2 Flash (k3.2-flash · 极速推荐)"},
         {"id": "kimi-k3", "label": "Kimi K3 (kimi-k3 · 主力旗舰)"},
-        {"id": "kimi-k3.1-pro", "label": "Kimi K3.1 Pro (kimi-k3.1-pro · 深度推理)"},
-        {"id": "kimi-k2.5", "label": "Kimi K2.5 (kimi-k2.5 · 稳定兼容)"}
+        {"id": "k3.1-pro", "label": "Kimi K3.1 Pro (k3.1-pro · 深度推理)"},
+        {"id": "kimi-k2.6", "label": "Kimi K2.6 (kimi-k2.6 · 稳定兼容)"}
     ],
     "glm": [
-        {"id": "glm-5.3", "label": "智谱 GLM-5.3 (glm-5.3 · 主力强推理)"},
         {"id": "glm-5.3-flash", "label": "智谱 GLM-5.3 Flash (glm-5.3-flash · 极速推荐)"},
-        {"id": "glm-5", "label": "智谱 GLM-5 (glm-5 · 旗舰)"},
-        {"id": "glm-4.7-flashx", "label": "智谱 GLM-4.7 FlashX (glm-4.7-flashx · 兼容轻量)"}
+        {"id": "glm-5.3", "label": "智谱 GLM-5.3 (glm-5.3 · 主力强推理)"},
+        {"id": "glm-4.5", "label": "智谱 GLM-4.5 (glm-4.5 · 稳定兼容)"},
+        {"id": "glm-4-flash", "label": "智谱 GLM-4 Flash (glm-4-flash · 免费轻量)"}
     ],
     "custom": []
 }
 
 PROVIDER_SPEC = {
     "deepseek": ("deepseekApiKey", "deepseekBaseUrl", "deepseekModel", "https://api.deepseek.com", "deepseek-flash", "DeepSeek 官方"),
-    "openai":   ("openaiApiKey",   "openaiBaseUrl",   "openaiModel",   "https://api.openai.com/v1", "gpt-5-mini", "OpenAI / Codex"),
-    "gemini":   ("geminiApiKey",   "geminiBaseUrl",   "geminiModel",   "https://generativelanguage.googleapis.com", "gemini-flash-latest", "Google Gemini"),
+    "openai":   ("openaiApiKey",   "openaiBaseUrl",   "openaiModel",   "https://api.openai.com/v1", "gpt-6-luna", "OpenAI / Codex"),
+    "gemini":   ("geminiApiKey",   "geminiBaseUrl",   "geminiModel",   "https://generativelanguage.googleapis.com", "gemini-3.5-flash-lite", "Google Gemini"),
     "claude":   ("claudeApiKey",   "claudeBaseUrl",   "claudeModel",   "https://api.anthropic.com", "claude-sonnet-5-6", "Anthropic Claude"),
     "qwen":     ("qwenApiKey",     "qwenBaseUrl",     "qwenModel",     "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus", "阿里云百炼 (Qwen)"),
-    "kimi":     ("kimiApiKey",     "kimiBaseUrl",     "kimiModel",     "https://api.moonshot.cn/v1", "kimi-k3", "月之暗面 (Kimi)"),
+    "kimi":     ("kimiApiKey",     "kimiBaseUrl",     "kimiModel",     "https://api.moonshot.cn/v1", "k3.2-flash", "月之暗面 (Kimi)"),
     "glm":      ("glmApiKey",      "glmBaseUrl",      "glmModel",      "https://open.bigmodel.cn/api/paas/v4", "glm-5.3-flash", "智谱 BigModel (GLM)"),
     "custom":   ("customApiKey",   "customBaseUrl",   "customModel",   "https://api.openai.com/v1", "", "自定义接口")
 }
@@ -306,11 +309,11 @@ DEFAULT_SETTINGS = {
     "provider": "deepseek",
     "rewriteMode": "auto",
     "deepseekApiKey": "", "deepseekBaseUrl": "https://api.deepseek.com", "deepseekModel": "deepseek-flash", "deepseekThinking": False,
-    "openaiApiKey": "",   "openaiBaseUrl": "https://api.openai.com/v1",  "openaiModel": "gpt-5-mini",
-    "geminiApiKey": "",   "geminiBaseUrl": "https://generativelanguage.googleapis.com", "geminiModel": "gemini-flash-latest",
+    "openaiApiKey": "",   "openaiBaseUrl": "https://api.openai.com/v1",  "openaiModel": "gpt-6-luna",
+    "geminiApiKey": "",   "geminiBaseUrl": "https://generativelanguage.googleapis.com", "geminiModel": "gemini-3.5-flash-lite",
     "claudeApiKey": "",   "claudeBaseUrl": "https://api.anthropic.com",  "claudeModel": "claude-sonnet-5-6",
     "qwenApiKey": "",     "qwenBaseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwenModel": "qwen-plus",
-    "kimiApiKey": "",     "kimiBaseUrl": "https://api.moonshot.cn/v1",   "kimiModel": "kimi-k3",
+    "kimiApiKey": "",     "kimiBaseUrl": "https://api.moonshot.cn/v1",   "kimiModel": "k3.2-flash",
     "glmApiKey": "",      "glmBaseUrl": "https://open.bigmodel.cn/api/paas/v4", "glmModel": "glm-5.3-flash",
     "customApiKey": "",   "customBaseUrl": "https://api.openai.com/v1",  "customModel": "", "customModelsCache": [],
     "apiKey": "",
@@ -412,6 +415,15 @@ def load_settings(include_secrets: bool = True):
             data[kf] = _dpapi_unprotect(str(data.get(kf) or ""), field_name=kf).strip()
         if (data.get("provider") or "deepseek") == "deepseek" and data.get("apiKey") and not data.get("deepseekApiKey"):
             data["deepseekApiKey"] = data["apiKey"]
+        # 老版本平滑迁移：官方域名下已下线/卡超时的旧默认模型自动升级到最新稳定默认模型
+        gem_host = (urllib.parse.urlparse(str(data.get("geminiBaseUrl") or "")).hostname or "").lower()
+        if "googleapis.com" in gem_host and str(data.get("geminiModel") or "").strip().lower() in (
+            "gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-pro-latest"
+        ):
+            data["geminiModel"] = "gemini-3.5-flash-lite"
+        oai_host = (urllib.parse.urlparse(str(data.get("openaiBaseUrl") or "")).hostname or "").lower()
+        if oai_host == "api.openai.com" and str(data.get("openaiModel") or "").strip().lower() in ("gpt-5-mini", "gpt-5"):
+            data["openaiModel"] = "gpt-6-luna"
         if not has_file:
             if not data.get("deepseekApiKey") and os.environ.get("DEEPSEEK_API_KEY"):
                 data["deepseekApiKey"] = os.environ.get("DEEPSEEK_API_KEY", "").strip()
@@ -948,56 +960,16 @@ def _is_local_base_url(base_url: str) -> bool:
         return False
 
 
-class _SafeLLMRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """受控重定向：校验目标协议/域名合法性，禁止 HTTPS 降级 HTTP，跨域跳转强制剥离全部 API Key 鉴权头"""
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        target = urllib.parse.urljoin(req.full_url, newurl)
-        validate_base_url(target)
-        orig_scheme = (urllib.parse.urlparse(req.full_url).scheme or "").lower()
-        new_scheme = (urllib.parse.urlparse(target).scheme or "").lower()
-        if orig_scheme == "https" and new_scheme != "https":
-            raise urllib.error.URLError("已拦截从 HTTPS 降级至 HTTP 的不安全重定向。")
-        new_req = super().redirect_request(req, fp, code, msg, headers, target)
-        if new_req is not None and not _same_origin(req.full_url, target):
-            for sensitive in ("Authorization", "X-Api-Key", "X-Goog-Api-Key", "Cookie"):
-                for k in list(new_req.headers.keys()):
-                    if k.lower() == sensitive.lower():
-                        new_req.headers.pop(k, None)
-                for k in list(new_req.unredirected_hdrs.keys()):
-                    if k.lower() == sensitive.lower():
-                        new_req.unredirected_hdrs.pop(k, None)
-        return new_req
-
-
-_SAFE_LLM_OPENER = urllib.request.build_opener(_SafeLLMRedirectHandler())
-_LOCAL_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SafeLLMRedirectHandler())
-MAX_LLM_RESPONSE_BYTES = 4 * 1024 * 1024
-
-
-def _safe_http_json(req: urllib.request.Request, timeout_sec: float = 75.0, label: str = "模型接口") -> dict:
-    """统一受控 HTTP JSON 请求：防跨域重定向泄 Key、本机绕过系统代理、统一 UA/identity 编码、4MB 上限与 HTML 错页保护"""
-    if not req.has_header("User-agent"):
-        req.add_header("User-Agent", f"PromptMythmaker-Win/{APP_VERSION}")
-    if not req.has_header("Accept-encoding"):
-        req.add_header("Accept-Encoding", "identity")
-    opener = _LOCAL_DIRECT_OPENER if _is_local_base_url(req.full_url) else _SAFE_LLM_OPENER
-    with opener.open(req, timeout=timeout_sec) as resp:
-        ctype = (resp.headers.get("Content-Type") or "").lower()
-        raw = resp.read(MAX_LLM_RESPONSE_BYTES + 1)
-        if len(raw) > MAX_LLM_RESPONSE_BYTES:
-            raise RuntimeError(f"{label} 返回体积异常超出 4MB 上限。")
-        text = raw.decode("utf-8", errors="replace").strip()
-    if not text:
-        raise RuntimeError(f"{label} 返回了空响应体，请检查接口地址或服务状态。")
-    if "text/html" in ctype or text[:15].lower().startswith(("<!doctype", "<html")):
-        raise RuntimeError(f"{label} 返回了网页 HTML 而非 API JSON（可能是接口地址填错或触发网关拦截）。")
-    try:
-        obj = json.loads(text)
-    except Exception:
-        raise RuntimeError(f"{label} 未返回合法 JSON 数据（响应片段：{text[:120]}）。")
-    if not isinstance(obj, dict):
-        raise RuntimeError(f"{label} 返回了非对象结构的 JSON 数据。")
-    return obj
+def _safe_http_json(req: urllib.request.Request, timeout_sec: float = 75.0, label: str = "模型接口", return_route: bool = False):
+    """统一受控 HTTP JSON 请求：实时读取 Windows 代理 + SOCKS5 + TUN/IPv4 多通道自愈、防跨域泄 Key、4MB 上限与 HTML 错页保护"""
+    return safe_http_json(
+        req,
+        timeout_sec=timeout_sec,
+        label=label,
+        url_validator=validate_base_url,
+        app_version=APP_VERSION,
+        return_route=return_route,
+    )
 
 
 def _join_api_endpoint(base_url: str, suffix: str) -> str:
@@ -1038,12 +1010,29 @@ def _gemini_native_base(base_url: str) -> str:
     return u.rstrip("/")
 
 
+def _is_geo_blocked_error(err_body: str) -> bool:
+    low = (err_body or "").lower()
+    return (
+        "user location is not supported" in low
+        or "unsupported_country_region_territory" in low
+        or "country, region, or territory not supported" in low
+        or "not available in your country" in low
+    )
+
+
+def _extract_gemini_replacement_model(err_body: str) -> str:
+    m = re.search(r"use\s+models/([a-zA-Z0-9._-]+)", err_body or "", re.I)
+    return m.group(1).strip() if m else ""
+
+
 def _format_provider_http_error(prov: str, code: int, endpoint: str, model: str, err_body: str, api_key: str = "") -> str:
     label = PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5]
     host = (urllib.parse.urlparse(endpoint or "").hostname or "").lower()
     brief = (err_body or "").strip()
-    if len(brief) > 180:
-        brief = brief[:180] + "…"
+    if len(brief) > 200:
+        brief = brief[:200] + "…"
+    if _is_geo_blocked_error(err_body):
+        return f"{label} 拒绝了当前 VPN 节点地区 (HTTP {code})：常见于香港/澳门/国内节点，请把 VPN 切换至日本、新加坡、美国或台湾节点后重试。（{brief}）"
     if code == 401:
         hint = "请检查 API Key 是否有效、未多复制空格。"
         if prov == "openai" and host == "api.openai.com":
@@ -1058,10 +1047,15 @@ def _format_provider_http_error(prov: str, code: int, endpoint: str, model: str,
     if code == 402:
         return f"{label} 账户余额不足 (HTTP 402)：请检查对应平台余额或充值状态。（{brief}）"
     if code == 403:
-        return f"{label} 权限或地区受限 (HTTP 403)：请检查该 Key 是否有权访问模型「{model}」或网络节点地区限制。（{brief}）"
+        return f"{label} 权限或地区受限 (HTTP 403)：请检查该 Key 是否有权访问模型「{model}」，或将 VPN 切换至日本/新加坡/美国节点。（{brief}）"
     if code == 404:
-        return f"{label} 模型或接口不存在 (HTTP 404)：请检查模型名「{model}」与接口地址「{endpoint}」是否匹配。（{brief}）"
+        alt = _extract_gemini_replacement_model(err_body) if prov == "gemini" else ""
+        if alt:
+            return f"{label} 模型「{model}」已对新用户下线 (HTTP 404)：官方建议改用「{alt}」，请在模型下拉框切换后重试。"
+        return f"{label} 模型或接口不存在 (HTTP 404)：请检查模型名「{model}」是否已下线，或点击右侧「拉取」获取当前 Key 真实可用模型。（{brief}）"
     if code == 429:
+        if prov == "gemini" and "quota" in (err_body or "").lower():
+            return f"{label} 当前模型「{model}」配额不足或未开付费层 (HTTP 429)：免费/普通 Key 推荐切换为「gemini-3.5-flash-lite」或「gemini-3.1-flash-lite」后重试。"
         return f"{label} 触发限流或额度耗尽 (HTTP 429)：请稍后重试或检查平台配额。（{brief}）"
     return f"{label} 接口请求失败 (HTTP {code})：{brief}"
 
@@ -1076,15 +1070,17 @@ def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, ti
         )
     clean_model = model.replace("models/", "").strip()
     native_base = _gemini_native_base(base_url)
-    endpoint = f"{native_base}/v1beta/models/{urllib.parse.quote(clean_model, safe='')}:generateContent"
+    is_official = "googleapis.com" in (urllib.parse.urlparse(native_base).hostname or "").lower()
     user_payload = _build_user_payload_text(user_input, is_retranslate, retranslate_count, previous_body)
     use_mime_json = True
     t0 = time.time()
     last_err = None
     parsed = None
     real_model = clean_model
+    switched_deprecated = False
 
     for attempt in range(3):
+        endpoint = f"{native_base}/v1beta/models/{urllib.parse.quote(clean_model, safe='')}:generateContent"
         gen_cfg = {
             "temperature": 0.55 if is_retranslate else 0.35,
             "maxOutputTokens": 8192
@@ -1102,7 +1098,7 @@ def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, ti
             headers={
                 "Content-Type": "application/json",
                 "x-goog-api-key": api_key,
-                "User-Agent": "PromptMythmaker-Win/6.0"
+                "User-Agent": f"PromptMythmaker-Win/{APP_VERSION}"
             },
             method="POST"
         )
@@ -1111,22 +1107,31 @@ def call_gemini_api(user_input: str, api_key: str, base_url: str, model: str, ti
         except urllib.error.HTTPError as e:
             err_body = ""
             try:
-                err_body = e.read().decode("utf-8", errors="replace")[:260]
+                err_body = e.read().decode("utf-8", errors="replace")[:320]
             except Exception:
                 pass
+            if _is_geo_blocked_error(err_body):
+                raise RuntimeError(_format_provider_http_error("gemini", e.code, endpoint, clean_model, err_body, api_key))
+            # 官方 404 已下线老模型时自动切换至官方推荐的新模型重试一次，避免用户卡死
+            if e.code == 404 and is_official and not switched_deprecated and attempt < 2:
+                alt = _extract_gemini_replacement_model(err_body)
+                if alt and alt != clean_model:
+                    clean_model = alt
+                    switched_deprecated = True
+                    continue
             if e.code == 400 and use_mime_json and attempt < 2:
                 use_mime_json = False
                 continue
-            if e.code in (429, 502, 503, 504) and attempt < 2:
+            if e.code in (429, 502, 503, 504) and attempt < 2 and "quota" not in err_body.lower():
                 time.sleep(1.0)
                 continue
             raise RuntimeError(_format_provider_http_error("gemini", e.code, endpoint, clean_model, err_body, api_key))
-        except (urllib.error.URLError, TimeoutError) as e:
+        except RETRYABLE_NET_ERRORS as e:
             last_err = e
             if attempt < 2:
-                time.sleep(1.0)
+                time.sleep(0.8)
                 continue
-            raise RuntimeError(f"Gemini 连接或超时失败（已重试）：{last_err}")
+            raise RuntimeError(f"Gemini 网络连接或超时失败（若使用慢思考模型请改选 gemini-3.5-flash-lite，并检查 VPN 节点）：{last_err}")
 
         real_model = resp_obj.get("modelVersion") or clean_model
         candidates = resp_obj.get("candidates") or []
@@ -1216,11 +1221,11 @@ def call_claude_api(user_input: str, api_key: str, base_url: str, model: str, ti
                 time.sleep(1.0)
                 continue
             raise RuntimeError(_format_provider_http_error("claude", e.code, endpoint, model, err_body, api_key))
-        except (urllib.error.URLError, TimeoutError) as e:
+        except RETRYABLE_NET_ERRORS as e:
             if attempt < 2:
                 time.sleep(1.0)
                 continue
-            raise RuntimeError(f"Claude 连接或超时失败：{e}")
+            raise RuntimeError(f"Claude 连接或超时失败（请检查 VPN 节点与代理）：{e}")
 
         real_model = resp_obj.get("model") or model
         blocks = resp_obj.get("content") or []
@@ -1286,7 +1291,7 @@ def call_openai_responses_api(user_input: str, api_key: str, base_url: str, mode
             method="POST"
         )
         try:
-            resp_obj = _safe_http_json(req, timeout_sec=min(timeout_sec, 45), label="OpenAI Responses")
+            resp_obj = _safe_http_json(req, timeout_sec=min(timeout_sec, 25), label="OpenAI Responses")
         except urllib.error.HTTPError as e:
             if e.code == 400 and use_json_fmt and attempt < 2:
                 use_json_fmt = False
@@ -1295,9 +1300,9 @@ def call_openai_responses_api(user_input: str, api_key: str, base_url: str, mode
                 time.sleep(1.2)
                 continue
             raise
-        except (urllib.error.URLError, TimeoutError):
-            if attempt < 2:
-                time.sleep(1.0)
+        except RETRYABLE_NET_ERRORS:
+            if attempt < 1:
+                time.sleep(0.8)
                 continue
             raise
 
@@ -1381,6 +1386,10 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
             except Exception:
                 pass
             low_err = err_body.lower()
+            if _is_geo_blocked_error(err_body):
+                raise RuntimeError(_format_provider_http_error(prov, e.code, endpoint, model, err_body, api_key))
+            if e.code in (400, 404) and prov in ("openai", "custom") and "v1/responses" in low_err:
+                return call_openai_responses_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
             # HTTP 400 三态防乒乓自适应降级
             if e.code == 400 and attempt < 4 and time.time() < deadline - 5:
                 mutated = False
@@ -1422,11 +1431,11 @@ def call_openai_compat_api(user_input: str, prov: str, api_key: str, base_url: s
                 time.sleep(1.2)
                 continue
             raise RuntimeError(_format_provider_http_error(prov, e.code, endpoint, model, err_body, api_key))
-        except (urllib.error.URLError, TimeoutError) as e:
+        except RETRYABLE_NET_ERRORS as e:
             if attempt < 4 and time.time() < deadline - 5:
                 time.sleep(1.0)
                 continue
-            raise RuntimeError(f"连接 {base_url} 超时或网络波动（已自动重试）：{e}")
+            raise RuntimeError(f"连接 {base_url} 超时或网络波动（已自动重试并切换通道）：{e}")
 
         real_model = resp_obj.get("model") or model
         choices = resp_obj.get("choices") or []
@@ -1475,21 +1484,25 @@ def call_online_llm(user_input: str, settings: dict, timeout_sec: int = 75,
         return call_gemini_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
     if prov == "claude":
         return call_claude_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
-    if prov == "openai" and ("codex" in model.lower() or model.lower().startswith("gpt-6") or model.lower().startswith("gpt-5")):
-        # OpenAI Codex / GPT-5 / GPT-6 优先走官方 Responses API；仅 401/402 直抛，中转站禁用 Responses 返回 403/404/405 等平滑回退 Chat Completions
-        try:
-            return call_openai_responses_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
-        except urllib.error.HTTPError as e:
-            if e.code in (401, 402):
-                err_b = ""
-                try:
-                    err_b = e.read().decode("utf-8", errors="replace")[:260]
-                except Exception:
-                    pass
-                ep = _join_api_endpoint(base_url, "/responses")
-                raise RuntimeError(_format_provider_http_error("openai", e.code, ep, model, err_b, api_key))
-        except Exception:
-            pass
+    if prov == "openai":
+        oai_host = (urllib.parse.urlparse(base_url).hostname or "").lower()
+        prefer_responses = ("codex" in model.lower()) or (oai_host == "api.openai.com" and (model.lower().startswith("gpt-6") or model.lower().startswith("gpt-5")))
+        if prefer_responses:
+            # 官方 GPT-5/GPT-6 或 Codex 优先走 Responses API；中转站直走 Chat Completions，避免先白等 25s
+            try:
+                return call_openai_responses_api(user_input, api_key, base_url, model, timeout_sec, is_retranslate, retranslate_count, previous_body)
+            except urllib.error.HTTPError as e:
+                if e.code in (401, 402, 403):
+                    err_b = ""
+                    try:
+                        err_b = e.read().decode("utf-8", errors="replace")[:260]
+                    except Exception:
+                        pass
+                    if e.code in (401, 402) or _is_geo_blocked_error(err_b):
+                        ep = _join_api_endpoint(base_url, "/responses")
+                        raise RuntimeError(_format_provider_http_error("openai", e.code, ep, model, err_b, api_key))
+            except Exception:
+                pass
     return call_openai_compat_api(
         user_input, prov, api_key, base_url, model,
         bool(settings.get("deepseekThinking")), timeout_sec,
@@ -1526,13 +1539,30 @@ def fetch_remote_models(patch: dict):
                 mid = str(m.get("name") or "").replace("models/", "")
                 if not mid.startswith("gemini-"):
                     continue
-                if any(x in mid for x in ("embedding", "imagen", "veo", "tts", "aqa")) or re.match(r"^gemini-1\.[05]\b", mid):
+                low_mid = mid.lower()
+                # 剔除已对新用户下线的 1.x/2.5/4-argon 以及画图/音频/TTS/转录/机器人等非纯文本改写模型
+                if (
+                    any(x in low_mid for x in ("embedding", "imagen", "image", "nano-banana", "veo", "tts", "aqa", "transcribe", "omni", "robotics", "computer-use", "customtools", "deep-research"))
+                    or re.match(r"^gemini-(?:1\.[05]|2\.0|2\.5)\b", low_mid)
+                    or low_mid == "gemini-4-argon"
+                ):
                     continue
                 disp = m.get("displayName") or mid
                 models.append({"id": mid, "label": f"{disp} ({mid})"})
+            # 将实测最快、免费/付费全通的模型置顶，避免用户盲选到慢思考或 429 付费模型
+            priority_order = [
+                "gemini-3.5-flash-lite",
+                "gemini-3.1-flash-lite",
+                "gemini-flash-lite-latest",
+                "gemini-3-flash-preview",
+                "gemini-3.7-flash",
+                "gemini-4-helium",
+            ]
+            rank = {m_id: i for i, m_id in enumerate(priority_order)}
+            models.sort(key=lambda item: (rank.get(item["id"], 999), item["id"]))
             if not models:
                 models = PRESET_MODELS["gemini"]
-            return {"ok": True, "models": models, "message": f"已实时拉取到 {len(models)} 个可用 Gemini 模型。"}
+            return {"ok": True, "models": models, "message": f"已实时拉取到 {len(models)} 个可用 Gemini 文本模型（已过滤停服与非文本模型）。"}
 
         if prov == "claude":
             url = _join_api_endpoint(base_url, "/models")
@@ -1601,7 +1631,7 @@ def test_online_connection(patch: dict):
             endpoint = f"{native_base}/v1beta/models/{urllib.parse.quote(clean_model, safe='')}:generateContent"
             payload = {
                 "contents": [{"role": "user", "parts": [{"text": "Reply JSON: {\"ok\": true}"}]}],
-                "generationConfig": {"maxOutputTokens": 256, "temperature": 0, "responseMimeType": "application/json"}
+                "generationConfig": {"maxOutputTokens": 512, "temperature": 0, "responseMimeType": "application/json"}
             }
             req = urllib.request.Request(
                 endpoint,
@@ -1609,10 +1639,10 @@ def test_online_connection(patch: dict):
                 headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
                 method="POST"
             )
-            body = _safe_http_json(req, timeout_sec=20, label="Gemini")
+            body, route_lbl = _safe_http_json(req, timeout_sec=22, label="Gemini", return_route=True)
             ms = int((time.time() - t0) * 1000)
             real_model = body.get("modelVersion") or clean_model
-            return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"Gemini 链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
+            return {"ok": True, "model": real_model, "elapsedMs": ms, "route": route_lbl, "message": f"Gemini 链路真实可用！模型：{real_model}，耗时 {ms} ms（通道：{route_lbl}）。"}
 
         if prov == "claude":
             host = (urllib.parse.urlparse(base_url).hostname or "").lower()
@@ -1634,33 +1664,44 @@ def test_online_connection(patch: dict):
                         headers=headers,
                         method="POST"
                     )
-                    body = _safe_http_json(req, timeout_sec=20, label="Claude")
+                    body, route_lbl = _safe_http_json(req, timeout_sec=20, label="Claude", return_route=True)
                     ms = int((time.time() - t0) * 1000)
                     real_model = body.get("model") or model
-                    return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"Claude 链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
+                    return {"ok": True, "model": real_model, "elapsedMs": ms, "route": route_lbl, "message": f"Claude 链路真实可用！模型：{real_model}，耗时 {ms} ms（通道：{route_lbl}）。"}
                 except urllib.error.HTTPError as ce:
                     if is_official or ce.code not in (404, 405):
                         raise
 
-        if prov == "openai" and ("codex" in model.lower() or model.lower().startswith("gpt-6") or model.lower().startswith("gpt-5")):
-            try:
-                endpoint = _join_api_endpoint(base_url, "/responses")
-                payload = {"model": model, "input": "ping", "max_output_tokens": 64}
-                req = urllib.request.Request(
-                    endpoint,
-                    data=json.dumps(payload).encode("utf-8"),
-                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
-                    method="POST"
-                )
-                body = _safe_http_json(req, timeout_sec=20, label="OpenAI Responses")
-                ms = int((time.time() - t0) * 1000)
-                real_model = body.get("model") or model
-                return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"OpenAI Responses 链路可用！模型：{real_model}，耗时 {ms} ms。"}
-            except urllib.error.HTTPError as e:
-                if e.code in (401, 402):
-                    raise
-            except Exception:
-                pass
+        if prov == "openai":
+            oai_host = (urllib.parse.urlparse(base_url).hostname or "").lower()
+            prefer_responses = ("codex" in model.lower()) or (oai_host == "api.openai.com" and (model.lower().startswith("gpt-6") or model.lower().startswith("gpt-5")))
+            if prefer_responses:
+                try:
+                    endpoint = _join_api_endpoint(base_url, "/responses")
+                    payload = {"model": model, "input": "ping", "max_output_tokens": 64}
+                    req = urllib.request.Request(
+                        endpoint,
+                        data=json.dumps(payload).encode("utf-8"),
+                        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                        method="POST"
+                    )
+                    body, route_lbl = _safe_http_json(req, timeout_sec=20, label="OpenAI Responses", return_route=True)
+                    ms = int((time.time() - t0) * 1000)
+                    real_model = body.get("model") or model
+                    return {"ok": True, "model": real_model, "elapsedMs": ms, "route": route_lbl, "message": f"OpenAI Responses 链路可用！模型：{real_model}，耗时 {ms} ms（通道：{route_lbl}）。"}
+                except urllib.error.HTTPError as e:
+                    if e.code in (401, 402):
+                        raise
+                    if e.code == 403:
+                        eb_check = ""
+                        try:
+                            eb_check = e.read().decode("utf-8", errors="replace")[:260]
+                        except Exception:
+                            pass
+                        if _is_geo_blocked_error(eb_check):
+                            return {"ok": False, "message": _format_provider_http_error("openai", 403, endpoint, model, eb_check, api_key)}
+                except Exception:
+                    pass
 
         endpoint = _join_api_endpoint(base_url, "/chat/completions")
         is_new_openai = _is_openai_reasoning_or_new_model(prov, model)
@@ -1698,7 +1739,7 @@ def test_online_connection(patch: dict):
                 method="POST"
             )
             try:
-                body = _safe_http_json(req, timeout_sec=18, label=PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5])
+                body, route_lbl = _safe_http_json(req, timeout_sec=18, label=PROVIDER_SPEC.get(prov, PROVIDER_SPEC["deepseek"])[5], return_route=True)
                 break
             except urllib.error.HTTPError as e:
                 if e.code == 400 and attempt < 4:
@@ -1707,6 +1748,18 @@ def test_online_connection(patch: dict):
                         eb = e.read().decode("utf-8", errors="replace").lower()
                     except Exception:
                         pass
+                    if _is_geo_blocked_error(eb):
+                        return {"ok": False, "message": _format_provider_http_error(prov, 400, endpoint, model, eb, api_key)}
+                    if prov in ("openai", "custom") and "v1/responses" in eb:
+                        ep_r = _join_api_endpoint(base_url, "/responses")
+                        req_r = urllib.request.Request(
+                            ep_r,
+                            data=json.dumps({"model": model, "input": "ping", "max_output_tokens": 64}).encode("utf-8"),
+                            headers=headers,
+                            method="POST"
+                        )
+                        body, route_lbl = _safe_http_json(req_r, timeout_sec=18, label="OpenAI Responses", return_route=True)
+                        break
                     mutated = False
                     if ("max_tokens" in eb or "max_completion_tokens" in eb):
                         for nxt in ("max_completion", "max_tokens", "none"):
@@ -1743,16 +1796,35 @@ def test_online_connection(patch: dict):
                 raise
         ms = int((time.time() - t0) * 1000)
         real_model = body.get("model") or model
-        return {"ok": True, "model": real_model, "elapsedMs": ms, "message": f"链路真实可用！模型：{real_model}，耗时 {ms} ms。"}
+        return {"ok": True, "model": real_model, "elapsedMs": ms, "route": route_lbl, "message": f"链路真实可用！模型：{real_model}，耗时 {ms} ms（通道：{route_lbl}）。"}
     except urllib.error.HTTPError as e:
         err_text = ""
         try:
-            err_text = e.read().decode("utf-8", errors="replace")[:260]
+            err_text = e.read().decode("utf-8", errors="replace")[:320]
         except Exception:
             pass
-        return {"ok": False, "message": _format_provider_http_error(prov, e.code, endpoint, model, err_text, api_key)}
+        res = {"ok": False, "message": _format_provider_http_error(prov, e.code, endpoint, model, err_text, api_key)}
+        # 404 模型不可用或 Gemini 免费层 429 时，自动给出可直接切换的推荐可用模型
+        if e.code == 404 and prov == "gemini":
+            alt = _extract_gemini_replacement_model(err_text) or "gemini-3.5-flash-lite"
+            res["suggestedModel"] = alt
+        elif e.code == 429 and prov == "gemini" and "quota" in err_text.lower() and model != "gemini-3.5-flash-lite":
+            res["suggestedModel"] = "gemini-3.5-flash-lite"
+        elif e.code == 404 and prov in ("openai", "custom", "qwen", "kimi", "glm"):
+            try:
+                fm = fetch_remote_models(patch or {})
+                if fm.get("ok") and fm.get("models"):
+                    chat_first = next((x["id"] for x in fm["models"] if not any(b in x["id"].lower() for b in ("embed", "whisper", "tts", "dall", "moderation", "realtime", "audio"))), fm["models"][0]["id"])
+                    res["suggestedModel"] = chat_first
+                    res["models"] = fm["models"]
+                    res["message"] += f" 已自动探测到当前 Key 可用模型，建议切换为「{chat_first}」。"
+            except Exception:
+                pass
+        return res
     except Exception as e:
-        return {"ok": False, "message": f"连接失败：{e}"}
+        net_info = get_network_summary(endpoint)
+        routes_txt = " → ".join(r["label"] for r in net_info.get("routes", [])[:3])
+        return {"ok": False, "message": f"连接失败：{e}（当前网络通道：{routes_txt}；如使用代理请检查 VPN 节点与代理端口）"}
 
 
 # -------------------- 本地高精度实时语音识别（仅中英硬过滤 + 采集推理线程解耦） --------------------

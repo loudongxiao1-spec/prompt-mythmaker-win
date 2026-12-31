@@ -28,6 +28,7 @@ $topFiles = @(
   'WebView2Loader.dll',
   'backend.py',
   'glossary_engine.py',
+  'net_transport.py',
   'updater.py',
   'index.html',
   'README.md'
@@ -44,7 +45,7 @@ foreach ($d in @('assets', 'css', 'js')) {
 Remove-Item (Join-Path $staging 'assets\Avatar_legacy_v2.png') -Force -ErrorAction SilentlyContinue
 
 # 写入无 BOM UTF-8 安装版标志
-[System.IO.File]::WriteAllText((Join-Path $staging 'installed.flag'), "installed=6.1.0-win`n", [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText((Join-Path $staging 'installed.flag'), "installed=6.2.0-win`n", [System.Text.UTF8Encoding]::new($false))
 
 Write-Host '=== 2. 复制精简便携 Python 运行时（剥离非运行冗余包） ==='
 $pySrc = Join-Path $root 'runtime\python'
@@ -114,10 +115,10 @@ Write-Host '=== 5. 调用 Inno Setup 6.7.3 编译单文件安装包 ==='
 & $iscc (Join-Path $root 'installer.iss')
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup 编译失败 (code=$LASTEXITCODE)" }
 
-$exePath = Join-Path $dist 'PromptMythmaker-Setup-v6.1.0-win64.exe'
+$exePath = Join-Path $dist 'PromptMythmaker-Setup-v6.2.0-win64.exe'
 $fi = Get-Item $exePath
 $hash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash.ToUpper()
 Write-Host "INSTALLER_OK: $($fi.FullName)"
 Write-Host "INSTALLER_MB: $([math]::Round($fi.Length / 1MB, 2)) MB"
 Write-Host "INSTALLER_SHA256: $hash"
-[System.IO.File]::WriteAllText((Join-Path $dist 'SHA256.txt'), "$hash  PromptMythmaker-Setup-v6.1.0-win64.exe`n", [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText((Join-Path $dist 'SHA256.txt'), "$hash  PromptMythmaker-Setup-v6.2.0-win64.exe`n", [System.Text.UTF8Encoding]::new($false))

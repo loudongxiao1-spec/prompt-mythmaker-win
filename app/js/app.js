@@ -295,13 +295,13 @@
     openai: {
       label: 'OpenAI / Codex', keyLabel: 'OpenAI API Key',
       keyField: 'openaiApiKey', urlField: 'openaiBaseUrl', modelField: 'openaiModel', hasKeyField: 'hasOpenAIKey',
-      defaultUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-5-mini',
+      defaultUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-6-luna',
       dotId: 'provDotOpenai', subId: 'provSubOpenai'
     },
     gemini: {
       label: 'Google Gemini', keyLabel: 'Gemini API Key',
       keyField: 'geminiApiKey', urlField: 'geminiBaseUrl', modelField: 'geminiModel', hasKeyField: 'hasGeminiKey',
-      defaultUrl: 'https://generativelanguage.googleapis.com', defaultModel: 'gemini-flash-latest',
+      defaultUrl: 'https://generativelanguage.googleapis.com', defaultModel: 'gemini-3.5-flash-lite',
       dotId: 'provDotGemini', subId: 'provSubGemini'
     },
     claude: {
@@ -348,8 +348,8 @@
     settings: {
       provider: 'deepseek', rewriteMode: 'auto',
       deepseekApiKey: '', deepseekBaseUrl: 'https://api.deepseek.com', deepseekModel: 'deepseek-flash', deepseekThinking: false,
-      openaiApiKey: '', openaiBaseUrl: 'https://api.openai.com/v1', openaiModel: 'gpt-4.1',
-      geminiApiKey: '', geminiBaseUrl: 'https://generativelanguage.googleapis.com', geminiModel: 'gemini-flash-latest',
+      openaiApiKey: '', openaiBaseUrl: 'https://api.openai.com/v1', openaiModel: 'gpt-6-luna',
+      geminiApiKey: '', geminiBaseUrl: 'https://generativelanguage.googleapis.com', geminiModel: 'gemini-3.5-flash-lite',
       claudeApiKey: '', claudeBaseUrl: 'https://api.anthropic.com', claudeModel: 'claude-sonnet-5-6',
       qwenApiKey: '', qwenBaseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', qwenModel: 'qwen-plus',
       kimiApiKey: '', kimiBaseUrl: 'https://api.moonshot.cn/v1', kimiModel: 'kimi-k3',
@@ -3824,9 +3824,39 @@
       });
       const data = await resp.json();
       if (seq !== testApiSeq) return;
+      if (data && Array.isArray(data.models) && data.models.length) {
+        state.presets[prov] = data.models;
+        if (prov === 'custom') state.settings.customModelsCache = data.models.slice(0, 60);
+      }
       if (setProvider.value === prov) {
-        apiTestMsg.textContent = data.message || (data.ok ? '测试通过' : '测试失败');
-        apiTestMsg.className = 'api-test-msg ' + (data.ok ? 'ok' : 'err');
+        if (data && data.ok) {
+          // 测试链路通过后自动落盘并同步至主浮窗，彻底消除“测试通过但直接关窗未保存”的踩坑
+          apiTestMsg.textContent = (data.message || '测试通过') + ' 正在自动保存同步…';
+          apiTestMsg.className = 'api-test-msg ok';
+          await saveCurrentSettings();
+          if (seq === testApiSeq && setProvider.value === prov) {
+            apiTestMsg.textContent = (data.message || '测试通过') + ' 已自动保存并生效！';
+            apiTestMsg.className = 'api-test-msg ok';
+          }
+        } else {
+          if (data && data.suggestedModel) {
+            const meta = PROVIDER_META[prov];
+            if (meta) {
+              state.settings[meta.modelField] = data.suggestedModel;
+              renderProviderFields(prov, data.models || state.presets[prov]);
+              setModel.value = data.suggestedModel;
+              if (setModelSelect) {
+                setModelSelect.value = data.suggestedModel;
+                syncAppleSelectDisplay(setModelSelect);
+              }
+            }
+            apiTestMsg.textContent = `${data.message || '模型不可用'} 已为您自动填入推荐模型「${data.suggestedModel}」，请直接再点一次「测试链路」即可生效！`;
+            apiTestMsg.className = 'api-test-msg err';
+          } else {
+            apiTestMsg.textContent = (data && data.message) || '测试失败';
+            apiTestMsg.className = 'api-test-msg err';
+          }
+        }
       }
       MK.setButtonState(testApiBtn, data.ok ? 'done' : 'idle');
       setTimeout(() => { if (seq === testApiSeq) MK.setButtonState(testApiBtn, 'idle'); }, 2400);

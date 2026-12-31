@@ -25,7 +25,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-APP_VERSION = "6.1.0"
+from net_transport import open_with_smart_routes
+
+APP_VERSION = "6.2.0"
 GITHUB_REPO = "loudongxiao1-spec/prompt-mythmaker-win"
 GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 GITHUB_RELEASES_LATEST_WEB = f"https://github.com/{GITHUB_REPO}/releases/latest"
@@ -132,6 +134,20 @@ def _build_update_opener(allow_loopback: bool = False, follow_redirects: bool = 
     return urllib.request.build_opener(*handlers)
 
 
+def _open_update_url(req: urllib.request.Request, allow_loopback: bool = False, follow_redirects: bool = True, timeout: float = 15.0):
+    if allow_loopback:
+        opener = _build_update_opener(allow_loopback=True, follow_redirects=follow_redirects)
+        return opener.open(req, timeout=timeout)
+    redir = _SafeUpdateRedirectHandler(allow_loopback=False) if follow_redirects else _NoRedirectHandler()
+    resp, _route = open_with_smart_routes(
+        req,
+        timeout_sec=timeout,
+        custom_redirect_handler=redir,
+        app_version=APP_VERSION,
+    )
+    return resp
+
+
 def _compute_file_sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fp:
@@ -203,12 +219,11 @@ class UpdateManager:
     def _fetch_sha256_text(self, url: str) -> str:
         try:
             valid = _validate_download_url(url, allow_loopback=self._allow_loopback)
-            opener = _build_update_opener(allow_loopback=self._allow_loopback, follow_redirects=True)
             req = urllib.request.Request(valid, headers={
                 "User-Agent": f"PromptMythmaker-Win/{self.current_version}",
                 "Accept-Encoding": "identity"
             })
-            with opener.open(req, timeout=12) as resp:
+            with _open_update_url(req, allow_loopback=self._allow_loopback, follow_redirects=True, timeout=15) as resp:
                 raw = resp.read(4096).decode("utf-8-sig", errors="replace")
             return _extract_sha256_hex(raw)
         except Exception:
@@ -260,13 +275,12 @@ class UpdateManager:
 
     def _fallback_check_via_web_redirect(self) -> dict:
         """当 GitHub REST API 遭遇匿名 403 限流时，通过 releases/latest 302 Location 拿到最新版本号并拼标准直链"""
-        opener = _build_update_opener(allow_loopback=False, follow_redirects=False)
         req = urllib.request.Request(GITHUB_RELEASES_LATEST_WEB, headers={
             "User-Agent": f"PromptMythmaker-Win/{self.current_version}"
         })
         loc = ""
         try:
-            with opener.open(req, timeout=12) as resp:
+            with _open_update_url(req, allow_loopback=False, follow_redirects=False, timeout=15) as resp:
                 loc = resp.headers.get("Location") or ""
         except urllib.error.HTTPError as e:
             if e.code in (301, 302, 303, 307, 308):
@@ -279,9 +293,8 @@ class UpdateManager:
         tag = m.group(1)
         ver = tag.lstrip("vV")
         sha_url = f"https://github.com/{GITHUB_REPO}/releases/download/{tag}/SHA256.txt"
-        sha_opener = _build_update_opener(allow_loopback=False, follow_redirects=True)
         sha_req = urllib.request.Request(sha_url, headers={"User-Agent": f"PromptMythmaker-Win/{self.current_version}"})
-        with sha_opener.open(sha_req, timeout=12) as resp:
+        with _open_update_url(sha_req, allow_loopback=False, follow_redirects=True, timeout=15) as resp:
             sha_raw = resp.read(4096).decode("utf-8-sig", errors="replace").strip()
         sha256 = _extract_sha256_hex(sha_raw)
         fname_m = re.search(r"([A-Za-z0-9._-]+\.exe)", sha_raw)
@@ -311,14 +324,13 @@ class UpdateManager:
         info = None
         try:
             _validate_download_url(api_url, allow_loopback=self._allow_loopback)
-            opener = _build_update_opener(allow_loopback=self._allow_loopback, follow_redirects=True)
             req = urllib.request.Request(api_url, headers={
                 "Accept": "application/vnd.github+json",
                 "User-Agent": f"PromptMythmaker-Win/{self.current_version}",
                 "Accept-Encoding": "identity"
             })
             try:
-                with opener.open(req, timeout=12) as resp:
+                with _open_update_url(req, allow_loopback=self._allow_loopback, follow_redirects=True, timeout=15) as resp:
                     raw = resp.read(512 * 1024).decode("utf-8", errors="replace")
                 rel = json.loads(raw)
                 if not isinstance(rel, dict):
@@ -462,9 +474,8 @@ class UpdateManager:
                 if etag:
                     headers["If-Range"] = etag
 
-            opener = _build_update_opener(allow_loopback=self._allow_loopback, follow_redirects=True)
             req = urllib.request.Request(dl_url, headers=headers)
-            with opener.open(req, timeout=25) as resp:
+            with _open_update_url(req, allow_loopback=self._allow_loopback, follow_redirects=True, timeout=30) as resp:
                 status_code = getattr(resp, "status", 200)
                 content_range = resp.headers.get("Content-Range") or ""
                 resp_etag = resp.headers.get("ETag") or ""
