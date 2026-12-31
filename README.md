@@ -47,7 +47,7 @@
 ### 方式一：直接下载安装包（推荐普通用户）
 直接从 [Releases v6.0.0](https://github.com/loudongxiao1-spec/prompt-mythmaker-win/releases/tag/v6.0.0) 下载 `PromptMythmaker-Setup-v6.0-win64.exe`（646.28 MB，内置精简 Python 运行时与双离线中英语音模型），双击 30 秒即可免管理员权限安装使用。
 
-- **SHA-256**：`3112364839C9AAAD1862A5378F0DA47E241CFB7EB458E5D84D78990B693A75A3`
+- **SHA-256**：`ADD0B244590D59E141D1DF67DC622F60D97DF412F92C060167879B04DDD207DE`
 
 ### 方式二：从源码本地运行（适合开发者）
 1. 克隆仓库并安装 Python 3.10+ 依赖：
@@ -73,3 +73,4 @@
 
 - 本仓库源码基于 **MIT License** 开源，欢迎 Star、Fork、提 Issue 与 PR。
 - 致敬原作者 **do同学** 的开源项目与提示词方法论灵感（**macOS 苹果电脑原版仓库**：https://github.com/do-tongxue/prompt-mythmaker ）；13 条方法论参考自 [poteto.fyi/prompts](https://poteto.fyi/prompts/)。
+
