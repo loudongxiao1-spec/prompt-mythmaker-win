@@ -15,7 +15,7 @@
 ## 立即下载
 
 - **Windows 10 (1809+) / Windows 11 64 位安装包**：[下载 PromptMythmaker-Setup-v7.0.2-win64.exe](https://github.com/loudongxiao1-spec/prompt-mythmaker-win/releases/download/v7.0.2/PromptMythmaker-Setup-v7.0.2-win64.exe)
-- **SHA-256**：`0000000000000000000000000000000000000000000000000000000000000000`
+- **SHA-256**：`77503599D7D4CB8FE1B67B8D810111B7E451D3B07CE0042196C932F3FC0EFDA4`
 - **安装与模型科普指南**：[docs/install-guide.md](docs/install-guide.md)
 - **独立词库与常用习惯包**：[packs/glossary-pack.json](packs/glossary-pack.json) | [packs/glossary-pack.csv](packs/glossary-pack.csv) | [packs/glossary-pack.md](packs/glossary-pack.md) | [packs/snippets-pack.json](packs/snippets-pack.json)
 
