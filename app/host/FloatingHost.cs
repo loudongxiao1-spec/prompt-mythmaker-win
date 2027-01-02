@@ -1248,6 +1248,10 @@ namespace PromptMythmakerHost
             else if (avatarId == "shiba") file = "avatar_shiba.png";
             else if (avatarId == "bot") file = "avatar_bot.png";
             else if (avatarId == "fox") file = "avatar_fox.png";
+            else if (avatarId == "labubu_pink") file = "avatar_labubu_pink.png";
+            else if (avatarId == "labubu_mint") file = "avatar_labubu_mint.png";
+            else if (avatarId == "collie") file = "avatar_collie.png";
+            else if (avatarId == "husky") file = "avatar_husky.png";
             string full = Path.Combine(_rootDir, "assets", file);
             return File.Exists(full) ? full : Path.Combine(_rootDir, "assets", "Avatar.png");
         }

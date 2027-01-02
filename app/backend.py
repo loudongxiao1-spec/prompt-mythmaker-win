@@ -607,7 +607,7 @@ def save_settings(patch: dict):
             elif k == "skin":
                 data[k] = v if v in ("midnight", "daylight", "amber", "graphite") else "midnight"
             elif k == "avatar":
-                data[k] = v if v in ("potato", "cat", "shiba", "bot", "fox") else "potato"
+                data[k] = v if v in ("potato", "cat", "shiba", "bot", "fox", "labubu_pink", "labubu_mint", "collie", "husky") else "potato"
             elif k == "windowWidthPreset":
                 data[k] = v if v in ("compact", "standard", "wide") else "standard"
             elif k == "fontSizePreset":

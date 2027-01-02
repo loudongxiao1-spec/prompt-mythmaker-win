@@ -238,7 +238,7 @@
 
   const PANE_META = {
     model: { title: '模型与 API', desc: '支持 8 大主流大模型与自定义接口，各自提供独立具体模型选择框与 Windows DPAPI 本地加密' },
-    appearance: { title: '外观与形象', desc: '4 档苹果 HIG 液态玻璃皮肤、5 款 3D 液态玻璃角色形象，以及宽度、字号与字体排版统一配置' },
+    appearance: { title: '外观与形象', desc: '4 档苹果 HIG 液态玻璃皮肤、9 款 3D 液态玻璃角色形象，以及宽度、字号与字体排版统一配置' },
     voice: { title: '语音与仅中英', desc: '已锁定中英双语纯净识别，自动拦截日文/粤语，内置 222 条术语记忆库（个人记忆库优先）' },
     snippets: { title: '常用库与习惯', desc: '管理开头语、结尾语、指定位置插槽、消息下方补充框与自动捕获的待确认习惯箱' },
     window: { title: '浮窗与数据', desc: '管理桌面交互习惯、低内存省电模式、全局快捷键以及本地历史数据导出' },
@@ -281,7 +281,11 @@
     cat: './assets/avatar_cat.png',
     shiba: './assets/avatar_shiba.png',
     bot: './assets/avatar_bot.png',
-    fox: './assets/avatar_fox.png'
+    fox: './assets/avatar_fox.png',
+    labubu_pink: './assets/avatar_labubu_pink.png',
+    labubu_mint: './assets/avatar_labubu_mint.png',
+    collie: './assets/avatar_collie.png',
+    husky: './assets/avatar_husky.png'
   };
 
   const WINDOW_WIDTH_MAP = { compact: 740, standard: 796, wide: 920 };
