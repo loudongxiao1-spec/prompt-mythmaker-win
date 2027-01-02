@@ -131,19 +131,18 @@ html:not(.floating-host) .host-only { display: none !important; }
   --lg-deg: 135deg; --lg-s1: 33%; --lg-s2: 66%; --lg-a1: 0.28; --lg-a2: 0.56;
   position: relative; border-radius: var(--radius-window);
   background: var(--surface-glass);
-  backdrop-filter: blur(32px) saturate(180%); -webkit-backdrop-filter: blur(32px) saturate(180%);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.46), 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0.5px rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(18px) saturate(145%); -webkit-backdrop-filter: blur(18px) saturate(145%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.44), 0 4px 12px rgba(0, 0, 0, 0.26), inset 0 1px 0.5px rgba(255, 255, 255, 0.24);
   overflow: hidden; isolation: isolate;
 }
 
 .translator-card {
   position: relative;
   width: var(--card-width, min(796px, 100%)); max-width: 100%;
-  backdrop-filter: url(#lg-main-filter) blur(32px) saturate(180%);
   transition: width 260ms var(--ease-out);
 }
-.settings-shell { backdrop-filter: url(#lg-settings-filter) blur(32px) saturate(180%); }
-.history-shell  { backdrop-filter: url(#lg-history-filter) blur(32px) saturate(180%); }
+.settings-shell { /* 纯硬件轻量磨砂，严禁挂载 SVG feDisplacementMap 滤镜防止 Win10 DWM 卡死 */ }
+.history-shell  { /* 纯硬件轻量磨砂，严禁挂载 SVG feDisplacementMap 滤镜防止 Win10 DWM 卡死 */ }
 
 .aurora-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: 0.94; }
 .aurora-canvas.aurora-fallback {
@@ -157,26 +156,26 @@ html:not(.floating-host) .host-only { display: none !important; }
   position: absolute; inset: 0; border-radius: inherit; padding: 1.25px; pointer-events: none; z-index: 7;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
-  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.28) inset;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.26) inset;
   background: linear-gradient(var(--lg-deg), rgba(255,255,255,0.04) 0%, rgba(255,255,255,var(--lg-a1)) var(--lg-s1), rgba(255,255,255,var(--lg-a2)) var(--lg-s2), rgba(255,255,255,0.04) 100%);
 }
-.lg-rim-a { mix-blend-mode: screen; opacity: 0.34; }
-.lg-rim-b { mix-blend-mode: overlay; opacity: 0.90; }
+.lg-rim-a { opacity: 0.28; }
+.lg-rim-b { opacity: 0.55; }
 
 .ui-border-beam {
   pointer-events: none; position: absolute; inset: 0; z-index: 8; border-radius: inherit; border: 1.5px solid transparent;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
-  opacity: 0.72; transition: opacity 260ms ease;
+  opacity: 0; transition: opacity 260ms ease;
 }
 .translator-card.is-active-glow .ui-border-beam { opacity: 1; }
 .ui-border-beam__spot {
   position: absolute; width: 118px; aspect-ratio: 1;
   background: linear-gradient(to left, rgba(245,185,130,0.9), rgba(126,196,255,0.88), rgba(182,136,255,0.72), transparent);
   offset-path: rect(0 auto auto 0 round 28px); offset-distance: 0%;
-  animation: magic-border-beam 7.5s linear infinite;
+  animation: none;
 }
-.translator-card.is-active-glow .ui-border-beam__spot { animation-duration: 3.2s; }
+.translator-card.is-active-glow .ui-border-beam__spot { animation: magic-border-beam 3.6s linear infinite; }
 @keyframes magic-border-beam { from { offset-distance: 0%; } to { offset-distance: 100%; } }
 .word-flow-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; }
 
@@ -799,8 +798,9 @@ html[data-skin="daylight"] .origin-preview { background: rgba(15, 23, 42, 0.045)
 
 .copy-btn.shimmer-btn { --speed: 3.4s; --cut: 1.2px; appearance: none; position: relative; height: 34px; padding: 0 16px; border: none; border-radius: 11px; background: transparent; color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0,0,0,0.34); transition: transform var(--spring-press-dur) var(--spring-press); }
 .copy-btn.shimmer-btn:hover { transform: translateY(-1px); }
-.shimmer-track { position: absolute; inset: 0; z-index: 0; filter: blur(1.4px); overflow: hidden; border-radius: inherit; }
-.shimmer-spin { position: absolute; inset: -120%; background: conic-gradient(from 225deg, transparent 0deg, rgba(126,196,255,0.92) 55deg, rgba(245,185,130,0.88) 95deg, transparent 130deg); animation: shimmerRotate var(--speed) linear infinite; }
+.shimmer-track { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; }
+.shimmer-spin { position: absolute; inset: -120%; background: conic-gradient(from 225deg, transparent 0deg, rgba(126,196,255,0.88) 55deg, rgba(245,185,130,0.82) 95deg, transparent 130deg); animation: none; opacity: 0.55; }
+.copy-btn.shimmer-btn:hover .shimmer-spin { animation: shimmerRotate var(--speed) linear infinite; opacity: 1; }
 @keyframes shimmerRotate { to { transform: rotate(360deg); } }
 .shimmer-bg { position: absolute; inset: var(--cut); z-index: 1; border-radius: calc(11px - var(--cut)); background: linear-gradient(145deg, rgba(18,128,245,0.92), rgba(10,102,214,0.95)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); transition: background 180ms ease; }
 .copy-btn.copied .shimmer-bg, .copy-btn[data-state="done"] .shimmer-bg { background: linear-gradient(145deg, rgba(44,196,86,0.94), rgba(28,148,66,0.96)); }
@@ -1064,6 +1064,14 @@ html[data-skin="daylight"] .glossary-editor { background: rgba(240, 245, 252, 0.
 html[data-skin="daylight"] .glossary-hit-pill { background: rgba(21, 128, 61, 0.12); border-color: rgba(21, 128, 61, 0.32); color: #14532d; }
 html[data-skin="daylight"] .mini-ball-btn { background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.96), rgba(232,240,252,0.94)); border-color: rgba(15,23,42,0.16); box-shadow: 0 14px 34px rgba(15,23,42,0.20); }
 html[data-skin="daylight"] ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.20); }
+
+/* 宿主隐藏态：强行冻结全部 CSS 动画与过渡，确保收起成桌宠时 GPU 0% 空转 */
+html.host-hidden *,
+html.host-hidden *::before,
+html.host-hidden *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
 
 /* 减弱动态效果全面覆盖 */
 .reduce-motion .ui-border-beam__spot, .reduce-motion .shimmer-spin { display: none; }

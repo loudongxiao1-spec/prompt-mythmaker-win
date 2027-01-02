@@ -2227,36 +2227,64 @@ class LocalRealtimeASR:
             return True, "local"
         return False, err
 
-    def list_input_devices(self):
-        try:
-            import sounddevice as sd
-            devices = sd.query_devices()
-            default_in = sd.default.device[0] if sd.default.device else -1
-            hostapis = sd.query_hostapis()
-            result = []
-            seen_names = set()
-            for idx, dev in enumerate(devices):
-                if dev.get("max_input_channels", 0) <= 0:
-                    continue
-                host_name = hostapis[dev["hostapi"]]["name"] if dev["hostapi"] < len(hostapis) else ""
-                if host_name and not any(k in host_name.upper() for k in ("WASAPI", "MME", "DIRECTSOUND")):
-                    continue
-                name = dev["name"].strip()
-                key = name.lower()
-                if key in seen_names:
-                    continue
-                seen_names.add(key)
-                is_virtual = any(v in key for v in ("virtual", "todesk", "yy ai", "stereo mix", "立体声混音", "cable"))
-                result.append({
-                    "index": idx,
-                    "name": name,
-                    "hostapi": host_name,
-                    "isDefault": idx == default_in,
-                    "isVirtual": is_virtual
-                })
-            return result
-        except Exception:
-            return []
+    def list_input_devices(self, force_refresh: bool = False):
+        now = time.time()
+        cache = getattr(self, "_dev_cache", None)
+        cache_ts = getattr(self, "_dev_cache_ts", 0.0)
+        if not force_refresh and cache is not None and (now - cache_ts) < 15.0:
+            return list(cache)
+
+        sd_lock = getattr(self, "_sd_enum_lock", None)
+        if sd_lock is None:
+            sd_lock = threading.Lock()
+            self._sd_enum_lock = sd_lock
+
+        box = {"done": False, "result": None}
+
+        def _worker():
+            with sd_lock:
+                try:
+                    import sounddevice as sd
+                    devices = sd.query_devices()
+                    default_in = sd.default.device[0] if sd.default.device else -1
+                    hostapis = sd.query_hostapis()
+                    result = []
+                    seen_names = set()
+                    for idx, dev in enumerate(devices):
+                        if dev.get("max_input_channels", 0) <= 0:
+                            continue
+                        host_name = hostapis[dev["hostapi"]]["name"] if dev["hostapi"] < len(hostapis) else ""
+                        if host_name and not any(k in host_name.upper() for k in ("WASAPI", "MME", "DIRECTSOUND")):
+                            continue
+                        name = dev["name"].strip()
+                        key = name.lower()
+                        if key in seen_names:
+                            continue
+                        seen_names.add(key)
+                        is_virtual = any(v in key for v in ("virtual", "todesk", "yy ai", "stereo mix", "立体声混音", "cable"))
+                        result.append({
+                            "index": idx,
+                            "name": name,
+                            "hostapi": host_name,
+                            "isDefault": idx == default_in,
+                            "isVirtual": is_virtual
+                        })
+                    box["result"] = result
+                except Exception as ex:
+                    append_asr_log(f"枚举音频输入设备失败: {ex}")
+                    box["result"] = []
+                finally:
+                    box["done"] = True
+
+        t = threading.Thread(target=_worker, daemon=True)
+        t.start()
+        t.join(timeout=2.5)
+        if box["done"] and box["result"] is not None:
+            self._dev_cache = box["result"]
+            self._dev_cache_ts = time.time()
+            return list(box["result"])
+        append_asr_log("枚举音频输入设备超时(>2.5s)，返回缓存列表以防止阻塞。")
+        return list(cache) if cache is not None else []
 
     def pick_best_device(self, preferred_index: int):
         devices = self.list_input_devices()
@@ -2975,10 +3003,16 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/asr/stream":
+            # 强制关闭 HTTP/1.1 Keep-Alive 复用并加写超时，防止 SSE 断开后滞留线程或写阻塞
+            self.close_connection = True
+            try:
+                self.connection.settimeout(5.0)
+            except Exception:
+                pass
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "keep-alive")
+            self.send_header("Connection", "close")
             self.end_headers()
             q = asr_engine.subscribe()
             try:
@@ -3371,7 +3405,10 @@ def main():
     server_ref["port"] = port
     threading.Thread(target=prewarm_asr, daemon=True).start()
     threading.Thread(target=_idle_memory_reaper_loop, daemon=True).start()
+    Handler.timeout = 30.0
     ThreadingHTTPServer.daemon_threads = True
+    ThreadingHTTPServer.request_queue_size = 64
+    ThreadingHTTPServer.allow_reuse_address = True
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server_ref["server"] = server
     try:

@@ -89,6 +89,7 @@
 
   function setHostVisible(visible) {
     motionState.hostVisible = Boolean(visible);
+    document.documentElement.classList.toggle('host-hidden', !motionState.hostVisible);
     motionState.visibilityListeners.forEach(fn => { try { fn(); } catch (_) {} });
   }
 
@@ -299,44 +300,31 @@
 
   function initLiquidGlassSurface(surfaceEl, filterId) {
     if (!surfaceEl) return;
-    // 注入 SVG 三通道色散位移滤镜
-    const svgId = `${filterId || 'lg-card-filter'}`;
-    if (!document.getElementById(svgId)) {
-      const mapUrl = generateSdfDisplacementMap(220, 110);
-      if (mapUrl) {
-        const ns = 'http://www.w3.org/2000/svg';
-        const svg = document.createElementNS(ns, 'svg');
-        svg.setAttribute('aria-hidden', 'true');
-        svg.style.cssText = 'position:fixed;width:0;height:0;pointer-events:none;opacity:0;';
-        svg.innerHTML = `
-          <defs>
-            <filter id="${svgId}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-              <feImage x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" href="${mapUrl}" result="DISP_MAP"/>
-              <feDisplacementMap in="SourceGraphic" in2="DISP_MAP" scale="16" xChannelSelector="R" yChannelSelector="B" result="DISP_R"/>
-              <feColorMatrix in="DISP_R" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="R_CH"/>
-              <feDisplacementMap in="SourceGraphic" in2="DISP_MAP" scale="14" xChannelSelector="R" yChannelSelector="B" result="DISP_G"/>
-              <feColorMatrix in="DISP_G" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="G_CH"/>
-              <feDisplacementMap in="SourceGraphic" in2="DISP_MAP" scale="12" xChannelSelector="R" yChannelSelector="B" result="DISP_B"/>
-              <feColorMatrix in="DISP_B" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="B_CH"/>
-              <feBlend in="G_CH" in2="B_CH" mode="screen" result="GB"/>
-              <feBlend in="R_CH" in2="GB" mode="screen" result="RGB_COMBINED"/>
-              <feGaussianBlur in="RGB_COMBINED" stdDeviation="0.25"/>
-            </filter>
-          </defs>
-        `;
-        document.body.appendChild(svg);
-      }
-    }
-
-    // 鼠标跟随动态双层镜面描边（精确复刻 rdev/liquid-glass-react 角度与高光停点公式）
+    // 重要稳定性护栏：严禁在透明 WebView2 窗口中注入三通道 SVG feDisplacementMap 滤镜
+    // （该滤镜会导致 Win10 DWM 与 Chromium GPU 进程高负载卡死并膨胀至 1GB+ 内存）。
+    // 仅保留纯 CSS 硬件加速的轻量鼠标跟随镜面高光描边（含 48ms 节流与缓存矩形）。
     let rafId = 0;
     let lastClientX = 0;
     let lastClientY = 0;
+    let lastUpdateAt = 0;
+    let cachedRect = null;
+
+    function refreshRect() {
+      if (!motionState.hostVisible) return;
+      cachedRect = surfaceEl.getBoundingClientRect();
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(refreshRect).observe(surfaceEl);
+    }
 
     function updateRim() {
       rafId = 0;
-      if (prefersReducedMotion()) return;
-      const rect = surfaceEl.getBoundingClientRect();
+      if (!motionState.hostVisible || prefersReducedMotion()) return;
+      const now = performance.now();
+      if (now - lastUpdateAt < 48) return;
+      lastUpdateAt = now;
+      const rect = cachedRect || surfaceEl.getBoundingClientRect();
+      cachedRect = rect;
       if (!rect.width || !rect.height) return;
       const mx = Math.max(-50, Math.min(50, ((lastClientX - (rect.left + rect.width / 2)) / rect.width) * 100));
       const my = Math.max(-50, Math.min(50, ((lastClientY - (rect.top + rect.height / 2)) / rect.height) * 100));
@@ -834,186 +822,12 @@
   // 0.5x 降采样单 Pass WebGL2 Aurora 极光背景（OKLCH 柔和色彩 + 1/255 dithering 防色带 + 隐藏停帧）
   function initAuroraCanvas(canvas, options) {
     if (!canvas) return null;
-    const opts = Object.assign({ speed: 0.11, scale: 0.5, fps: 26 }, options || {});
-    let gl = null;
-    try {
-      gl = canvas.getContext('webgl2', {
-        alpha: true,
-        premultipliedAlpha: true,
-        antialias: false,
-        depth: false,
-        stencil: false
-      });
-    } catch (_) {}
-    if (!gl) {
-      canvas.classList.add('aurora-fallback');
-      return null;
-    }
-
-    const vsSrc = `#version 300 es
-      in vec2 a_pos;
-      out vec2 v_uv;
-      void main() {
-        v_uv = a_pos * 0.5 + 0.5;
-        gl_Position = vec4(a_pos, 0.0, 1.0);
-      }`;
-
-    const fsSrc = `#version 300 es
-      precision mediump float;
-      in vec2 v_uv;
-      uniform float u_time;
-      uniform vec2 u_res;
-      out vec4 fragColor;
-
-      float hash(vec2 p) {
-        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-      }
-
-      float noise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-          u.y
-        );
-      }
-
-      void main() {
-        vec2 uv = v_uv;
-        float t = u_time;
-        float n1 = noise(vec2(uv.x * 2.2 + t * 0.32, uv.y * 1.5 - t * 0.16));
-        float n2 = noise(vec2(uv.x * 3.8 - t * 0.24, uv.y * 2.6 + t * 0.21));
-        float band = smoothstep(0.08, 0.92, n1 * 0.68 + n2 * 0.32);
-
-        // 苹果深空暗夜液态底色：石墨蓝黑 + 极淡星云紫 + 土豆暖琥珀微光
-        vec3 baseCol = vec3(0.075, 0.082, 0.108);
-        vec3 coolCol = vec3(0.145, 0.185, 0.295);
-        vec3 warmCol = vec3(0.325, 0.195, 0.155);
-
-        float warmMask = smoothstep(0.32, 0.95, uv.x * 0.72 + (1.0 - uv.y) * 0.28 + n2 * 0.22 - 0.15);
-        vec3 col = mix(baseCol, coolCol, band * 0.42);
-        col = mix(col, warmCol, warmMask * band * 0.34);
-
-        // 顶部极细柔和玻璃漫反射光晕
-        float topGlow = exp(-pow((1.0 - uv.y) * 3.4, 2.0)) * 0.085;
-        col += vec3(0.85, 0.88, 0.96) * topGlow;
-
-        // 1/255 抖动消除 8-bit 暗部色带
-        float dither = (hash(gl_FragCoord.xy) - 0.5) / 255.0;
-        col += dither;
-        fragColor = vec4(col, 0.94);
-      }`;
-
-    function compile(type, src) {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        gl.deleteShader(sh);
-        return null;
-      }
-      return sh;
-    }
-
-    const vs = compile(gl.VERTEX_SHADER, vsSrc);
-    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-    if (!vs || !fs) {
-      if (vs) gl.deleteShader(vs);
-      if (fs) gl.deleteShader(fs);
-      canvas.classList.add('aurora-fallback');
-      return null;
-    }
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      gl.deleteProgram(prog);
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      canvas.classList.add('aurora-fallback');
-      return null;
-    }
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const aPos = gl.getAttribLocation(prog, 'a_pos');
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-    const uTime = gl.getUniformLocation(prog, 'u_time');
-    const uRes = gl.getUniformLocation(prog, 'u_res');
-
-    let rafId = 0;
-    let lastNow = performance.now();
-    let lastDraw = 0;
-    let simTime = 1.2;
-    const minFrameMs = 1000 / opts.fps;
-
-    function resize() {
-      const rect = canvas.getBoundingClientRect();
-      const w = Math.max(2, Math.round(rect.width * opts.scale));
-      const h = Math.max(2, Math.round(rect.height * opts.scale));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-      gl.viewport(0, 0, canvas.width, canvas.height);
-    }
-
-    function drawFrame() {
-      resize();
-      gl.useProgram(prog);
-      gl.uniform1f(uTime, simTime);
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
-
-    function tick(now) {
-      rafId = 0;
-      if (!motionState.hostVisible || document.visibilityState !== 'visible') return;
-      if (prefersReducedMotion()) {
-        drawFrame();
-        return;
-      }
-      if (now - lastDraw >= minFrameMs) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
-        simTime += dt * opts.speed * 4.5;
-        lastDraw = now;
-        lastNow = now;
-        drawFrame();
-      }
-      rafId = requestAnimationFrame(tick);
-    }
-
-    function wake() {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = 0;
-      if (!motionState.hostVisible || document.visibilityState !== 'visible') return;
-      lastNow = performance.now();
-      drawFrame();
-      if (!prefersReducedMotion()) {
-        rafId = requestAnimationFrame(tick);
-      }
-    }
-
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
-      if (motionState.hostVisible && document.visibilityState === 'visible') drawFrame();
-    }) : null;
-    if (ro) ro.observe(canvas);
-    document.addEventListener('visibilitychange', wake);
-    motionState.visibilityListeners.add(wake);
-    canvas.addEventListener('webglcontextlost', e => {
-      e.preventDefault();
-      if (rafId) cancelAnimationFrame(rafId);
-      canvas.classList.add('aurora-fallback');
-    });
-
-    wake();
-    return { wake };
+    // 稳定性升级：采用零 WebGL2 上下文、零 rAF 空转的纯静态 CSS 极光背景，
+    // 彻底消除透明 WebView2 窗口持续 26fps 刷屏拖垮 GPU/DWM 与 1GB+ 显存泄漏风险。
+    canvas.classList.add('aurora-fallback');
+    canvas.width = 1;
+    canvas.height = 1;
+    return { wake: () => {} };
   }
 
   // ==================== 8. magicuidesign/magicui（ScrollProgress 顶部阅读微光进度条） ====================

@@ -27,7 +27,7 @@ from pathlib import Path
 
 from net_transport import open_with_smart_routes
 
-APP_VERSION = "7.0.1"
+APP_VERSION = "7.0.2"
 GITHUB_REPO = "loudongxiao1-spec/prompt-mythmaker-win"
 GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 GITHUB_RELEASES_LATEST_WEB = f"https://github.com/{GITHUB_REPO}/releases/latest"
@@ -350,22 +350,23 @@ class UpdateManager:
                 return dict(self._state)
 
         has_update = is_newer_version(info["latestVersion"], self.current_version)
+        # 在锁外计算大文件 SHA-256，防止数百 MB 磁盘哈希计算阻塞 /api/update/status 轮询
+        target_exe = self.updates_dir / f"PromptMythmaker-v{info['latestVersion']}.exe"
+        already_ready = False
+        if has_update and target_exe.is_file() and info["sha256"]:
+            try:
+                if hmac.compare_digest(_compute_file_sha256(target_exe), info["sha256"]):
+                    already_ready = True
+            except Exception:
+                already_ready = False
+
         with self.lock:
             self._download_url = info["downloadUrl"]
             self._expected_sha256 = info["sha256"]
             self._expected_size = info["totalBytes"]
             self._asset_name = re.sub(r"[^A-Za-z0-9._-]", "_", info["assetName"])
-
-            # 如果新版安装包之前已经下载并校验完毕，直接标记 ready
-            target_exe = self.updates_dir / f"PromptMythmaker-v{info['latestVersion']}.exe"
-            already_ready = False
-            if has_update and target_exe.is_file() and info["sha256"]:
-                try:
-                    if hmac.compare_digest(_compute_file_sha256(target_exe), info["sha256"]):
-                        already_ready = True
-                        self._verified_exe_path = target_exe
-                except Exception:
-                    pass
+            if already_ready:
+                self._verified_exe_path = target_exe
 
             self._state.update({
                 "latestVersion": info["latestVersion"],

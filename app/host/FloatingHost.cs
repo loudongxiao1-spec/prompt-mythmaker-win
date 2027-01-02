@@ -52,6 +52,70 @@ namespace PromptMythmakerHost
         [DllImport("user32.dll")]
         public static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
 
+        [DllImport("user32.dll")]
+        public static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        public static extern short GetAsyncKeyState(int vKey);
+
+        [DllImport("user32.dll")]
+        public static extern bool GetCursorPos(out Point lpPoint);
+
+        [DllImport("user32.dll")]
+        public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+        public const int VK_LBUTTON = 0x01;
+        public const uint SWP_NOZORDER = 0x0004;
+        public const uint SWP_NOACTIVATE = 0x0010;
+
+        /// <summary>
+        /// 安全窗口拖拽：严格校验左键仍处于按下态 + 真实光标屏幕坐标 + 非阻塞 PostMessage，
+        /// 彻底杜绝异步回调到达时用户已松手导致的 Win32 SC_MOVE 模态循环与全局鼠标捕获锁死！
+        /// </summary>
+        public static void BeginSafeDrag(Form f)
+        {
+            if (f == null || f.IsDisposed || !f.IsHandleCreated || !f.Visible) return;
+            try
+            {
+                if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) == 0)
+                {
+                    ReleaseCapture();
+                    return;
+                }
+                Point pt;
+                if (!GetCursorPos(out pt)) return;
+                IntPtr lParam = (IntPtr)(((pt.Y & 0xFFFF) << 16) | (pt.X & 0xFFFF));
+                ReleaseCapture();
+                PostMessage(f.Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, lParam);
+            }
+            catch { }
+        }
+
+        public static void SafeBeginInvoke(Control c, Action action)
+        {
+            if (c == null || action == null || c.IsDisposed || !c.IsHandleCreated) return;
+            try { c.BeginInvoke((MethodInvoker)(() => { if (!c.IsDisposed) action(); })); } catch { }
+        }
+
+        public static void ScheduleSuspendWebView(WebView2 wv, Form owner, int delayMs)
+        {
+            if (wv == null || owner == null) return;
+            Task.Delay(delayMs).ContinueWith(_ =>
+            {
+                SafeBeginInvoke(owner, async () =>
+                {
+                    try
+                    {
+                        if (!owner.IsDisposed && !owner.Visible && wv != null && !wv.IsDisposed && wv.CoreWebView2 != null)
+                        {
+                            await wv.CoreWebView2.TrySuspendAsync();
+                        }
+                    }
+                    catch { }
+                });
+            });
+        }
+
         [DllImport("dwmapi.dll")]
         public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
@@ -542,6 +606,8 @@ namespace PromptMythmakerHost
 
             MouseEnter += (s, e) => { _hovered = true; RenderPetFrame(); };
             MouseLeave += (s, e) => { _hovered = false; RenderPetFrame(); };
+            MouseCaptureChanged += (s, e) => { _dragging = false; };
+            VisibleChanged += (s, e) => { if (!Visible) _dragging = false; };
             MouseDown += (s, e) =>
             {
                 if (e.Button == MouseButtons.Left)
@@ -788,20 +854,34 @@ namespace PromptMythmakerHost
             Controls.Add(_webView);
 
             VisibleChanged += (s, e) => SyncHostVisibility();
-            Resize += (s, e) => SyncHostVisibility();
             FormClosing += (s, e) =>
             {
                 if (!_reallyClosing && e.CloseReason == CloseReason.UserClosing)
                 {
                     e.Cancel = true;
-                    Hide();
+                    HideSafely();
                 }
             };
         }
 
+        private bool _lastHostVis = false;
+        private int _gpuFailCount = 0;
+        private int _navFailCount = 0;
+
         private void SyncHostVisibility()
         {
-            PostAction("host-visible", Visible && WindowState != FormWindowState.Minimized);
+            bool vis = Visible && WindowState != FormWindowState.Minimized;
+            if (vis == _lastHostVis) return;
+            _lastHostVis = vis;
+            PostAction("host-visible", vis);
+        }
+
+        private void HideSafely()
+        {
+            try { Win32Helper.ReleaseCapture(); } catch { }
+            if (_webView != null && !_webView.IsDisposed) _webView.Visible = false;
+            Hide();
+            Win32Helper.ScheduleSuspendWebView(_webView, this, 1800);
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -825,6 +905,7 @@ namespace PromptMythmakerHost
         public async void OpenAndActivate(bool topMost, string initialAction = null)
         {
             TopMost = topMost;
+            if (_webView != null && !_webView.IsDisposed) _webView.Visible = true;
             if (_hasShownOnce)
             {
                 Win32Helper.EnsureOnVisibleScreen(this);
@@ -858,20 +939,29 @@ namespace PromptMythmakerHost
                     _webView.CoreWebView2.WebMessageReceived += OnWebMessage;
                     _webView.CoreWebView2.ProcessFailed += (s, args) =>
                     {
-                        try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload(); })); } catch { }
+                        if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited)
+                        {
+                            if (++_gpuFailCount > 2) return;
+                        }
+                        Task.Delay(1800).ContinueWith(_ =>
+                        {
+                            Win32Helper.SafeBeginInvoke(this, () => { if (!_reallyClosing && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload(); });
+                        });
                     };
                     _webView.CoreWebView2.NavigationCompleted += (s, args) =>
                     {
                         if (args.IsSuccess)
                         {
+                            _navFailCount = 0;
                             _pageReady = true;
                             FlushPendingActions();
                         }
-                        else if (!IsDisposed && !_reallyClosing)
+                        else if (!IsDisposed && !_reallyClosing && _navFailCount < 5)
                         {
-                            Task.Delay(1200).ContinueWith(_ =>
+                            int backoff = Math.Min(12000, 1200 * (1 << Math.Min(3, _navFailCount++)));
+                            Task.Delay(backoff).ContinueWith(_ =>
                             {
-                                try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && _webView.CoreWebView2 != null) _webView.CoreWebView2.Navigate("http://127.0.0.1:18765/?host=1&view=settings"); })); } catch { }
+                                Win32Helper.SafeBeginInvoke(this, () => { if (!_reallyClosing && _webView.CoreWebView2 != null) _webView.CoreWebView2.Navigate("http://127.0.0.1:18765/?host=1&view=settings"); });
                             });
                         }
                     };
@@ -911,16 +1001,15 @@ namespace PromptMythmakerHost
                 if (data == null || !data.ContainsKey("action")) return;
                 string action = Convert.ToString(data["action"]);
 
-                BeginInvoke((MethodInvoker)(() =>
+                Win32Helper.SafeBeginInvoke(this, () =>
                 {
                     if (action == "drag")
                     {
-                        Win32Helper.ReleaseCapture();
-                        Win32Helper.SendMessage(Handle, Win32Helper.WM_NCLBUTTONDOWN, Win32Helper.HTCAPTION, 0);
+                        Win32Helper.BeginSafeDrag(this);
                     }
                     else if (action == "close-settings-window")
                     {
-                        Hide();
+                        HideSafely();
                     }
                     else if (action == "minimize-settings-window")
                     {
@@ -938,7 +1027,7 @@ namespace PromptMythmakerHost
                     {
                         if (_onSettingsSaved != null) _onSettingsSaved(data);
                     }
-                }));
+                });
             }
             catch { }
         }
@@ -1007,20 +1096,34 @@ namespace PromptMythmakerHost
             Controls.Add(_webView);
 
             VisibleChanged += (s, e) => SyncHostVisibility();
-            Resize += (s, e) => SyncHostVisibility();
             FormClosing += (s, e) =>
             {
                 if (!_reallyClosing && e.CloseReason == CloseReason.UserClosing)
                 {
                     e.Cancel = true;
-                    Hide();
+                    HideSafely();
                 }
             };
         }
 
+        private bool _lastHostVis = false;
+        private int _gpuFailCount = 0;
+        private int _navFailCount = 0;
+
         private void SyncHostVisibility()
         {
-            PostAction("host-visible", Visible && WindowState != FormWindowState.Minimized);
+            bool vis = Visible && WindowState != FormWindowState.Minimized;
+            if (vis == _lastHostVis) return;
+            _lastHostVis = vis;
+            PostAction("host-visible", vis);
+        }
+
+        private void HideSafely()
+        {
+            try { Win32Helper.ReleaseCapture(); } catch { }
+            if (_webView != null && !_webView.IsDisposed) _webView.Visible = false;
+            Hide();
+            Win32Helper.ScheduleSuspendWebView(_webView, this, 1800);
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -1044,6 +1147,7 @@ namespace PromptMythmakerHost
         public async void OpenAndActivate(bool topMost)
         {
             TopMost = topMost;
+            if (_webView != null && !_webView.IsDisposed) _webView.Visible = true;
             if (_hasShownOnce)
             {
                 Win32Helper.EnsureOnVisibleScreen(this);
@@ -1072,15 +1176,27 @@ namespace PromptMythmakerHost
                     _webView.CoreWebView2.WebMessageReceived += OnWebMessage;
                     _webView.CoreWebView2.ProcessFailed += (s, args) =>
                     {
-                        try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload(); })); } catch { }
+                        if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited)
+                        {
+                            if (++_gpuFailCount > 2) return;
+                        }
+                        Task.Delay(1800).ContinueWith(_ =>
+                        {
+                            Win32Helper.SafeBeginInvoke(this, () => { if (!_reallyClosing && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload(); });
+                        });
                     };
                     _webView.CoreWebView2.NavigationCompleted += (s, args) =>
                     {
-                        if (!args.IsSuccess && !IsDisposed && !_reallyClosing)
+                        if (args.IsSuccess)
                         {
-                            Task.Delay(1200).ContinueWith(_ =>
+                            _navFailCount = 0;
+                        }
+                        else if (!IsDisposed && !_reallyClosing && _navFailCount < 5)
+                        {
+                            int backoff = Math.Min(12000, 1200 * (1 << Math.Min(3, _navFailCount++)));
+                            Task.Delay(backoff).ContinueWith(_ =>
                             {
-                                try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && _webView.CoreWebView2 != null) _webView.CoreWebView2.Navigate("http://127.0.0.1:18765/?host=1&view=history"); })); } catch { }
+                                Win32Helper.SafeBeginInvoke(this, () => { if (!_reallyClosing && _webView.CoreWebView2 != null) _webView.CoreWebView2.Navigate("http://127.0.0.1:18765/?host=1&view=history"); });
                             });
                         }
                     };
@@ -1122,16 +1238,15 @@ namespace PromptMythmakerHost
                 if (data == null || !data.ContainsKey("action")) return;
                 string action = Convert.ToString(data["action"]);
 
-                BeginInvoke((MethodInvoker)(() =>
+                Win32Helper.SafeBeginInvoke(this, () =>
                 {
                     if (action == "drag")
                     {
-                        Win32Helper.ReleaseCapture();
-                        Win32Helper.SendMessage(Handle, Win32Helper.WM_NCLBUTTONDOWN, Win32Helper.HTCAPTION, 0);
+                        Win32Helper.BeginSafeDrag(this);
                     }
                     else if (action == "close-history-window")
                     {
-                        Hide();
+                        HideSafely();
                     }
                     else if (action == "minimize-history-window")
                     {
@@ -1146,7 +1261,7 @@ namespace PromptMythmakerHost
                     {
                         if (_onHistoryChanged != null) _onHistoryChanged();
                     }
-                }));
+                });
             }
             catch { }
         }
@@ -1166,6 +1281,7 @@ namespace PromptMythmakerHost
         public void ForceClose()
         {
             _reallyClosing = true;
+            try { if (_webView != null && !_webView.IsDisposed) _webView.Dispose(); } catch { }
             try { Close(); Dispose(); } catch { }
         }
     }
@@ -1216,6 +1332,9 @@ namespace PromptMythmakerHost
         private string _hotkeyToggle = "Alt+Space";
         private string _hotkeyVoice = "Alt+V";
         private double _dpiScale = 1.0;
+        private bool _lastHostVis = true;
+        private int _gpuFailCount = 0;
+        private int _navFailCount = 0;
 
         private static string ResolveDataRoot(string rootDir)
         {
@@ -1412,10 +1531,10 @@ namespace PromptMythmakerHost
             };
 
             Load += OnFormLoad;
-            VisibleChanged += (s, e) => SendToWeb("host-visible", Visible && WindowState != FormWindowState.Minimized);
-            Resize += (s, e) => SendToWeb("host-visible", Visible && WindowState != FormWindowState.Minimized);
+            VisibleChanged += (s, e) => SyncMainHostVisibility();
             Deactivate += (s, e) =>
             {
+                try { Win32Helper.ReleaseCapture(); } catch { }
                 if (_autoPetOnBlur && Visible && !_cleanedUp)
                 {
                     _blurPetTimer.Stop();
@@ -1506,16 +1625,28 @@ namespace PromptMythmakerHost
                 _webView.CoreWebView2.WebMessageReceived += OnWebMessage;
                 _webView.CoreWebView2.ProcessFailed += (s, args) =>
                 {
-                    try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && !_reallyExiting && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload(); })); } catch { }
+                    if (args.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited)
+                    {
+                        if (++_gpuFailCount > 2) return;
+                    }
+                    Task.Delay(1800).ContinueWith(_ =>
+                    {
+                        Win32Helper.SafeBeginInvoke(this, () => { if (!_reallyExiting && _webView.CoreWebView2 != null) _webView.CoreWebView2.Reload(); });
+                    });
                 };
                 _webView.CoreWebView2.NavigationCompleted += (s, args) =>
                 {
-                    if (!args.IsSuccess && !IsDisposed && !_reallyExiting)
+                    if (args.IsSuccess)
+                    {
+                        _navFailCount = 0;
+                    }
+                    else if (!IsDisposed && !_reallyExiting && _navFailCount < 5)
                     {
                         EnsureBackendAsync();
-                        Task.Delay(1200).ContinueWith(_ =>
+                        int backoff = Math.Min(12000, 1200 * (1 << Math.Min(3, _navFailCount++)));
+                        Task.Delay(backoff).ContinueWith(_ =>
                         {
-                            try { BeginInvoke((MethodInvoker)(() => { if (!IsDisposed && !_reallyExiting && _webView.CoreWebView2 != null) _webView.CoreWebView2.Navigate("http://127.0.0.1:18765/?host=1"); })); } catch { }
+                            Win32Helper.SafeBeginInvoke(this, () => { if (!_reallyExiting && _webView.CoreWebView2 != null) _webView.CoreWebView2.Navigate("http://127.0.0.1:18765/?host=1"); });
                         });
                     }
                 };
@@ -1641,15 +1772,31 @@ namespace PromptMythmakerHost
         {
             try
             {
-                using (var client = new TcpClient())
+                using (var sock = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp))
                 {
-                    var res = client.BeginConnect("127.0.0.1", port, null, null);
-                    bool ok = res.AsyncWaitHandle.WaitOne(120);
-                    if (ok && client.Connected) { client.EndConnect(res); return true; }
+                    var res = sock.BeginConnect("127.0.0.1", port, null, null);
+                    using (var wh = res.AsyncWaitHandle)
+                    {
+                        bool ok = wh.WaitOne(120);
+                        if (ok && sock.Connected)
+                        {
+                            try { sock.EndConnect(res); } catch { }
+                            return true;
+                        }
+                    }
+                    try { sock.Close(); } catch { }
                 }
             }
             catch { }
             return false;
+        }
+
+        private void SyncMainHostVisibility()
+        {
+            bool vis = Visible && WindowState != FormWindowState.Minimized;
+            if (vis == _lastHostVis) return;
+            _lastHostVis = vis;
+            SendToWeb("host-visible", vis);
         }
 
         private void PersistSettingPatchAsync(string jsonBody)
@@ -1679,7 +1826,10 @@ namespace PromptMythmakerHost
 
         private void SwitchToPet()
         {
+            try { Win32Helper.ReleaseCapture(); } catch { }
+            if (_webView != null && !_webView.IsDisposed) _webView.Visible = false;
             Hide();
+            Win32Helper.ScheduleSuspendWebView(_webView, this, 1800);
             _petForm.TopMost = TopMost;
             Win32Helper.EnsureOnVisibleScreen(_petForm);
             _petForm.Show();
@@ -1688,17 +1838,20 @@ namespace PromptMythmakerHost
 
         private void HideToTray()
         {
+            try { Win32Helper.ReleaseCapture(); } catch { }
+            if (_webView != null && !_webView.IsDisposed) _webView.Visible = false;
             Hide();
+            Win32Helper.ScheduleSuspendWebView(_webView, this, 1800);
             _petForm.Hide();
         }
 
         private void ExpandFromPet()
         {
             _petForm.Hide();
+            if (_webView != null && !_webView.IsDisposed) _webView.Visible = true;
             Win32Helper.EnsureOnVisibleScreen(this);
             Show();
             WindowState = FormWindowState.Normal;
-            Win32Helper.EnableAntiAliasedTransparentFrame(this);
             Activate();
             SendToWeb("focus-input", null);
         }
@@ -1769,12 +1922,11 @@ namespace PromptMythmakerHost
                 if (data == null || !data.ContainsKey("action")) return;
                 string action = Convert.ToString(data["action"]);
 
-                BeginInvoke((MethodInvoker)(() =>
+                Win32Helper.SafeBeginInvoke(this, () =>
                 {
                     if (action == "drag")
                     {
-                        Win32Helper.ReleaseCapture();
-                        Win32Helper.SendMessage(Handle, Win32Helper.WM_NCLBUTTONDOWN, Win32Helper.HTCAPTION, 0);
+                        Win32Helper.BeginSafeDrag(this);
                     }
                     else if (action == "to-pet")
                     {
@@ -1820,6 +1972,7 @@ namespace PromptMythmakerHost
                     }
                     else if (action == "resize")
                     {
+                        if (!Visible || WindowState == FormWindowState.Minimized) return;
                         var wa = Screen.FromControl(this).WorkingArea;
                         int maxW = Math.Min((int)(1020 * _dpiScale), wa.Width - 16);
                         int maxH = Math.Min((int)(860 * _dpiScale), wa.Height - 20);
@@ -1829,10 +1982,9 @@ namespace PromptMythmakerHost
                         int targetH = Math.Max((int)(148 * _dpiScale), Math.Min(maxH, reqH));
                         if (Math.Abs(Width - targetW) > 2 || Math.Abs(Height - targetH) > 2)
                         {
-                            Size = new Size(targetW, targetH);
-                            int nx = Math.Min(Math.Max(wa.Left + 4, Left), wa.Right - Width - 4);
-                            int ny = Math.Min(Math.Max(wa.Top + 4, Top), wa.Bottom - Height - 4);
-                            Location = new Point(nx, ny);
+                            int nx = Math.Min(Math.Max(wa.Left + 4, Left), wa.Right - targetW - 4);
+                            int ny = Math.Min(Math.Max(wa.Top + 4, Top), wa.Bottom - targetH - 4);
+                            Win32Helper.SetWindowPos(Handle, IntPtr.Zero, nx, ny, targetW, targetH, Win32Helper.SWP_NOZORDER | Win32Helper.SWP_NOACTIVATE);
                         }
                     }
                     else if (action == "sync-settings")
@@ -1846,7 +1998,7 @@ namespace PromptMythmakerHost
                         _historyForm.PostAction("settings-updated", null);
                         _historyForm.PostAction("refresh-history", null);
                     }
-                }));
+                });
             }
             catch { }
         }

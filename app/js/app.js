@@ -732,16 +732,21 @@
     } catch (_) {}
   })();
 
-  function notifyHostResize() {
+  let lastSentHostW = 0;
+  let lastSentHostH = 0;
+
+  function notifyHostResize(forceSend) {
     if (!isMainView) return;
     const idealW = computeIdealWidth();
     if (!isHost) {
       document.documentElement.style.setProperty('--card-width', `min(${idealW}px, 100%)`);
       return;
     }
+    if (document.documentElement.classList.contains('host-hidden') && !forceSend) return;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (!card) return;
+      if (document.documentElement.classList.contains('host-hidden') && !forceSend) return;
       let h = Math.max(150, Math.min(830, Math.ceil(card.scrollHeight) + HOST_PAD_TOTAL));
       if (appleMenuPopover && !appleMenuPopover.hidden) {
         const menuBottom = Math.ceil((parseFloat(appleMenuPopover.style.top) || 0) + (appleMenuPopover.offsetHeight || 0) + 22);
@@ -758,8 +763,12 @@
         h = Math.max(h, Math.min(830, editBottom));
         ignoreResizeCloseUntil = performance.now() + 360;
       }
-      postHost('resize', { width: idealW + HOST_PAD_TOTAL, height: h });
-    }, 28);
+      const nextW = idealW + HOST_PAD_TOTAL;
+      if (!forceSend && Math.abs(nextW - lastSentHostW) <= 2 && Math.abs(h - lastSentHostH) <= 2) return;
+      lastSentHostW = nextW;
+      lastSentHostH = h;
+      postHost('resize', { width: nextW, height: h });
+    }, 64);
   }
 
   if (isMainView && typeof ResizeObserver !== 'undefined' && card) {

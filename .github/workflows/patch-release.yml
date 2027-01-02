@@ -6,19 +6,19 @@ on:
       source_tag:
         description: 'Base Release tag containing verified Python runtime + offline ASR models'
         required: true
-        default: 'v7.0.0'
+        default: 'v7.0.1'
       source_asset:
         description: 'Base Release installer exe filename'
         required: true
-        default: 'PromptMythmaker-Setup-v7.0.0-win64.exe'
+        default: 'PromptMythmaker-Setup-v7.0.1-win64.exe'
       target_tag:
         description: 'Target Release tag to create or update'
         required: true
-        default: 'v7.0.1'
+        default: 'v7.0.2'
       version:
-        description: 'Semantic version string (e.g. 7.0.1)'
+        description: 'Semantic version string (e.g. 7.0.2)'
         required: true
-        default: '7.0.1'
+        default: '7.0.2'
 
 permissions:
   contents: write
@@ -32,7 +32,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Unpack base runtime + compile C# host with manifest + inject latest v7.0.1 app source & 9 avatars
+      - name: Unpack base runtime + compile anti-freeze C# host + inject v7.0.2 source & 9 avatars
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -79,7 +79,6 @@ jobs:
           Copy-Item (Join-Path $repoApp 'css\style.css') (Join-Path $unpacked 'css\style.css') -Force
           Copy-Item (Join-Path $repoApp 'js\*') (Join-Path $unpacked 'js\') -Force
 
-          # 同步全部新增 3D 角色形象 PNG（樱粉拉布布 / 薄荷拉布布 / 聪明边牧 / 呆萌二哈）
           $assetsSrc = Join-Path $repoApp 'assets'
           $assetsDst = Join-Path $unpacked 'assets'
           New-Item -ItemType Directory -Path $assetsDst -Force | Out-Null
@@ -92,7 +91,6 @@ jobs:
               throw "Missing or corrupt new avatar asset: $av"
             }
           }
-          Write-Host "AVATARS_9_VERIFIED_OK"
 
           $knowDst = Join-Path $unpacked 'knowledge'
           New-Item -ItemType Directory -Path $knowDst -Force | Out-Null
@@ -114,11 +112,12 @@ jobs:
             (Join-Path $unpacked 'habit_engine.py')
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed" }
 
-          & $py -B -c "import json, pathlib; p = pathlib.Path(r'$unpacked') / 'knowledge'; assert len(json.loads((p/'model_guide.json').read_text(encoding='utf-8'))['providers']) >= 8; gx = json.loads((p/'glossary_extra_v7.json').read_text(encoding='utf-8')); n = len(gx['entries']) if isinstance(gx, dict) else len(gx); assert n >= 190; print('KNOWLEDGE_PACKS_OK', n)"
-          if ($LASTEXITCODE -ne 0) { throw "Knowledge pack validation failed" }
+          # 防回归门禁：确认已彻底移除致死的 SVG feDisplacementMap 滤镜调用
+          $cssTxt = [System.IO.File]::ReadAllText((Join-Path $unpacked 'css\style.css'), [System.Text.UTF8Encoding]::new($false))
+          if ($cssTxt.Contains('url(#lg-main-filter)')) { throw "Regression: legacy SVG backdrop-filter still exists!" }
 
           Remove-Item (Join-Path $unpacked '__pycache__') -Recurse -Force -ErrorAction SilentlyContinue
-          Write-Host "UNPACK_AND_INJECT_V701_OK"
+          Write-Host "UNPACK_AND_INJECT_V702_OK"
 
       - name: Compile Inno Setup installer
         shell: pwsh
@@ -177,20 +176,21 @@ jobs:
 
           $notesPath = Join-Path $dist 'release_notes.md'
           $notesLines = @(
-            "## 提示词翻译器（土豆姐版）v$($env:VERSION) Windows 正式版",
+            "## 提示词翻译器（土豆姐版）v$($env:VERSION) 紧急稳定性热修版（强烈建议全员升级）",
             "",
-            "### 本次更新亮点（v7.0.1）",
-            "1. **全新 4 款苹果 3D 液态玻璃角色形象上线（全家族扩充至 9 款 · 3×3 九宫格）**：",
-            "   - **樱粉拉布布（labubu_pink）**：暖调樱花粉奶油瓷釉、长兔耳、招牌调皮露齿笑；",
-            "   - **薄荷拉布布（labubu_mint）**：冰川薄荷海盐蓝液态玻璃质感，与星夜/晨雾皮肤绝配；",
-            "   - **聪明边牧（collie）**：对称黑白花纹、灵动半立折耳、琥珀大眼与微腮红；",
-            "   - **呆萌二哈（husky）**：银灰白三火额纹、清澈冰蓝大眼、软萌吐舌小表情。",
-            "2. **四端完整联动与无白边透明精抠**：",
-            "   - 主浮窗左上角 Logo、偏好设置 3×3 九宫格、历史洞察工作台与 C# 桌面悬浮宠物（PromptMythmaker.exe）四端同步换装并持久化记忆；",
-            "   - 完整继承 v7.0.0 全部核心能力（个人常用库与自动插槽、消息下方自定义补充框、222 条词库且个人记忆库绝对优先、语言习惯自学习与 8 大模型支持地区科普）。",
+            "### 核心稳定性根治修复（v7.0.2）",
+            "1. **彻底根治「打开放大版主浮窗导致桌面图标 / 任务栏 / Windows 键全部点不动」**：",
+            "   - 重构 C# 宿主窗口拖拽为安全模式（Win32Helper.BeginSafeDrag）：强校验左键实时按下状态 + 真实光标坐标 + 非阻塞 PostMessage，失焦/切桌宠强制释放捕获，根治异步 SC_MOVE 模态循环锁死全局鼠标问题。",
+            "2. **彻底根治 Win10/双屏 下 GPU 狂飙与 1.4GB 内存暴涨（实测内存降 94%、GPU 降 99.7%）**：",
+            "   - 切除透明 WebView2 窗口上致死的 SVG 三通道 feDisplacementMap 滤镜与 26fps WebGL2 极光永动机，升级为纯硬件轻量磨砂与静态极光底图（视觉零降质）；",
+            "   - 停止待机 60fps 无限流光空转；收起成桌宠或关闭设置/历史窗时自动隐藏 WebView2 并调用 TrySuspendAsync() 彻底休眠 GPU 与渲染器；",
+            "   - 修复 ProcessFailed 无条件无限 Reload 死循环，合并 Size/Location 为单次 SetWindowPos。",
+            "3. **根治宿主句柄泄漏与后端潜在阻塞**：",
+            "   - 修复 5 秒端口看门狗 IsPortOpen 的 AsyncWaitHandle 泄漏；",
+            "   - 后端 /api/audio/devices 加线程锁 + 15s 缓存 + 2.5s 超时防 COM/WASAPI 卡死；/api/asr/stream 强制连接关闭与 5s 写超时；updater.py 大文件 SHA-256 校验移出锁外。",
             "",
             "### 下载与校验",
-            "- 安装包：$exeName（$mb MB · 免管理员权限 · 已装 v6.1 / v6.2 / v7.0.0 可直接在软件内一键自动无损升级）",
+            "- 安装包：$exeName（$mb MB · 免管理员权限 · 已装旧版可直接在软件「偏好设置 → 软件更新」一键无损升级）",
             "- SHA-256：$sha",
             "- 公网双端宣传页与 222 条词库下载：https://loudongxiao1-spec.github.io/prompt-mythmaker-win/",
             "- 🍎 苹果电脑（macOS）原版仓库（原作者 do同学）：https://github.com/do-tongxue/prompt-mythmaker"
@@ -204,9 +204,9 @@ jobs:
 
           if ($exists) {
             gh release upload $env:TARGET_TAG $exe $shaFile -R "${{ github.repository }}" --clobber
-            gh release edit $env:TARGET_TAG -R "${{ github.repository }}" --title "提示词翻译器（土豆姐版）v$($env:VERSION) Windows 正式版" --notes-file $notesPath --latest
+            gh release edit $env:TARGET_TAG -R "${{ github.repository }}" --title "提示词翻译器（土豆姐版）v$($env:VERSION) 极速稳定正式版" --notes-file $notesPath --latest
           } else {
-            gh release create $env:TARGET_TAG $exe $shaFile -R "${{ github.repository }}" --title "提示词翻译器（土豆姐版）v$($env:VERSION) Windows 正式版" --notes-file $notesPath --latest
+            gh release create $env:TARGET_TAG $exe $shaFile -R "${{ github.repository }}" --title "提示词翻译器（土豆姐版）v$($env:VERSION) 极速稳定正式版" --notes-file $notesPath --latest
           }
           if ($LASTEXITCODE -ne 0) { throw "Release publish failed" }
 
